@@ -1533,6 +1533,41 @@
     }
   }
 
+  /* Планки гнезда — только под полем штырей, а не под всем корпусом:
+     плита в габарит тела читается как «гребёнка шире поля пинов» (у ESP32
+     корпус нависает антенной за последним рядом на ~7 мм). Пины группируются
+     в линейки: ряды и колонки с 3+ штырями → планка, одиночки → квадратик. */
+  function socketStrips(comp) {
+    var pins = (comp.pins || []).filter(function (p) { return p.hole; });
+    var strips = [], used = {};
+    function key(p) { return p.hole[0] + ':' + p.hole[1]; }
+    function collect(axis) {   // axis 0: линейка вдоль ряда; axis 1: вдоль колонки
+      var groups = {};
+      pins.forEach(function (p) {
+        if (used[key(p)]) return;
+        var k = p.hole[1 - axis];
+        (groups[k] = groups[k] || []).push(p);
+      });
+      Object.keys(groups).forEach(function (k) {
+        var g = groups[k];
+        if (g.length < 3) return;
+        var vals = g.map(function (p) { return p.hole[axis]; });
+        var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+        var span = (hi - lo) * PITCH + 2.4;
+        strips.push(axis === 0
+          ? { x: (hx(lo) + hx(hi)) / 2, z: hz(+k), w: span, d: 2.4 }
+          : { x: hx(+k), z: (hz(lo) + hz(hi)) / 2, w: 2.4, d: span });
+        g.forEach(function (p) { used[key(p)] = 1; });
+      });
+    }
+    collect(0);
+    collect(1);
+    pins.forEach(function (p) {
+      if (!used[key(p)]) strips.push({ x: hx(p.hole[0]), z: hz(p.hole[1]), w: 2.4, d: 2.4 });
+    });
+    return strips;
+  }
+
   (DATA.components || []).forEach(function (comp) {
     var g = compMetrics(comp);
     var grp = new THREE.Group();
@@ -1540,16 +1575,18 @@
 
     var baseY = TOP;
 
-    // Гнездо PBS под модулями — тонкая тёмная подложка. У вертикального
+    // Гнездо PBS под модулями — тёмные планки по линейкам штырей. У вертикального
     // модуля гребёнка угловая и по габариту другая — её рисует свой билдер.
     if (comp.socket && comp.mount !== 'vertical') {
-      var sock = new THREE.Mesh(
-        new THREE.BoxGeometry(g.w + 0.4, 2.6, g.d + 0.4),
-        new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.85, metalness: 0.05 })
-      );
-      sock.position.set(g.cx, baseY + 1.3, g.cz);
-      grp.add(sock);
-      register(sock, { kind: 'component', id: comp.id }, { pick: true });
+      var sockMat = new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.85, metalness: 0.05 });
+      var strips = socketStrips(comp);
+      if (!strips.length) strips = [{ x: g.cx, z: g.cz, w: g.w + 0.4, d: g.d + 0.4 }];
+      strips.forEach(function (s) {
+        var sock = new THREE.Mesh(new THREE.BoxGeometry(s.w, 2.6, s.d), sockMat);
+        sock.position.set(s.x, baseY + 1.3, s.z);
+        grp.add(sock);
+        register(sock, { kind: 'component', id: comp.id }, { pick: true });
+      });
       baseY += 2.6;
     }
 
@@ -1568,19 +1605,20 @@
       );
       pin.position.set(hx(p.hole[0]), TOP + 0.9, hz(p.hole[1]));
       grp.add(pin);
-      register(pin, { kind: 'pin', id: comp.id + ':' + p.name, compId: comp.id, netId: p.net, pinName: p.name },
+      register(pin, { kind: 'pin', id: comp.id + ':' + p.name, compId: comp.id, netId: p.net, pinName: p.name, hole: p.hole },
         { pick: true });
 
       var tail = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 1.5, 6), tailMat);
       tail.position.set(hx(p.hole[0]), BOT - 0.75, hz(p.hole[1]));
       grp.add(tail);
-      register(tail, { kind: 'pin', id: comp.id + ':' + p.name, compId: comp.id, netId: p.net, pinName: p.name },
+      register(tail, { kind: 'pin', id: comp.id + ':' + p.name, compId: comp.id, netId: p.net, pinName: p.name, hole: p.hole },
         { pick: true });
       var sold = new THREE.Mesh(new THREE.SphereGeometry(0.85, 8, 6), tailMat);
       sold.scale.y = 0.5;
       sold.position.set(hx(p.hole[0]), BOT - 0.18, hz(p.hole[1]));
       grp.add(sold);
-      register(sold, { kind: 'pin', id: comp.id + ':' + p.name, compId: comp.id, netId: p.net, pinName: p.name });
+      register(sold, { kind: 'pin', id: comp.id + ':' + p.name, compId: comp.id, netId: p.net, pinName: p.name, hole: p.hole },
+        { pick: true });
     });
 
     // модуль на гребёнке: пунктирный контур гнезда и подпись С НИЖНЕЙ стороны —
@@ -2657,8 +2695,28 @@
     if (!boardMat.transparent) list.push(boardMesh);   // в режиме «просветить» плата не мешает
     var hits = raycaster.intersectObjects(list, false);
     if (!hits.length) return null;
-    var obj = hits[0].object;
-    return obj.userData.meta && obj.userData.meta.kind === 'board' ? null : obj;
+    var h = hits[0];
+    var isBoard = h.object.userData.meta && h.object.userData.meta.kind === 'board';
+    // Плата = «пустой» объект, но её точка пересечения нужна: по ней HUD
+    // показывает заводской адрес отверстия под курсором.
+    return { obj: isBoard ? null : h.object, point: h.point };
+  }
+
+  /* Заводской адрес отверстия: буква ряда с шелкографии + номер колонки.
+     Буквы берём из того же паттерна, что и подписи на кромке платы. */
+  function holeAddress(col, row) {
+    if (col < 1 || col > COLS || row < 1 || row > ROWS) return '';
+    var pat = ((B.edgeStrips || {}).letters || {}).pattern || 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    return pat[(row - 1) % pat.length] + col + ' · [' + col + ', ' + row + ']';
+  }
+  function hoverCoord(res) {
+    if (!res) return '';
+    var meta = res.obj && res.obj.userData.meta;
+    if (meta && meta.kind === 'pin' && meta.hole) return holeAddress(meta.hole[0], meta.hole[1]);
+    if (meta && (meta.kind === 'enclosure' || meta.kind === 'enclink')) return '';  // узлы корпуса — вне сетки
+    if (!res.point) return '';
+    return holeAddress(Math.round((res.point.x - OX) / PITCH) + 1,
+                       Math.round((res.point.z - OZ) / PITCH) + 1);
   }
 
   function metaTitle(meta) {
@@ -2706,7 +2764,8 @@
     downPos = null;
     if (moved > 5 || !quick || e.button !== 0) return;   // это было вращение, а не клик
 
-    var obj = pick(e);
+    var res = pick(e);
+    var obj = res && res.obj;
     if (!obj) { selection = null; showEmptyInfo(); clearFocus(); return; }
     var meta = obj.userData.meta;
     if (meta.kind === 'component' || meta.kind === 'pin' || meta.kind === 'bridge') {
@@ -2725,12 +2784,12 @@
 
   renderer.domElement.addEventListener('pointermove', function (e) {
     if (downPos) return;   // во время вращения наведение не считаем
-    var obj = pick(e);
+    var res = pick(e);
+    var obj = res && res.obj;
     var el = document.getElementById('hud-hover');
     if (obj !== hovered) {
       hovered = obj;
       renderer.domElement.style.cursor = obj ? 'pointer' : 'default';
-      if (el) el.textContent = obj ? metaTitle(obj.userData.meta) : '';
       var meta = obj ? obj.userData.meta : null;
       var comp = meta && (meta.kind === 'component' ? meta.id : meta.compId) || null;
       var link = meta && meta.kind === 'enclink' ? meta.index : -1;
@@ -2739,6 +2798,13 @@
         hoveredLink = link;
         updateLabels();
       }
+    }
+    // адрес отверстия пересчитывается на каждое движение: вдоль провода или
+    // по плате курсор меняет отверстие, не меняя объект под собой
+    if (el) {
+      var title = obj ? metaTitle(obj.userData.meta) : '';
+      var coord = hoverCoord(res);
+      el.textContent = title && coord ? title + '  ·  ' + coord : (title || coord);
     }
   });
 

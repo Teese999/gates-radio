@@ -7,6 +7,12 @@
       "runtimeArgs": ["start"],
       "port": 3000,
       "cwd": "smart-gate-frontend"
+    },
+    {
+      "name": "board-viewer",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8321", "--directory", "hardware/board"],
+      "port": 8321
     }
   ]
 }
