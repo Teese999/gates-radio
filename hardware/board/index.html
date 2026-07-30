@@ -1325,20 +1325,22 @@ ul.routes .rn { color: var(--text-mute); display: block; margin-top: 3px; line-h
     chip2.position.set(g.cx - g.w * 0.20, top + 0.45, g.cz + g.d * 0.16);
     add(chip2, false);
 
-    // два ряда штырьков по длинным краям — одним InstancedMesh
-    var n = 19;
-    var hdr = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.32, 0.32, 2.4, 6),
-      matStd(COL_GOLD, { rough: 0.35, metal: 0.8 }), n * 2);
-    var m = new THREE.Matrix4();
-    for (var i = 0; i < n; i++) {
-      var lx = g.cx - g.w / 2 + 2.2 + i * ((g.w - 4.4) / (n - 1));
-      m.setPosition(lx, top + 1.2, g.cz - g.d / 2 + 1.1); hdr.setMatrixAt(i, m);
-      m.setPosition(lx, top + 1.2, g.cz + g.d / 2 - 1.1); hdr.setMatrixAt(n + i, m);
+    // штырьки — строго по реальным отверстиям пинов (кол. 21–39, ряды D/N),
+    // а не равномерно по ширине корпуса: корпус шире поля пинов на уши крепежа
+    var holes = (comp.pins || []).filter(function (p) { return p.hole; });
+    if (holes.length) {
+      var hdr = new THREE.InstancedMesh(
+        new THREE.CylinderGeometry(0.32, 0.32, 2.4, 6),
+        matStd(COL_GOLD, { rough: 0.35, metal: 0.8 }), holes.length);
+      var m = new THREE.Matrix4();
+      holes.forEach(function (p, i) {
+        m.setPosition(hx(p.hole[0]), top + 1.2, hz(p.hole[1]));
+        hdr.setMatrixAt(i, m);
+      });
+      hdr.instanceMatrix.needsUpdate = true;
+      hdr.frustumCulled = false;
+      add(hdr, false);
     }
-    hdr.instanceMatrix.needsUpdate = true;
-    hdr.frustumCulled = false;
-    add(hdr, false);
   }
 
   /* --- Разъём USB-C модуля: торчит за край корпуса ESP32 в свободный
