@@ -13,6 +13,8 @@
   4. Проход маршрута сквозь чужой пин — ошибка всегда.
   5. Цепи 220 (mains) вне островка 220 и НЧ-цепи внутри него.
   6. Дорожки (medium=trace): голая проволока не может иметь перекрёстков
+     и диагоналей. Ножка детали (medium=lead) тоже голая, но паяется только
+     концами, поэтому диагональ ей разрешена.
      с другой дорожкой; на дорожке не может лежать перекрёсток, где ОБЕ
      цепи — trace.
 
@@ -120,7 +122,9 @@ def main() -> int:
         elif len(nets_here) == 2 and all(len(dd) == 1 for dd in dirs.values()):
             d1, d2 = [list(dd)[0] for dd in dirs.values()]
             if {d1, d2} == {'H', 'V'} or 'D' in (d1, d2):
-                tr = [nid for nid in meds if 'trace' in meds[nid]]
+                # голые проводники: дорожка-лужёнка и ножка детали (medium=lead).
+                # Два голых пересекаться не могут — закоротит.
+                tr = [nid for nid in meds if meds[nid] & {'trace', 'lead'}]
                 if len(tr) == 2:
                     errs.append(f"ДВЕ ДОРОЖКИ пересекаются в {list(h)}: {sorted(nets_here)}")
                 else:

@@ -10,6 +10,17 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
+CC1101_PINOUT = {
+    "GND": ([46, 6], "GND_RF"),
+    "VCC": ([47, 6], "P3V3"),
+    "GDO0": ([46, 7], "CC_GDO0"),
+    "CSN": ([47, 7], "CC_CSN"),
+    "SCK": ([46, 8], "SPI_SCK"),
+    "MOSI": ([47, 8], "SPI_MOSI"),
+    "MISO": ([46, 9], "SPI_MISO"),
+    "GDO2": ([47, 9], "CC_GDO2"),
+}
+
 
 def main() -> int:
     with open(os.path.join(HERE, "board.json"), encoding="utf-8") as f:
@@ -54,6 +65,19 @@ def main() -> int:
         if len(names) > 1:
             errs.append(f"два пина в одном отверстии {list(hole)}: {', '.join(names)}")
 
+    # --- цоколёвка CC1101: вид сверху, компоненты вверх, SMA вправо ---
+    u2 = next((c for c in d["components"] if c["id"] == "U2"), None)
+    if u2 is None:
+        errs.append("нет компонента U2 (CC1101)")
+    else:
+        actual = {p["name"]: (p["hole"], p.get("net")) for p in u2.get("pins", [])}
+        for name, expected in CC1101_PINOUT.items():
+            if actual.get(name) != expected:
+                errs.append(
+                    f"U2.{name}: ожидалось отверстие {expected[0]}, цепь {expected[1]}; "
+                    f"получено {actual.get(name)}"
+                )
+
     # --- цепи: объявлены ровно те, что стоят на пинах ---
     declared = {n["id"] for n in d["nets"]}
     used = {p["net"] for c in d["components"] for p in c.get("pins", []) if "net" in p}
@@ -73,6 +97,29 @@ def main() -> int:
     for net in d["nets"]:
         touched = set()
         for route in net["routes"]:
+            taps = {tuple(t) for t in route.get("taps", [])}
+            for critical in route.get("criticalTaps", []):
+                hole = tuple(critical.get("hole", []))
+                if len(hole) != 2 or not inside(*hole):
+                    errs.append(f"{net['id']}: критическая пайка имеет неверную точку {list(hole)}")
+                    continue
+                if hole not in taps:
+                    errs.append(
+                        f"{net['id']}: критическая пайка {list(hole)} не объявлена в taps"
+                    )
+                if not critical.get("label"):
+                    errs.append(f"{net['id']}: у критической пайки {list(hole)} нет подписи")
+                check = critical.get("check")
+                if not isinstance(check, dict) or not check.get("label") or not check.get("expected"):
+                    errs.append(f"{net['id']}: у критической пайки {list(hole)} нет полной проверки")
+                else:
+                    for key in ("from", "to"):
+                        point = check.get(key, [])
+                        if len(point) != 2 or not inside(*point):
+                            errs.append(
+                                f"{net['id']}: проверка критической пайки {list(hole)} "
+                                f"имеет неверную точку {key}={point}"
+                            )
             for col, row in route["path"]:
                 if not (inside(col, row) or net.get("offBoard")):
                     errs.append(f"{net['id']}: точка маршрута за краем платы {[col, row]}")
@@ -83,6 +130,94 @@ def main() -> int:
                 f"{net['id']}: пины не подключены маршрутом: "
                 + ", ".join(str(list(m)) for m in sorted(missed))
             )
+
+    # --- концы маршрутов: паяться некуда, если конец не на выводе детали ---
+    # Изолированный провод соединяет только концами: его изгиб в пустом пятачке —
+    # НЕ пайка. Значит конец каждого маршрута обязан быть либо выводом детали этой
+    # цепи, либо концом другого маршрута той же цепи, либо точкой на «дорожке»
+    # (голая проволока пропаяна на каждом пятачке по пути), либо ЯВНО объявленным
+    # отводом (route["taps"]) — местом, где провод намеренно пропаян в пятачок.
+    def lattice(path):
+        """Все узлы сетки на ортогональной ломаной, а не только вершины."""
+        pts = set()
+        for (x1, y1), (x2, y2) in zip(path, path[1:]):
+            if x1 == x2:
+                for y in range(min(y1, y2), max(y1, y2) + 1):
+                    pts.add((x1, y))
+            elif y1 == y2:
+                for x in range(min(x1, x2), max(x1, x2) + 1):
+                    pts.add((x, y1))
+            else:
+                pts.add((x1, y1))
+                pts.add((x2, y2))
+        return pts
+
+    for net in d["nets"]:
+        if net.get("offBoard"):
+            continue
+        pins = pins_of_net.get(net["id"], set())
+        ends, solderable = [], set(pins)
+        for route in net["routes"]:
+            path = [tuple(p) for p in route["path"]]
+            ends.append((path[0], route))
+            ends.append((path[-1], route))
+            solderable.add(path[0])
+            solderable.add(path[-1])
+            solderable.update(tuple(t) for t in route.get("taps", []))
+            if route.get("medium") == "trace":
+                solderable.update(lattice(path))
+        for pt, route in ends:
+            # Вывод ЛЮБОЙ детали — законное место пайки: так лучи звезды садятся
+            # на пятачки узла STAR, а отводы шины — на пины понижаек.
+            if pt in pins or pt in holes:
+                continue
+            others = [r for r in net["routes"] if r is not route]
+            ok = any(
+                pt == tuple(r["path"][0])
+                or pt == tuple(r["path"][-1])
+                or pt in {tuple(t) for t in r.get("taps", [])}
+                or (r.get("medium") == "trace" and pt in lattice([tuple(p) for p in r["path"]]))
+                for r in others
+            )
+            if not ok:
+                errs.append(
+                    f"{net['id']}: конец маршрута {list(pt)} висит в пустом отверстии — "
+                    f"ни вывод детали, ни конец другого маршрута, ни отвод (taps)"
+                )
+
+    # --- узлы цепи: если в отверстии сходятся два маршрута одной цепи, то КАЖДЫЙ
+    #     проходящий через него маршрут обязан быть там пропаян. Изолированный провод,
+    #     который просто делает изгиб в этом пятачке, ветку не питает — цепь рвётся,
+    #     а на чертеже выглядит целой.
+    for net in d["nets"]:
+        if net.get("offBoard"):
+            continue
+        covers, soldered_at = {}, {}
+        for ri, route in enumerate(net["routes"]):
+            path = [tuple(p) for p in route["path"]]
+            med = route.get("medium", "wire")
+            cov = set()
+            for a, b in zip(path, path[1:]):
+                cov.update(lattice([a, b]))
+            for h in cov:
+                covers.setdefault(h, set()).add(ri)
+            sold = {path[0], path[-1]} | {tuple(t) for t in route.get("taps", [])}
+            if med == "trace":
+                sold |= cov
+            for h in sold:
+                soldered_at.setdefault(h, set()).add(ri)
+        for h, ris in covers.items():
+            if len(ris) < 2:
+                continue
+            unsoldered = ris - soldered_at.get(h, set())
+            if unsoldered:
+                names = ", ".join(
+                    f"#{ri} ({net['routes'][ri].get('note', '')[:28]})" for ri in sorted(unsoldered)
+                )
+                errs.append(
+                    f"{net['id']}: в узле {list(h)} сходятся {len(ris)} маршрута, "
+                    f"но {names} проходит транзитом без пайки — добавь его в taps"
+                )
 
     # --- краевые полосы: запрет только если соседние пятачки электрически
     #     соединены (joined). У фактической платы овалы НЕЗАВИСИМЫ — ряды

@@ -60,6 +60,9 @@ ModulationType CC1101Manager::currentModulation = MODULATION_ASK_OOK;
 volatile bool CC1101Manager::receivedFlag = false;
 ReceivedKey CC1101Manager::lastKey;
 int CC1101Manager::gdo0PinNumber = -1;
+bool CC1101Manager::initialized = false;
+int16_t CC1101Manager::initError = RADIOLIB_ERR_UNKNOWN;
+const char* CC1101Manager::initStage = "not_started";
 
 // Буферы RAW сигнала
 volatile unsigned long CC1101Manager::rawSignalTimings[CC1101Manager::MAX_RAW_SIGNAL_LENGTH];
@@ -85,13 +88,20 @@ unsigned long CC1101Manager::initTime = 0; // Время инициализац�
 
 // Вспомогательные функции RAW режима
 bool CC1101Manager::configureForRawMode() {
-    if (!radio) return false;
+    initStage = "raw_config";
+    if (!radio) {
+        initialized = false;
+        initError = RADIOLIB_ERR_NULL_POINTER;
+        return false;
+    }
 
     CC1101* cc = static_cast<CC1101*>(radio);
 
     // Переводим модуль в standby перед перенастройкой
     int16_t state = cc->standby();
     if (state != RADIOLIB_ERR_NONE) {
+        initialized = false;
+        initError = state;
         Serial.println("[CC1101] ❌ Не удалось перевести в standby перед RAW");
         return false;
     }
@@ -99,6 +109,8 @@ bool CC1101Manager::configureForRawMode() {
     // GDO0 -> Serial Data Async Output (0x0D) — как в Flipper Zero
     state = cc->setDIOMapping(0, RADIOLIB_CC1101_GDOX_SERIAL_DATA_ASYNC);
     if (state != RADIOLIB_ERR_NONE) {
+        initialized = false;
+        initError = state;
         Serial.println("[CC1101] ❌ Ошибка назначения GDO0 для RAW");
         return false;
     }
@@ -133,7 +145,12 @@ bool CC1101Manager::configureForRawMode() {
 }
 
 bool CC1101Manager::enterRawReceive() {
-    if (!radio) return false;
+    initialized = false;
+    initStage = "receive";
+    if (!radio) {
+        initError = RADIOLIB_ERR_NULL_POINTER;
+        return false;
+    }
     CC1101* cc = static_cast<CC1101*>(radio);
 
     resetRawBuffer();
@@ -141,12 +158,16 @@ bool CC1101Manager::enterRawReceive() {
     // Включаем прямой прием без синхронизации (async)
     int16_t state = cc->receiveDirectAsync();
     if (state != RADIOLIB_ERR_NONE) {
+        initError = state;
         Serial.print("[CC1101] ❌ Ошибка запуска direct receive: ");
         Serial.println(state);
         return false;
     }
 
     attachRawInterrupt();
+    initialized = true;
+    initError = RADIOLIB_ERR_NONE;
+    initStage = "ready";
     Serial.println("[CC1101] 📡 Direct RAW прием активирован");
     return true;
 }
@@ -1412,7 +1433,22 @@ unsigned long CC1101Manager::getInterruptCount() {
     return interruptCounter;
 }
 
+bool CC1101Manager::isInitialized() {
+    return initialized;
+}
+
+int16_t CC1101Manager::getInitError() {
+    return initError;
+}
+
+const char* CC1101Manager::getInitStage() {
+    return initStage;
+}
+
 bool CC1101Manager::init(int csPin, int gdo0Pin, int gdo2Pin) {
+    initialized = false;
+    initError = RADIOLIB_ERR_UNKNOWN;
+    initStage = "begin";
     Serial.println("[CC1101] Инициализация модуля...");
     Serial.println("[CC1101] CS: GPIO" + String(csPin) + ", GDO0: GPIO" + String(gdo0Pin) + ", GDO2: GPIO" + String(gdo2Pin));
 
@@ -1428,10 +1464,12 @@ bool CC1101Manager::init(int csPin, int gdo0Pin, int gdo2Pin) {
 
     int state = cc->begin(currentFrequency);
     if (state != RADIOLIB_ERR_NONE) {
+        initError = state;
         Serial.print("[CC1101] ❌ Ошибка инициализации, код: ");
         Serial.println(state);
         return false;
     }
+    initError = RADIOLIB_ERR_NONE;
     Serial.println("[CC1101] ✅ Инициализация успешна!");
 
     // ============================================
@@ -1653,4 +1691,3 @@ void IRAM_ATTR CC1101Manager::onInterrupt() {
 
     lastSignalLevel = level;
 }
-

@@ -4,6 +4,7 @@
 #include <Preferences.h>
 #include <ArduinoJson.h>
 #include <SPIFFS.h>
+#include <SPI.h>
 #include <ESPmDNS.h>
 #include <WebSocketsServer.h>
 #include <Update.h>
@@ -11,6 +12,7 @@
 #include <vector>
 #include <nvs_flash.h>
 #include <nvs.h>
+#include <esp_system.h>
 
 // Подключение кастомных модулей
 #include "CC1101Manager.h"
@@ -19,14 +21,19 @@
 #include "infrastructure/Logger.h"
 
 // --- Константы пинов ---
-// Пины для CC1101 (SPI + управляющие)
-#define CC1101_CS   5  // GPIO5  - Chip Select (CSN)
-#define CC1101_GDO0 4  // GPIO4  - Data Output (основной)
-#define CC1101_GDO2 2  // GPIO2  - Преамбула (для нестандартных брелков)
-// SPI пины (стандартные для ESP32):
-// SCK  - GPIO18
-// MISO - GPIO19
-// MOSI - GPIO23
+// Пины для CC1101 (SPI + управляющие).
+// Раскладка подобрана под РАЗВОДКУ ПЛАТЫ (hardware/board/board.json): порядок
+// выводов ESP32 повторяет порядок контактов разъёма CC1101, поэтому шина идёт
+// параллельными дорожками без единого перекрёстка сигнал-по-сигналу.
+// Заодно GDO2 ушёл с GPIO2 — это strapping-пин, и модуль, поднимая его в момент
+// сброса, мог сорвать загрузку.
+#define CC1101_CS   21 // GPIO21 - Chip Select (CSN)
+#define CC1101_GDO0 19 // GPIO19 - Data Output (основной)
+#define CC1101_GDO2 23 // GPIO23 - Преамбула (для нестандартных брелков)
+// SPI пины — не дефолтные для VSPI, назначаются явно через SPI.begin():
+#define CC1101_SCK  18 // GPIO18
+#define CC1101_MISO 5  // GPIO5
+#define CC1101_MOSI 22 // GPIO22
 
 // Пины управления воротами: два реле HF46F-G через NPN-ключи (BC337 + 1 кОм + 1N4007)
 #define GATE_OPEN_PIN  12 // GPIO12 - ключ реле K1: канал «открыть»
@@ -158,6 +165,24 @@ namespace RingLog {
 // --- Хранилище данных ---
 SystemState systemState;
 std::vector<WiFiNetwork> wifiNetworks;
+uint32_t bootId = 0;
+
+const char* resetReasonName(esp_reset_reason_t reason) {
+  switch (reason) {
+    case ESP_RST_POWERON: return "power_on";
+    case ESP_RST_EXT: return "external";
+    case ESP_RST_SW: return "software";
+    case ESP_RST_PANIC: return "panic";
+    case ESP_RST_INT_WDT: return "interrupt_watchdog";
+    case ESP_RST_TASK_WDT: return "task_watchdog";
+    case ESP_RST_WDT: return "watchdog";
+    case ESP_RST_DEEPSLEEP: return "deep_sleep";
+    case ESP_RST_BROWNOUT: return "brownout";
+    case ESP_RST_SDIO: return "sdio";
+    case ESP_RST_UNKNOWN:
+    default: return "unknown";
+  }
+}
 
 // История обнаруженных сигналов (для remove duplicates)
 struct RecentDetection {
@@ -1360,7 +1385,11 @@ void handleGateConfig() {
 // Системная информация
 void handleSystemInfo() {
   JsonDocument doc;
+  const esp_reset_reason_t resetReason = esp_reset_reason();
   doc["uptime"] = millis() / 1000;
+  doc["bootId"] = bootId;
+  doc["resetReasonCode"] = static_cast<int>(resetReason);
+  doc["resetReason"] = resetReasonName(resetReason);
   doc["freeHeap"] = ESP.getFreeHeap();
   doc["totalHeap"] = ESP.getHeapSize();
   doc["rssi"] = CC1101Manager::getRSSI();
@@ -1370,6 +1399,9 @@ void handleSystemInfo() {
   doc["spiffsTotal"] = SPIFFS.totalBytes();
   doc["keyCount"] = systemState.keys433.size();
   doc["phoneCount"] = systemState.phones.size();
+  doc["cc1101Initialized"] = CC1101Manager::isInitialized();
+  doc["cc1101InitError"] = CC1101Manager::getInitError();
+  doc["cc1101InitStage"] = CC1101Manager::getInitStage();
 
   String response;
   serializeJson(doc, response);
@@ -1439,9 +1471,13 @@ void handleFrequencySet() {
 // Обработка получения конфигурации CC1101
 void handleCC1101Config() {
   JsonDocument doc;
+  const bool initialized = CC1101Manager::isInitialized();
   doc["frequency"] = CC1101Manager::getFrequency();
   doc["rssi"] = CC1101Manager::getRSSI();
-  doc["status"] = "active";
+  doc["initialized"] = initialized;
+  doc["status"] = initialized ? "active" : "error";
+  doc["initError"] = CC1101Manager::getInitError();
+  doc["initStage"] = CC1101Manager::getInitStage();
   doc["bitRate"] = systemState.bitRate;
   doc["frequencyDeviation"] = systemState.freqDeviation;
   doc["rxBandwidth"] = systemState.rxBandwidth;
@@ -1522,6 +1558,7 @@ void handleCC1101Settings() {
 // --- Setup Function ---
 void setup() {
   Serial.begin(115200);
+  bootId = esp_random();
   Serial.println("=================================");
   Serial.println("Проект: Умные Ворота (Web + React)");
   Serial.println("ESP32 DevKit 38 pin");
@@ -1547,6 +1584,11 @@ void setup() {
     systemState.currentFrequency = 433.92; // Дефолтная частота
   }
   
+  // SPI поднимаем ДО RadioLib: пины не совпадают с дефолтными VSPI (18/19/23),
+  // а RadioLib внутри дёргает SPI.begin() без аргументов — повторный вызов у
+  // Arduino-ESP32 ничего не переназначает, поэтому важен именно этот порядок.
+  SPI.begin(CC1101_SCK, CC1101_MISO, CC1101_MOSI, CC1101_CS);
+
   if (CC1101Manager::init(CC1101_CS, CC1101_GDO0, CC1101_GDO2)) {
     Serial.println("[OK] CC1101 успешно инициализирован");
     
@@ -1623,6 +1665,14 @@ void setup() {
   // Инициализация Logger (после WebSocket)
   Logger::init(&webSocket);
   Serial.println("[OK] Logger инициализирован");
+
+  const esp_reset_reason_t resetReason = esp_reset_reason();
+  String bootDiagnostic = "Запуск ID=" + String(bootId) +
+                          ", reset=" + resetReasonName(resetReason) +
+                          ", CC1101=" + (CC1101Manager::isInitialized() ? "ready" : "error") +
+                          ", stage=" + CC1101Manager::getInitStage() +
+                          ", code=" + String(CC1101Manager::getInitError());
+  RingLog::append(bootDiagnostic.c_str());
 
   // Настройка веб-сервера
   server.on("/", handleRoot);
@@ -1701,7 +1751,12 @@ void setup() {
   sendLog("✅ Система запущена", "success");
   sendLog("📡 WiFi AP: SmartGate-Config", "info");
   sendLog("🌐 Адрес: http://smartgate.local", "info");
-  sendLog("🔌 CC1101 активен на " + String(CC1101Manager::getFrequency()) + " МГц", "info");
+  if (CC1101Manager::isInitialized()) {
+    sendLog("🔌 CC1101 активен на " + String(CC1101Manager::getFrequency()) + " МГц", "info");
+  } else {
+    sendLog("❌ CC1101 недоступен: этап " + String(CC1101Manager::getInitStage()) +
+            ", код " + String(CC1101Manager::getInitError()), "error");
+  }
 }
 
 // --- Loop Function ---

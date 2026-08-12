@@ -33,13 +33,26 @@ def end_name(h):
     t = hole_pin.get(tuple(h))
     return f"{t[0]}.{t[1]}" if t else f"[{h[0]},{h[1]}]"
 
+def board_address(h):
+    """Заводской адрес пятачка: буква ряда на плате + номер колонки."""
+    pattern = d['board'].get('edgeStrips', {}).get('letters', {}).get('pattern', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')
+    return f"{pattern[(h[1] - 1) % len(pattern)]}{h[0]}"
+
 def net_color(n):
-    if n.get('class') == 'mains' and n.get('conductor') in COND:
-        return COND[n['conductor']]
+    # Цвет на чертеже — про ОПАСНОСТЬ, а не про марку провода: вся сеть 220 В
+    # красная, все минусы синие. Реальный цвет изоляции — словами в колонке «Тип».
+    if n.get('class') == 'mains':
+        # Все сетевые цепи — в ТЁПЛОЙ половине палитры (красный…пурпурный): холодные
+        # синие и зелёные оставлены постоянному току, поэтому сеть видно сразу.
+        # Внутри семьи у каждой цепи свой оттенок — в островке пять разных потенциалов.
+        return n.get('color') or RAMP['red']
+    if n.get('class') == 'gnd':
+        return RAMP['blue']
     return n.get('color') or RAMP.get(n.get('ramp'), '#888780')
 
 def route_len(path, medium):
     l = sum(hypot(b[0]-a[0], b[1]-a[1]) * PITCH for a, b in zip(path, path[1:]))
+    if medium == 'lead': return int(-(-l // 5) * 5)   # ножка детали: длина «как есть», резать нечего
     raw = l + 8 if medium == 'trace' else l * 1.15 + 32
     return int(-(-raw // 5) * 5)
 
@@ -61,6 +74,42 @@ crossings = sorted(h for h, s in hole_nets.items() if len(s) > 1
                                for nn in d['nets'] for p in nn['routes']
                                for i in (0, -1)) and h not in hole_pin)
 
+# ПАЙКИ: где проводник физически припаян к пятачку.
+# Это концы каждого маршрута и объявленные отводы (taps) — точки посреди провода,
+# от которых начинается ветка. У дорожки припаян каждый пятачок по пути, но их и так
+# видно точками, поэтому отмечаем только концы.
+solder_pads = {}
+critical_taps = []
+for n in d['nets']:
+    for r in n['routes']:
+        med = r.get('medium', 'wire')
+        path = [tuple(p) for p in r['path']]
+        critical_by_hole = {tuple(c['hole']): c for c in r.get('criticalTaps', [])}
+        critical_taps.extend((n, c) for c in r.get('criticalTaps', []))
+        # дорожка припаяна на КАЖДОМ пятачке по пути, провод — только концами и отводами
+        soldered = set()
+        if med == 'trace':
+            for a, b in zip(path, path[1:]): soldered.update(seg_holes(a, b))
+        else:
+            soldered.update({path[0], path[-1]})
+        soldered.update(tuple(t) for t in r.get('taps', []))
+        for h in soldered:
+            # отметку на чертеже ставим только там, где проводник ЗАКАНЧИВАЕТСЯ или
+            # ответвляется: промежуточные пятачки дорожки и так нарисованы точками
+            visible = (h in (path[0], path[-1])) or any(h == tuple(t) for t in r.get('taps', []))
+            info = solder_pads.setdefault(h, {'color': net_color(n), 'count': 0, 'tap': False,
+                                             'critical': None, 'nets': set(),
+                                             'pin': hole_pin.get(h), 'visible': False})
+            info['count'] += 1
+            info['visible'] = info['visible'] or visible
+            info['tap'] = info['tap'] or any(h == tuple(t) for t in r.get('taps', []))
+            if h in critical_by_hole:
+                info['critical'] = critical_by_hole[h]
+            info['nets'].add(n['id'])
+solder_pads = {h: i for h, i in solder_pads.items() if i['visible']}
+# «Слепые» пайки — на пятачках без детали: их проще всего пропустить при монтаже.
+blind_solder = sorted((h, i) for h, i in solder_pads.items() if not i['pin'])
+
 # ============ 1. Нарезка ============
 rows_cut = []
 for n in d['nets']:
@@ -70,21 +119,31 @@ for n in d['nets']:
         if len(path) < 2: continue
         med = r.get('medium', 'wire')
         rows_cut.append({
-            'trace': med == 'trace', 'net': n, 'color': net_color(n),
+            'trace': med in ('trace', 'lead'), 'lead': med == 'lead', 'net': n, 'color': net_color(n),
             'len': route_len(path, med),
             'frm': end_name(path[0]), 'to': end_name(path[-1]),
-            'note': r.get('note', ''), 'wire': 'лужёнка 0.5–0.8 мм' if med == 'trace' else wire_desc,
+            'note': r.get('note', ''), 'wire': ('ножка детали — не резать' if med == 'lead' else
+                     'лужёнка 0.5–0.8 мм' if med == 'trace' else wire_desc),
+            'taps': [end_name(t) for t in r.get('taps', [])],
         })
 def cut_table(items):
     out = ['<table><tr><th>№</th><th>Цвет</th><th>Тип</th><th>Длина</th><th>Откуда → куда</th><th>Цепь / примечание</th></tr>']
     for i, it in enumerate(items, 1):
         sw = '#cdd2da' if it['trace'] else it['color']
+        # Отвод = пятачок ПОСРЕДИ провода, куда его надо пропаять: там начинается
+        # другая ветка той же цепи. Пропустишь пайку — ветка останется висеть.
+        tap = (" <b>⊕ пропаять по пути в " + ', '.join(it['taps']) + "</b>") if it['taps'] else ''
         out.append(f"<tr><td>{i}</td><td><i class=sw style='background:{sw}'></i></td>"
                    f"<td>{it['wire']}</td><td class=num>{it['len']} мм</td>"
-                   f"<td><b>{it['frm']}</b> → <b>{it['to']}</b></td>"
+                   f"<td><b>{it['frm']}</b> → <b>{it['to']}</b>{tap}</td>"
                    f"<td>{it['net']['label']}{(' — ' + it['note']) if it['note'] else ''}</td></tr>")
     out.append('</table>')
     return '\n'.join(out)
+# итог по проводу: сколько чего резать
+wire_totals = {}
+for it in rows_cut:
+    wire_totals.setdefault(it['wire'], []).append(it)
+
 traces = [x for x in rows_cut if x['trace']]
 wires = [x for x in rows_cut if not x['trace']]
 
@@ -151,16 +210,44 @@ def svg_board(mirror):
             for r in n['routes']:
                 med = r.get('medium', 'wire')
                 pts = ' '.join(f"{X(pp[0])},{Y(pp[1])}" for pp in r['path'])
-                if med == 'trace':
-                    o.append(f"<polyline points='{pts}' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>")
-                    for a, b2 in zip(r['path'], r['path'][1:]):
-                        for hh in seg_holes(a, b2):
-                            o.append(f"<circle cx='{X(hh[0])}' cy='{Y(hh[1])}' r='2.6' fill='#aab4bb'/>")
+                if med in ('trace', 'lead'):
+                    dash = " stroke-dasharray='7,3'" if med == 'lead' else ''
+                    o.append(f"<polyline points='{pts}' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'{dash}/>")
+                    if med == 'trace':   # у ножки детали пятачки по пути НЕ пропаяны
+                        for a, b2 in zip(r['path'], r['path'][1:]):
+                            for hh in seg_holes(a, b2):
+                                o.append(f"<circle cx='{X(hh[0])}' cy='{Y(hh[1])}' r='2.6' fill='#aab4bb'/>")
                 else:
                     o.append(f"<polyline points='{pts}' fill='none' stroke='{col}' stroke-width='2.1' "
                              f"stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>")
+        # ПАЙКИ: каждый конец провода и каждый отвод — точка, где проводник
+        # припаян к пятачку. Без этой отметки линия просто упирается в отверстие,
+        # и не видно, пайка это или проход мимо.
+        for h, info in sorted(solder_pads.items()):
+            hx_, hy_ = X(h[0]), Y(h[1])
+            o.append(f"<circle cx='{hx_}' cy='{hy_}' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>")
+            o.append(f"<circle cx='{hx_}' cy='{hy_}' r='2.9' fill='{info['color']}'/>")
+            if info['critical']:
+                label = f"{board_address(h)} — {info['critical']['label']}"
+                label_w, label_h = 270, 22
+                label_x = max(M + 4, min(w - M - label_w, hx_ - label_w - 18))
+                label_y = max(M + 4, hy_ - 42)
+                o.append(f"<circle cx='{hx_}' cy='{hy_}' r='10' fill='#fff2a8' fill-opacity='0.9' "
+                         f"stroke='#d52222' stroke-width='2.8'/>")
+                o.append(f"<path d='M{hx_-8} {hy_}h16M{hx_} {hy_-8}v16' stroke='#d52222' "
+                         f"stroke-width='2.8'/>")
+                o.append(f"<path d='M{hx_-9} {hy_-9}L{label_x+label_w} {label_y+label_h/2}' "
+                         f"stroke='#d52222' stroke-width='1.8'/>")
+                o.append(f"<rect x='{label_x}' y='{label_y}' width='{label_w}' height='{label_h}' rx='4' "
+                         f"fill='#fff2a8' stroke='#d52222' stroke-width='1.8'/>")
+                o.append(f"<text x='{label_x+8}' y='{label_y+14.5}' font-size='10' font-weight='bold' "
+                         f"fill='#9d1111'>{label}</text>")
+            elif info['tap']:   # отвод посреди провода — крестик поверх капли
+                o.append(f"<path d='M{hx_-6.6} {hy_}h13.2M{hx_} {hy_-6.6}v13.2' stroke='#1b2a33' stroke-width='1.2'/>")
+            if info['count'] > 1:   # сколько проводников сходится на пятачке
+                o.append(f"<text x='{hx_+6}' y='{hy_-5}' font-size='8' font-weight='bold' fill='#1b2a33'>{info['count']}</text>")
         for h in crossings:
-            o.append(f"<circle cx='{X(h[0])}' cy='{Y(h[1])}' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>")
+            o.append(f"<circle cx='{X(h[0])}' cy='{Y(h[1])}' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>")
     o.append('</svg>')
     return '\n'.join(o)
 
@@ -175,6 +262,7 @@ for n in d['nets']:
     pts = net_points.get(n['id'], [])
     if len(pts) >= 2:
         cont_rows.append((n, pts))
+critical_checks = [c['check'] for _, c in critical_taps if c.get('check')]
 # Щупы — в ПАЙКИ на нижней стороне платы: пятачки клеммников, узел звезды
 # (ряд 33, колонки 50–54), выводы понижаек и развязки.
 ISOLATION = [
@@ -214,6 +302,9 @@ html = f"""<!doctype html><html lang=ru><meta charset=utf-8>
  .page {{ page-break-after: always; }}
  svg {{ width: 100%; height: auto; border: 1px solid #dde; margin: 6px 0 14px; }}
  .note {{ background: #f6f8e8; border-left: 4px solid #b6c86a; padding: 6px 10px; margin: 8px 0; }}
+ .critical-note {{ background: #fff2a8; border: 3px solid #d52222; color: #7d1010;
+                   padding: 10px 14px; margin: 10px 0; font-size: 15px; }}
+ .critical-row td {{ background: #fff2a8; border-color: #d52222; }}
  @media print {{ body {{ margin: 8mm; }} h2 {{ page-break-after: avoid; }} }}
 </style>
 <h1>Умные Ворота — листы сборки платы (r3)</h1>
@@ -226,16 +317,60 @@ html = f"""<!doctype html><html lang=ru><meta charset=utf-8>
 {cut_table(traces)}
 <h2>1а. Нарезка — провода в изоляции</h2>
 <div class=note>Длина с запасом на спуски к пятачкам, изгибы и зачистку (~15% + 32 мм). Цвет — колонка «Цвет»:
-у каждой логической цепи свой; жилы 220 В: L коричневый, «закрыть» чёрный, N синий, PE жёлто-зелёный.</div>
+у каждой логической цепи свой. <b>Вся сеть 220 В — в тёплой половине палитры (красный, оранжевый,
+малиновый, пурпурный, бордовый), все минусы постоянного тока — синие.</b> Холодные цвета отданы
+постоянному току, поэтому сетевую жилу нельзя спутать с землёй, а внутри островка пять оттенков
+различают пять разных потенциалов: <span style="color:#D4353B">фаза до предохранителя</span>,
+<span style="color:#FF7043">фаза после предохранителя</span>,
+<span style="color:#E91E8C">«открыть»</span>, <span style="color:#B03CC9">«закрыть»</span>,
+<span style="color:#6D2130">ноль</span>. Ноль намеренно не покрашен «безопасным» цветом: он часть
+сетевой цепи. Реальный цвет изоляции — словами в колонке «Тип»: L коричневый, «закрыть» чёрный,
+N синий, PE жёлто-зелёный.</div>
 {cut_table(wires)}
+<h2>1б. Итого по проводу — что и сколько нужно</h2>
+<div class=note>Сумма длин из таблиц выше, с округлением вверх. Толщина выбрана по реальному току:
+сигналы — миллиамперы, шина 12 В и земли — до ~350 мА, путь 4 В к SIM800L — пики 2 А
+(там просадка на тонком проводе роняет модуль в перезагрузку), сеть 220 В — ПуГВнг.</div>
+<table><tr><th>Провод</th><th>Отрезков</th><th>Суммарно</th><th>Куда идёт</th></tr>
+{''.join(f"<tr><td><b>{w}</b></td><td class=num>{len(v)}</td><td class=num>{sum(x['len'] for x in v)} мм</td>"
+         f"<td>{', '.join(sorted({x['net']['id'] for x in v}))}</td></tr>"
+         for w, v in sorted(wire_totals.items(), key=lambda kv: -sum(x['len'] for x in kv[1])))}
+</table>
 </div>
 
 <div class=page>
 <h2>2. Чертёж НИЗА платы — В ЗЕРКАЛЕ (как видишь перевёрнутую плату у паяльника)</h2>
+{''.join(f"<div class=critical-note><b>{board_address(c['hole'])} — {c['label']}</b>: "
+         f"зачистить проходящий провод и соединить припоем с дорожкой. "
+         f"Без этой пайки K1 «открыть» не работает.</div>" for _, c in critical_taps)}
 <div class=note>Плата перевёрнута через нижний край: ряд 1 сверху, колонки идут <b>справа налево</b> —
 цифры линейки совпадают с 3D-вьюером. Серые толстые линии с точками — дорожки-лужёнки;
-цветные — провода; янтарные кольца — перекрёстки (провод проходит поверх).</div>
+цветные — провода.
+<br><b>Кружок с цветной серединой = ПАЙКА.</b> Проводник здесь припаян к пятачку: так отмечен каждый
+конец провода и каждый отвод. Если рядом стоит цифра — столько проводников сходится на одном пятачке
+(паять их рядом на медном пояске снизу, в отверстие они втроём не полезут). Линия, которая просто
+проходит через отверстие без такого кружка, там НЕ паяется.
+<br><b>Красная выноска = ОБЯЗАТЕЛЬНАЯ ПАЙКА.</b> Провод нужно зачистить в отмеченной точке и припаять к дорожке.
+<br><b>Крестик поверх пайки (⊕) = ОТВОД</b> — пайка не на конце, а посреди провода: от неё начинается
+ветка той же цепи. Пропустишь — ветка повиснет, а провод при этом выглядит целым.
+<br><b>Янтарное кольцо = ПЕРЕКРЁСТОК, и это НЕ соединение.</b> В таком отверстии ничего не паяется:
+кольцо лишь отмечает, что две разные цепи идут через одну точку крест-накрест, и верхний провод должен
+лечь <i>поверх</i> нижнего, а не рядом. На вывод детали перекрёсток не попадает никогда.
+<br>У дорожки-лужёнки припаян <b>каждый</b> пятачок по пути — они показаны серыми точками.</div>
 {svg_board(mirror=True)}
+</div>
+
+<div class=page>
+<h2>2б. Пайки на пустых пятачках — {len(blind_solder)} шт., проверить по списку</h2>
+<div class=note>Здесь нет вывода детали, поэтому пропустить такую пайку легче всего: провод лежит,
+всё выглядит собранным, а цепь разорвана. Отмечай галочкой по мере пайки.</div>
+<table><tr><th>✓</th><th>Пятачок</th><th>Проводников</th><th>Тип</th><th>Цепь</th></tr>
+{''.join(f"<tr{' class=critical-row' if i['critical'] else ''}><td>☐</td>"
+         f"<td><b>{board_address(h) if i['critical'] else end_name(h)}</b></td><td class=num>{i['count']}</td>"
+         f"<td>{(board_address(h) + ' — ' + i['critical']['label']) if i['critical'] else ('ОТВОД посреди провода' if i['tap'] else 'стык концов')}</td>"
+         f"<td><i class=sw style='background:{i['color']}'></i> {', '.join(sorted(i['nets']))}</td></tr>"
+         for h, i in blind_solder)}
+</table>
 </div>
 
 <div class=page>
@@ -245,6 +380,9 @@ html = f"""<!doctype html><html lang=ru><meta charset=utf-8>
 
 <h2>3. Прозвонка после пайки (вилка выдернута, модули НЕ вставлены в гнёзда)</h2>
 <h3>3.1 Должно звониться (0 Ом): точки одной цепи</h3>
+{''.join(f"<div class=critical-note><b>Критическая проверка {c['label']}</b>: "
+         f"{c['expected']}. Если не звонится — не пропаяна обязательная точка D12.</div>"
+         for c in critical_checks)}
 <table><tr><th>Цепь</th><th>Точки — все звонятся между собой</th></tr>
 {''.join(f"<tr><td><i class=sw style='background:{net_color(n)}'></i> {n['label']}</td><td>{' · '.join(pts)}</td></tr>" for n, pts in cont_rows)}
 </table>

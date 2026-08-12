@@ -24,13 +24,15 @@
 
 | Назначение | GPIO |
 |---|---|
-| CC1101 CS (CSN) | 5 |
-| CC1101 GDO0 (RAW data) | 4 |
-| CC1101 GDO2 (clock) | 2 |
-| SPI SCK / MISO / MOSI | 18 / 19 / 23 |
+| CC1101 CS (CSN) | 21 |
+| CC1101 GDO0 (RAW data) | 19 |
+| CC1101 GDO2 (clock) | 23 |
+| SPI SCK / MISO / MOSI | 18 / 5 / 22 |
 | Реле K1 «открыть» (NPN-ключ) | 12 |
 | Реле K2 «закрыть» (NPN-ключ) | 13 |
 | GSM SIM800L RX / TX (UART2) | 16 / 17 |
+
+Пины CC1101 выбраны под разводку платы (`hardware/board/board.json`): порядок выводов южного ряда ESP32 повторяет порядок контактов разъёма модуля, поэтому шина идёт параллельными полосами без перекрёстков сигнал-по-сигналу. SPI назначается явно — `SPI.begin(18, 5, 22, 21)` в `setup()` **до** `CC1101Manager::init()`. GDO2 уведён с GPIO2 намеренно: strapping-пин, модуль мог сорвать загрузку.
 
 GSM (SIM800L, UART2 9600) — **активен**: открытие ворот по входящему звонку (+CLIP → ATH) или SMS (+CMT) с номеров из `systemState.phones` (страница «Телефоны», флаги `callEnabled`/`smsEnabled`). Белый список — единый в main.cpp, GSMManager получает колбэки `gsmTrustedCheck`/`gsmGateOpen`. Инициализация неблокирующая (state machine PROBE→CONFIG→READY в `handleGSM()`); без модуля прошивка работает как раньше. Сравнение номеров — по последним 10 цифрам. SIM800L — только 2G; PIN на SIM-карте должен быть отключён.
 

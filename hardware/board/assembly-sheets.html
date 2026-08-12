@@ -15,6 +15,9 @@
  .page { page-break-after: always; }
  svg { width: 100%; height: auto; border: 1px solid #dde; margin: 6px 0 14px; }
  .note { background: #f6f8e8; border-left: 4px solid #b6c86a; padding: 6px 10px; margin: 8px 0; }
+ .critical-note { background: #fff2a8; border: 3px solid #d52222; color: #7d1010;
+                   padding: 10px 14px; margin: 10px 0; font-size: 15px; }
+ .critical-row td { background: #fff2a8; border-color: #d52222; }
  @media print { body { margin: 8mm; } h2 { page-break-after: avoid; } }
 </style>
 <h1>Умные Ворота — листы сборки платы (r3)</h1>
@@ -25,72 +28,93 @@
 <h2>1. Нарезка — дорожки (голая лужёная проволока, укладывать ПЕРВЫМИ)</h2>
 <div class=note>Дорожка пропаивается на <b>каждом</b> пятачке по пути. Длина указана с малым запасом.</div>
 <table><tr><th>№</th><th>Цвет</th><th>Тип</th><th>Длина</th><th>Откуда → куда</th><th>Цепь / примечание</th></tr>
-<tr><td>1</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>20 мм</td><td><b>STAR.IN</b> → <b>STAR.L_SIM</b></td><td>Земля — звезда — перемычка узла: проволока вдоль ряда</td></tr>
-<tr><td>2</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>15 мм</td><td><b>[52,32]</b> → <b>STAR.L_PWR</b></td><td>Земля — звезда — перемычка узла: проволока поперёк</td></tr>
-<tr><td>3</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>15 мм</td><td><b>[1,31]</b> → <b>Q1.E</b></td><td>Земля силовая (реле) — отвод → эмиттер Q1 (мимо ножек Q2)</td></tr>
-<tr><td>4</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>25 мм</td><td><b>U4.OUT-</b> → <b>C1.-</b></td><td>Земля GSM — минус выхода → минус 2200 мкФ, парой с плюсом</td></tr>
-<tr><td>5</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>20 мм</td><td><b>[3,15]</b> → <b>R4.2</b></td><td>Земля GSM — → нижнее плечо делителя</td></tr>
-<tr><td>6</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>25 мм</td><td><b>[3,14]</b> → <b>C2.2</b></td><td>Земля GSM — → 100 нФ</td></tr>
-<tr><td>7</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>15 мм</td><td><b>C3.2</b> → <b>[42,9]</b></td><td>Земля радио — → развязка 100 нФ: от пина C3 к проводу GND_RF в ряду 9</td></tr>
-<tr><td>8</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>30 мм</td><td><b>[1,11]</b> → <b>U3.VCC</b></td><td>+4 В (GSM) — → VCC SIM800L по свободному коридору ряда 9</td></tr>
-<tr><td>9</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>15 мм</td><td><b>R3.2</b> → <b>R4.1</b></td><td>RXD после делителя — → верх нижнего плеча 20 кОм</td></tr>
-<tr><td>10</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>15 мм</td><td><b>R1.1</b> → <b>Q1.B</b></td><td>База Q1</td></tr>
-<tr><td>11</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>25 мм</td><td><b>Q1.C</b> → <b>D1.A</b></td><td>Катушка K1 — коллектор Q1 → анод D1</td></tr>
-<tr><td>12</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>25 мм</td><td><b>Q2.C</b> → <b>D2.A</b></td><td>Катушка K2 — коллектор Q2 → анод D2</td></tr>
-<tr><td>13</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>15 мм</td><td><b>[10,30]</b> → <b>K1.COIL_B</b></td><td>+12 В (после сетевого модуля) — отвод → катушка K1</td></tr>
-<tr><td>14</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>15 мм</td><td><b>[10,36]</b> → <b>K2.COIL_B</b></td><td>+12 В (после сетевого модуля) — отвод → катушка K2</td></tr>
+<tr><td>1</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>20 мм</td><td><b>PWR.-V</b> → <b>STAR.L_SIM</b></td><td>Земля — звезда — узел звезды: голая лужёнка прямо от минуса сетевого модуля, пропаяна на каждом пятачке</td></tr>
+<tr><td>2</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>15 мм</td><td><b>[1,28]</b> → <b>Q1.E</b></td><td>Земля силовая (реле) — отвод → эмиттер Q1 (ряд 28)</td></tr>
+<tr><td>3</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>20 мм</td><td><b>U4.OUT-</b> → <b>C1.-</b></td><td>Земля GSM — минус выхода → минус 2200 мкФ, парой с плюсом</td></tr>
+<tr><td>4</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>20 мм</td><td><b>[3,15]</b> → <b>R4.2</b></td><td>Земля GSM — → нижнее плечо делителя</td></tr>
+<tr><td>5</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>25 мм</td><td><b>[3,14]</b> → <b>C2.2</b></td><td>Земля GSM — → 100 нФ</td></tr>
+<tr><td>6</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>25 мм</td><td><b>C1.+</b> → <b>U3.VCC</b></td><td>+4 В (GSM) — от плюсовой ножки 2200 мкФ прямо вверх по колонке 4 → VCC SIM800L; ответвление именно НА выводе конденсатора, чтобы импульсы 2 А брались из него, а не тянулись через провод от понижайки</td></tr>
+<tr><td>7</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>15 мм</td><td><b>R3.2</b> → <b>R4.1</b></td><td>RXD после делителя — → верх нижнего плеча 20 кОм</td></tr>
+<tr><td>8</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>15 мм</td><td><b>R1.1</b> → <b>Q1.B</b></td><td>База Q1</td></tr>
+<tr><td>9</td><td><i class=sw style='background:#cdd2da'></i></td><td>ножка детали — не резать</td><td class=num>25 мм</td><td><b>D1.A</b> → <b>Q1.C</b></td><td>Катушка K1 — ФАКТ: выполнено НОЖКОЙ ДИОДА D1 — анодный вывод загнут по ряду 27 до колонки 5, вниз по колонке 5 и по ряду 30 в коллектор Q1. Отдельная проволока не нужна.</td></tr>
+<tr><td>10</td><td><i class=sw style='background:#cdd2da'></i></td><td>ножка детали — не резать</td><td class=num>15 мм</td><td><b>D1.A</b> → <b>K1.COIL_A</b></td><td>Катушка K1 — ФАКТ: пропаяно ОБРЕЗКОМ НОЖКИ (D1 → COIL_A K1) — расстояние в один шаг сетки, провод туда не завести</td></tr>
+<tr><td>11</td><td><i class=sw style='background:#cdd2da'></i></td><td>ножка детали — не резать</td><td class=num>25 мм</td><td><b>D2.A</b> → <b>Q2.C</b></td><td>Катушка K2 — ФАКТ: выполнено НОЖКОЙ ДИОДА D2 — анодный вывод по ряду 33 до колонки 6, дальше НАИСКОСОК в [5,36] и по ряду 36 в коллектор Q2. Отдельная проволока не нужна.</td></tr>
+<tr><td>12</td><td><i class=sw style='background:#cdd2da'></i></td><td>ножка детали — не резать</td><td class=num>15 мм</td><td><b>D2.A</b> → <b>K2.COIL_A</b></td><td>Катушка K2 — ФАКТ: пропаяно ОБРЕЗКОМ НОЖКИ (D2 → COIL_A K2) — расстояние в один шаг сетки, провод туда не завести</td></tr>
+<tr><td>13</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>20 мм</td><td><b>D1.K</b> → <b>[12,30]</b></td><td>+12 В (после сетевого модуля) — дорожка вдоль ряда 30: катод D1 → вывод катушки K1 → приход магистрали в колонке 12</td></tr>
+<tr><td>14</td><td><i class=sw style='background:#cdd2da'></i></td><td>лужёнка 0.5–0.8 мм</td><td class=num>20 мм</td><td><b>D2.K</b> → <b>[12,36]</b></td><td>+12 В (после сетевого модуля) — дорожка вдоль ряда 36: катод D2 → вывод катушки K2 → конец магистрали в колонке 12</td></tr>
 </table>
 <h2>1а. Нарезка — провода в изоляции</h2>
 <div class=note>Длина с запасом на спуски к пятачкам, изгибы и зачистку (~15% + 32 мм). Цвет — колонка «Цвет»:
-у каждой логической цепи свой; жилы 220 В: L коричневый, «закрыть» чёрный, N синий, PE жёлто-зелёный.</div>
+у каждой логической цепи свой. <b>Вся сеть 220 В — в тёплой половине палитры (красный, оранжевый,
+малиновый, пурпурный, бордовый), все минусы постоянного тока — синие.</b> Холодные цвета отданы
+постоянному току, поэтому сетевую жилу нельзя спутать с землёй, а внутри островка пять оттенков
+различают пять разных потенциалов: <span style="color:#D4353B">фаза до предохранителя</span>,
+<span style="color:#FF7043">фаза после предохранителя</span>,
+<span style="color:#E91E8C">«открыть»</span>, <span style="color:#B03CC9">«закрыть»</span>,
+<span style="color:#6D2130">ноль</span>. Ноль намеренно не покрашен «безопасным» цветом: он часть
+сетевой цепи. Реальный цвет изоляции — словами в колонке «Тип»: L коричневый, «закрыть» чёрный,
+N синий, PE жёлто-зелёный.</div>
 <table><tr><th>№</th><th>Цвет</th><th>Тип</th><th>Длина</th><th>Откуда → куда</th><th>Цепь / примечание</th></tr>
-<tr><td>1</td><td><i class=sw style='background:#616161'></i></td><td>МГШВ 0.75 чёрный</td><td class=num>50 мм</td><td><b>PWR.-V</b> → <b>STAR.IN</b></td><td>Земля — звезда — −V сетевого модуля → вход узла</td></tr>
-<tr><td>2</td><td><i class=sw style='background:#616161'></i></td><td>МГШВ 0.75 чёрный</td><td class=num>130 мм</td><td><b>STAR.L_BUCK5</b> → <b>U5.IN-</b></td><td>Земля — звезда — луч по СВОЕМУ ряду 22 → вход понижайки 5 В</td></tr>
-<tr><td>3</td><td><i class=sw style='background:#37474F'></i></td><td>МГШВ 0.75 чёрный</td><td class=num>255 мм</td><td><b>STAR.L_PWR</b> → <b>Q2.E</b></td><td>Земля силовая (реле) — луч звезды по СВОЕМУ ряду 25 к левому краю; у юго-западного угла уходит на колонку 4 — мимо крепёжного отверстия</td></tr>
-<tr><td>4</td><td><i class=sw style='background:#78909C'></i></td><td>МГШВ 0.75 чёрный</td><td class=num>190 мм</td><td><b>STAR.L_SIM</b> → <b>U4.IN-</b></td><td>Земля GSM — луч звезды по СВОЕМУ ряду 18 → минус входа понижайки 4 В</td></tr>
-<tr><td>5</td><td><i class=sw style='background:#78909C'></i></td><td>МГШВ 0.75 чёрный</td><td class=num>65 мм</td><td><b>C1.-</b> → <b>U3.GND</b></td><td>Земля GSM — → GND SIM800L, восточнее конденсатора</td></tr>
-<tr><td>6</td><td><i class=sw style='background:#455A64'></i></td><td>МГШВ 0.75 чёрный</td><td class=num>105 мм</td><td><b>U5.OUT-</b> → <b>U1.GND</b></td><td>Земля логики (пара 5 В) — минус выхода понижайки → GND ESP32 (северный ряд), парой с проводом 5 В; к звезде — через минус входа понижайки</td></tr>
-<tr><td>7</td><td><i class=sw style='background:#90A4AE'></i></td><td>МГШВ 0.75 чёрный</td><td class=num>70 мм</td><td><b>U1.GND</b> → <b>U2.GND</b></td><td>Земля радио — GND ESP32 (южный ряд) → GND CC1101 (западная колонка): вниз по колонке 40, затем по ряду 9</td></tr>
-<tr><td>8</td><td><i class=sw style='background:#F57C00'></i></td><td>МГШВ 0.75 красный</td><td class=num>100 мм</td><td><b>U5.OUT+</b> → <b>U1.5V</b></td><td>+5 В — OUT+ понижайки 5 В (юго-западный угол) → пин 5V ESP32 (северный ряд, у USB-угла)</td></tr>
-<tr><td>9</td><td><i class=sw style='background:#EF5350'></i></td><td>МГШВ 0.75 красный, сдвоить</td><td class=num>85 мм</td><td><b>U4.OUT+</b> → <b>C1.+</b></td><td>+4 В (GSM) — OUT+ понижайки (юго-западный угол) → плюс 2200 мкФ, в обход конденсатора слева</td></tr>
-<tr><td>10</td><td><i class=sw style='background:#EF5350'></i></td><td>МГШВ 0.75 красный, сдвоить</td><td class=num>60 мм</td><td><b>[4,9]</b> → <b>C2.1</b></td><td>+4 В (GSM) — → 100 нФ</td></tr>
-<tr><td>11</td><td><i class=sw style='background:#FFCA28'></i></td><td>МГШВ 0.75 красный</td><td class=num>65 мм</td><td><b>U1.3V3</b> → <b>C3.1</b></td><td>+3.3 В — 3V3 ESP32 (восточный конец северного ряда) → развязка</td></tr>
-<tr><td>12</td><td><i class=sw style='background:#FFCA28'></i></td><td>МГШВ 0.75 красный</td><td class=num>90 мм</td><td><b>[43,2]</b> → <b>U2.VCC</b></td><td>+3.3 В — → VCC CC1101 (восточная колонка разъёма, юго-восточный угол) — по ряду 2 и колонке 51</td></tr>
-<tr><td>13</td><td><i class=sw style='background:#F2C038'></i></td><td>МГТФ / AWG30</td><td class=num>115 мм</td><td><b>U1.IO18</b> → <b>U2.SCK</b></td><td>SPI SCK — лан ряда 17 → колонка 51: восточнее колонки 51 сигнальных вертикалей нет (антенный фид на [55,8])</td></tr>
-<tr><td>14</td><td><i class=sw style='background:#4CAF50'></i></td><td>МГТФ / AWG30</td><td class=num>100 мм</td><td><b>U1.IO19</b> → <b>U2.MISO</b></td><td>SPI MISO — лан ряда 12 → колонка 44, подход к MISO с запада</td></tr>
-<tr><td>15</td><td><i class=sw style='background:#29B6F6'></i></td><td>МГТФ / AWG30</td><td class=num>95 мм</td><td><b>U1.IO23</b> → <b>U2.MOSI</b></td><td>SPI MOSI</td></tr>
-<tr><td>16</td><td><i class=sw style='background:#FF8F2B'></i></td><td>МГТФ / AWG30</td><td class=num>145 мм</td><td><b>U1.IO5</b> → <b>U2.CSN</b></td><td>CC1101 CSN — лан ряда 16 → колонка 46, подход к CSN с запада</td></tr>
-<tr><td>17</td><td><i class=sw style='background:#EC5FA0'></i></td><td>МГТФ / AWG30</td><td class=num>115 мм</td><td><b>U1.IO4</b> → <b>U2.GDO0</b></td><td>CC1101 GDO0 (данные) — лан ряда 14 → подход к GDO0 с запада, под телом модуля</td></tr>
-<tr><td>18</td><td><i class=sw style='background:#8E6BE8'></i></td><td>МГТФ / AWG30</td><td class=num>130 мм</td><td><b>U1.IO2</b> → <b>U2.GDO2</b></td><td>CC1101 GDO2 (клок) — лан ряда 13 → колонка 49 (антенный фидер восточнее не трогаем)</td></tr>
-<tr><td>19</td><td><i class=sw style='background:#1FBFAE'></i></td><td>МГТФ / AWG30</td><td class=num>135 мм</td><td><b>U1.IO16</b> → <b>U3.TXD</b></td><td>GSM TXD → IO16 — IO16 → запад коридором ряда 17, TXD модуля</td></tr>
-<tr><td>20</td><td><i class=sw style='background:#A2C94F'></i></td><td>МГТФ / AWG30</td><td class=num>115 мм</td><td><b>U1.IO17</b> → <b>R3.1</b></td><td>IO17 → 10 кОм — IO17 → верх делителя</td></tr>
-<tr><td>21</td><td><i class=sw style='background:#0F8B77'></i></td><td>МГТФ / AWG30</td><td class=num>45 мм</td><td><b>R3.2</b> → <b>U3.RXD</b></td><td>RXD после делителя — выход делителя → RXD модуля</td></tr>
-<tr><td>22</td><td><i class=sw style='background:#FF7043'></i></td><td>МГТФ / AWG30</td><td class=num>170 мм</td><td><b>U1.IO12</b> → <b>R1.2</b></td><td>IO12 → база K1 — IO12 → северный коридор → СВОЯ колонка 13 → резистор базы K1</td></tr>
-<tr><td>23</td><td><i class=sw style='background:#B4324F'></i></td><td>МГТФ / AWG30</td><td class=num>190 мм</td><td><b>U1.IO13</b> → <b>R2.2</b></td><td>IO13 → база K2 — IO13 → ряд 2 → СВОЯ колонка 14 → резистор базы K2</td></tr>
-<tr><td>24</td><td><i class=sw style='background:#BA68C8'></i></td><td>перемычка</td><td class=num>40 мм</td><td><b>R2.1</b> → <b>Q2.B</b></td><td>База Q2</td></tr>
-<tr><td>25</td><td><i class=sw style='background:#FFB300'></i></td><td>МГШВ 0.75</td><td class=num>45 мм</td><td><b>D1.A</b> → <b>K1.COIL_A</b></td><td>Катушка K1 — → вывод катушки K1</td></tr>
-<tr><td>26</td><td><i class=sw style='background:#8D6E63'></i></td><td>МГШВ 0.75</td><td class=num>45 мм</td><td><b>D2.A</b> → <b>K2.COIL_A</b></td><td>Катушка K2 — → вывод катушки K2</td></tr>
-<tr><td>27</td><td><i class=sw style='background:#8A5A2B'></i></td><td>ПуГВ 0.75 коричневый, под платой</td><td class=num>65 мм</td><td><b>K1.NO</b> → <b>ACOUT.OPEN</b></td><td>220 В: «открыть» к приводу — контакт NO K1 → клемма «открыть»</td></tr>
-<tr><td>28</td><td><i class=sw style='background:#33363C'></i></td><td>ПуГВ 0.75 чёрный, под платой</td><td class=num>65 мм</td><td><b>K2.NO</b> → <b>ACOUT.CLOSE</b></td><td>220 В: «закрыть» к приводу — контакт NO K2 → рядом 37 → клемма «закрыть»</td></tr>
-<tr><td>29</td><td><i class=sw style='background:#8A5A2B'></i></td><td>ПуГВ 0.75 коричневый, под платой</td><td class=num>60 мм</td><td><b>ACIN.L</b> → <b>FU1.IN</b></td><td>220 В: фаза до предохранителя — клеммник ввода → восточный вывод держателя предохранителя</td></tr>
-<tr><td>30</td><td><i class=sw style='background:#3D6FB4'></i></td><td>ПуГВ 0.75 синий, под платой</td><td class=num>55 мм</td><td><b>ACIN.N</b> → <b>PWR.AC-N</b></td><td>220 В: ноль (навесом) — клеммник ввода → сетевой пин AC-N модуля</td></tr>
-<tr><td>31</td><td><i class=sw style='background:#3D6FB4'></i></td><td>ПуГВ 0.75 синий, под платой</td><td class=num>55 мм</td><td><b>ACIN.N</b> → <b>ACOUT.COM</b></td><td>220 В: ноль (навесом) — → общая клемма привода, рядом 36</td></tr>
-<tr><td>32</td><td><i class=sw style='background:#E53935'></i></td><td>МГШВ 0.75 красный</td><td class=num>100 мм</td><td><b>PWR.+V</b> → <b>U5.IN+</b></td><td>+12 В (после сетевого модуля) — +V модуля → вниз и по ряду 26 → вход понижайки 5 В</td></tr>
-<tr><td>33</td><td><i class=sw style='background:#E53935'></i></td><td>МГШВ 0.75 красный</td><td class=num>110 мм</td><td><b>[35,26]</b> → <b>[10,26]</b></td><td>+12 В (после сетевого модуля) — магистраль дальше на запад по ряду 26</td></tr>
-<tr><td>34</td><td><i class=sw style='background:#E53935'></i></td><td>МГШВ 0.75 красный</td><td class=num>40 мм</td><td><b>[17,26]</b> → <b>U4.IN+</b></td><td>+12 В (после сетевого модуля) — отвод → вход понижайки 4 В</td></tr>
-<tr><td>35</td><td><i class=sw style='background:#E53935'></i></td><td>МГШВ 0.75 красный</td><td class=num>50 мм</td><td><b>[10,26]</b> → <b>D1.K</b></td><td>+12 В (после сетевого модуля) — спуск по колонке 11 → катод D1</td></tr>
-<tr><td>36</td><td><i class=sw style='background:#E53935'></i></td><td>МГШВ 0.75 красный</td><td class=num>60 мм</td><td><b>[10,30]</b> → <b>D2.K</b></td><td>+12 В (после сетевого модуля) — дальше вниз → катод D2</td></tr>
-<tr><td>37</td><td><i class=sw style='background:#8A5A2B'></i></td><td>ПуГВ 0.75 коричневый, под платой</td><td class=num>95 мм</td><td><b>FU1.OUT</b> → <b>PWR.AC-L</b></td><td>220 В: фаза после предохранителя — выход предохранителя → ряд 31 → сетевой пин AC-L модуля</td></tr>
-<tr><td>38</td><td><i class=sw style='background:#8A5A2B'></i></td><td>ПуГВ 0.75 коричневый, под платой</td><td class=num>40 мм</td><td><b>[20,30]</b> → <b>K1.COM</b></td><td>220 В: фаза после предохранителя — отвод → COM K1</td></tr>
-<tr><td>39</td><td><i class=sw style='background:#8A5A2B'></i></td><td>ПуГВ 0.75 коричневый, под платой</td><td class=num>50 мм</td><td><b>K1.COM</b> → <b>K2.COM</b></td><td>220 В: фаза после предохранителя — перемычка COM K1 ↔ COM K2 по колонке 19</td></tr>
+<tr><td>1</td><td><i class=sw style='background:#2F6DB5'></i></td><td>МГТФ 0.2 (AWG24)</td><td class=num>125 мм</td><td><b>STAR.L_BUCK5</b> → <b>U5.IN-</b></td><td>Земля — звезда — луч по СВОЕЙ колонке 51 и ряду 22 → минус входа понижайки 5 В</td></tr>
+<tr><td>2</td><td><i class=sw style='background:#2F6DB5'></i></td><td>МГТФ 0.2 (AWG24)</td><td class=num>240 мм</td><td><b>STAR.L_PWR</b> → <b>Q2.E</b> <b>⊕ пропаять по пути в [1,28]</b></td><td>Земля силовая (реле) — луч по СВОЕЙ колонке 50 и ряду 25 к левому краю, вниз по колонке 1 и в эмиттер Q2</td></tr>
+<tr><td>3</td><td><i class=sw style='background:#2F6DB5'></i></td><td>МГШВ 0.75 (AWG18) чёрный — пара к проводу 4 В</td><td class=num>190 мм</td><td><b>STAR.L_SIM</b> → <b>U4.IN-</b></td><td>Земля GSM — луч по СВОЕЙ колонке 52 и ряду 18 → минус входа понижайки 4 В</td></tr>
+<tr><td>4</td><td><i class=sw style='background:#2F6DB5'></i></td><td>МГШВ 0.75 (AWG18) чёрный — пара к проводу 4 В</td><td class=num>65 мм</td><td><b>C1.-</b> → <b>U3.GND</b></td><td>Земля GSM — → GND SIM800L, восточнее конденсатора</td></tr>
+<tr><td>5</td><td><i class=sw style='background:#2F6DB5'></i></td><td>МГТФ 0.2 (AWG24)</td><td class=num>85 мм</td><td><b>U5.OUT-</b> → <b>U1.GND</b></td><td>Земля логики (пара 5 В) — минус выхода 5 В → ряд 15 (свободный коридор под ESP32) → восточный пин GND ESP32</td></tr>
+<tr><td>6</td><td><i class=sw style='background:#2F6DB5'></i></td><td>МГТФ 0.12 (AWG26)</td><td class=num>95 мм</td><td><b>U1.GND</b> → <b>U2.GND</b></td><td>Земля радио — средний пин GND ESP32 → вверх по колонке 33 → ряд 6 → GND CC1101</td></tr>
+<tr><td>7</td><td><i class=sw style='background:#F57C00'></i></td><td>МГТФ 0.2 (AWG24)</td><td class=num>105 мм</td><td><b>U5.OUT+</b> → <b>U1.5V</b></td><td>+5 В — OUT+ понижайки 5 В → коридор колонки 20 → ряд 5 → пин 5V ESP32</td></tr>
+<tr><td>8</td><td><i class=sw style='background:#EF5350'></i></td><td>МГШВ 0.75 (AWG18) красный — или два МГТФ 0.12 параллельно</td><td class=num>80 мм</td><td><b>U4.OUT+</b> → <b>C1.+</b> <b>⊕ пропаять по пути в [1,11]</b></td><td>+4 В (GSM) — OUT+ понижайки (юго-западный угол) → плюс 2200 мкФ, в обход конденсатора слева</td></tr>
+<tr><td>9</td><td><i class=sw style='background:#EF5350'></i></td><td>МГШВ 0.75 (AWG18) красный — или два МГТФ 0.12 параллельно</td><td class=num>60 мм</td><td><b>[4,9]</b> → <b>C2.1</b></td><td>+4 В (GSM) — → 100 нФ</td></tr>
+<tr><td>10</td><td><i class=sw style='background:#FFCA28'></i></td><td>МГТФ 0.12 (AWG26)</td><td class=num>70 мм</td><td><b>U1.3V3</b> → <b>U2.VCC</b></td><td>+3.3 В — 3V3 ESP32 → на восток рядом 4 (восточнее корпуса ESP32) → вниз по колонке 48 → VCC CC1101</td></tr>
+<tr><td>11</td><td><i class=sw style='background:#F2C038'></i></td><td>МГТФ 0.12 (AWG26)</td><td class=num>95 мм</td><td><b>U1.IO18</b> → <b>U2.SCK</b></td><td>SPI SCK (IO18) — IO18 → вверх по колонке 31 → ряд 8 → SCK</td></tr>
+<tr><td>12</td><td><i class=sw style='background:#4CAF50'></i></td><td>МГТФ 0.12 (AWG26)</td><td class=num>95 мм</td><td><b>U1.IO5</b> → <b>U2.MISO</b></td><td>SPI MISO (IO5) — IO5 → вверх по колонке 30 под корпусом ESP32 → ряд 9 → MISO</td></tr>
+<tr><td>13</td><td><i class=sw style='background:#29B6F6'></i></td><td>МГТФ 0.12 (AWG26)</td><td class=num>100 мм</td><td><b>U1.IO22</b> → <b>U2.MOSI</b></td><td>SPI MOSI (IO22) — IO22 → СВОЙ ряд 12 на восток → вверх по колонке 50 → MOSI (подход с востока)</td></tr>
+<tr><td>14</td><td><i class=sw style='background:#FF8F2B'></i></td><td>МГТФ 0.12 (AWG26)</td><td class=num>105 мм</td><td><b>U1.IO21</b> → <b>U2.CSN</b></td><td>CC1101 CSN (IO21) — IO21 → СВОЙ ряд 11 на восток → вверх по колонке 49 → CSN (подход с востока, под корпусом)</td></tr>
+<tr><td>15</td><td><i class=sw style='background:#EC5FA0'></i></td><td>МГТФ 0.12 (AWG26)</td><td class=num>95 мм</td><td><b>U1.IO19</b> → <b>U2.GDO0</b></td><td>CC1101 GDO0 (данные, IO19) — IO19 → вверх по колонке 32 → ряд 7 → GDO0</td></tr>
+<tr><td>16</td><td><i class=sw style='background:#8E6BE8'></i></td><td>МГТФ 0.12 (AWG26)</td><td class=num>100 мм</td><td><b>U1.IO23</b> → <b>U2.GDO2</b></td><td>CC1101 GDO2 (клок, IO23) — IO23 → СВОЙ ряд 13 на восток → вверх по колонке 51 → GDO2 (подход с востока)</td></tr>
+<tr><td>17</td><td><i class=sw style='background:#1FBFAE'></i></td><td>МГТФ 0.12 (AWG26)</td><td class=num>115 мм</td><td><b>U1.IO16</b> → <b>U3.TXD</b></td><td>GSM TXD → IO16 — IO16 → СВОЙ ряд 11 на запад → колонка 12 → подход к TXD модуля с востока по ряду 8</td></tr>
+<tr><td>18</td><td><i class=sw style='background:#A2C94F'></i></td><td>МГТФ 0.12 (AWG26)</td><td class=num>130 мм</td><td><b>U1.IO17</b> → <b>R3.1</b></td><td>IO17 → 5.1 кОм — IO17 → СВОЙ ряд 19 (южнее луча GND_SIM) → вверх по колонке 10 в верхнее плечо делителя</td></tr>
+<tr><td>19</td><td><i class=sw style='background:#0F8B77'></i></td><td>МГТФ 0.12 (AWG26)</td><td class=num>45 мм</td><td><b>R3.2</b> → <b>U3.RXD</b></td><td>RXD после делителя — выход делителя → RXD модуля</td></tr>
+<tr><td>20</td><td><i class=sw style='background:#FF7043'></i></td><td>МГТФ 0.12 (AWG26)</td><td class=num>180 мм</td><td><b>U1.IO12</b> → <b>R1.2</b></td><td>IO12 → база K1 — IO12 → ряд 2 (внешний коридор) → СВОЯ колонка 13 → резистор базы K1</td></tr>
+<tr><td>21</td><td><i class=sw style='background:#B4324F'></i></td><td>МГТФ 0.12 (AWG26)</td><td class=num>185 мм</td><td><b>U1.IO13</b> → <b>R2.2</b></td><td>IO13 → база K2 — IO13 → ряд 3 (внутренний коридор) → СВОЯ колонка 14 → резистор базы K2</td></tr>
+<tr><td>22</td><td><i class=sw style='background:#BA68C8'></i></td><td>МГТФ 0.12 (AWG26)</td><td class=num>40 мм</td><td><b>R2.1</b> → <b>Q2.B</b></td><td>База Q2</td></tr>
+<tr><td>23</td><td><i class=sw style='background:#E91E8C'></i></td><td>ПуГВнг 0.75 (AWG18) коричневый — только в островке 220</td><td class=num>65 мм</td><td><b>K1.NO</b> → <b>ACOUT.OPEN</b></td><td>220 В: «открыть» к приводу — контакт NO K1 → клемма «открыть»</td></tr>
+<tr><td>24</td><td><i class=sw style='background:#B03CC9'></i></td><td>ПуГВнг 0.75 (AWG18) чёрный — только в островке 220</td><td class=num>65 мм</td><td><b>K2.NO</b> → <b>ACOUT.CLOSE</b></td><td>220 В: «закрыть» к приводу — контакт NO K2 → рядом 37 → клемма «закрыть»</td></tr>
+<tr><td>25</td><td><i class=sw style='background:#D4353B'></i></td><td>ПуГВнг 0.75 (AWG18) коричневый — только в островке 220</td><td class=num>60 мм</td><td><b>ACIN.L</b> → <b>FU1.IN</b></td><td>220 В: фаза до предохранителя — клемма L → вверх по колонке 26 → вход предохранителя</td></tr>
+<tr><td>26</td><td><i class=sw style='background:#6D2130'></i></td><td>ПуГВнг 0.75 (AWG18) синий — только в островке 220</td><td class=num>60 мм</td><td><b>ACIN.N</b> → <b>PWR.AC-N</b></td><td>220 В: ноль (навесом) — клеммник ввода → сетевой пин AC-N модуля</td></tr>
+<tr><td>27</td><td><i class=sw style='background:#6D2130'></i></td><td>ПуГВнг 0.75 (AWG18) синий — только в островке 220</td><td class=num>50 мм</td><td><b>ACIN.N</b> → <b>ACOUT.COM</b></td><td>220 В: ноль (навесом) — → общая клемма привода, рядом 36</td></tr>
+<tr><td>28</td><td><i class=sw style='background:#E53935'></i></td><td>МГТФ 0.2 (AWG24)</td><td class=num>85 мм</td><td><b>PWR.+V</b> → <b>U5.IN+</b> <b>⊕ пропаять по пути в [40,26]</b></td><td>+12 В (после сетевого модуля) — +V модуля → вниз по колонке 48 и по ряду 26 → вход понижайки 5 В</td></tr>
+<tr><td>29</td><td><i class=sw style='background:#E53935'></i></td><td>МГТФ 0.2 (AWG24)</td><td class=num>145 мм</td><td><b>[40,26]</b> → <b>[12,36]</b> <b>⊕ пропаять по пути в [19,26], [12,30]</b></td><td>+12 В (после сетевого модуля) — магистраль на запад по ряду 26, поворот в колонку 12 (изгиб, без пайки) и вниз до дорожки ряда 36; в D12 ОБЯЗАТЕЛЬНО зачистить провод и припаять его к дорожке ряда 30 — без этой пайки не работает K1 «открыть»</td></tr>
+<tr><td>30</td><td><i class=sw style='background:#E53935'></i></td><td>МГТФ 0.2 (AWG24)</td><td class=num>45 мм</td><td><b>[19,26]</b> → <b>U4.IN+</b></td><td>+12 В (после сетевого модуля) — отвод → вход понижайки 4 В</td></tr>
+<tr><td>31</td><td><i class=sw style='background:#D4353B'></i></td><td>ПуГВнг 0.75 (AWG18) коричневый — только в островке 220</td><td class=num>45 мм</td><td><b>FU1.OUT</b> → <b>K1.COM</b></td><td>220 В: фаза после предохранителя — выход предохранителя → COM K1</td></tr>
+<tr><td>32</td><td><i class=sw style='background:#D4353B'></i></td><td>ПуГВнг 0.75 (AWG18) коричневый — только в островке 220</td><td class=num>50 мм</td><td><b>K1.COM</b> → <b>K2.COM</b></td><td>220 В: фаза после предохранителя — перемычка COM K1 ↔ COM K2 по колонке 18</td></tr>
+<tr><td>33</td><td><i class=sw style='background:#D4353B'></i></td><td>ПуГВнг 0.75 (AWG18) коричневый — только в островке 220</td><td class=num>100 мм</td><td><b>FU1.OUT</b> → <b>PWR.AC-L</b></td><td>220 В: фаза после предохранителя — ФАКТ: выход предохранителя → сетевой пин AC-L модуля, пущен широкой дугой в обход корпусов; изгиб держать на колонке 35 — восточнее сеть не заходит</td></tr>
+</table>
+<h2>1б. Итого по проводу — что и сколько нужно</h2>
+<div class=note>Сумма длин из таблиц выше, с округлением вверх. Толщина выбрана по реальному току:
+сигналы — миллиамперы, шина 12 В и земли — до ~350 мА, путь 4 В к SIM800L — пики 2 А
+(там просадка на тонком проводе роняет модуль в перезагрузку), сеть 220 В — ПуГВнг.</div>
+<table><tr><th>Провод</th><th>Отрезков</th><th>Суммарно</th><th>Куда идёт</th></tr>
+<tr><td><b>МГТФ 0.12 (AWG26)</b></td><td class=num>14</td><td class=num>1450 мм</td><td>CC_CSN, CC_GDO0, CC_GDO2, DRV_CLOSE, DRV_OPEN, GND_RF, GSM_RXD, GSM_RXD_DIV, GSM_TXD, K2_BASE, P3V3, SPI_MISO, SPI_MOSI, SPI_SCK</td></tr><tr><td><b>МГТФ 0.2 (AWG24)</b></td><td class=num>7</td><td class=num>830 мм</td><td>GND_LOGIC, GND_PWR, GND_STAR, P12V, P5V</td></tr><tr><td><b>ПуГВнг 0.75 (AWG18) коричневый — только в островке 220</b></td><td class=num>5</td><td class=num>320 мм</td><td>MAINS_IN_L, MAINS_L_FUSED, MAINS_OPEN</td></tr><tr><td><b>МГШВ 0.75 (AWG18) чёрный — пара к проводу 4 В</b></td><td class=num>2</td><td class=num>255 мм</td><td>GND_SIM</td></tr><tr><td><b>лужёнка 0.5–0.8 мм</b></td><td class=num>10</td><td class=num>195 мм</td><td>GND_PWR, GND_SIM, GND_STAR, GSM_RXD_DIV, K1_BASE, P12V, P4V</td></tr><tr><td><b>МГШВ 0.75 (AWG18) красный — или два МГТФ 0.12 параллельно</b></td><td class=num>2</td><td class=num>140 мм</td><td>P4V</td></tr><tr><td><b>ПуГВнг 0.75 (AWG18) синий — только в островке 220</b></td><td class=num>2</td><td class=num>110 мм</td><td>MAINS_IN_N</td></tr><tr><td><b>ножка детали — не резать</b></td><td class=num>4</td><td class=num>80 мм</td><td>K1_COIL, K2_COIL</td></tr><tr><td><b>ПуГВнг 0.75 (AWG18) чёрный — только в островке 220</b></td><td class=num>1</td><td class=num>65 мм</td><td>MAINS_CLOSE</td></tr>
 </table>
 </div>
 
 <div class=page>
 <h2>2. Чертёж НИЗА платы — В ЗЕРКАЛЕ (как видишь перевёрнутую плату у паяльника)</h2>
+<div class=critical-note><b>D12 — ОБЯЗАТЕЛЬНО ПРИПАЯТЬ +12 В</b>: зачистить проходящий провод и соединить припоем с дорожкой. Без этой пайки K1 «открыть» не работает.</div>
 <div class=note>Плата перевёрнута через нижний край: ряд 1 сверху, колонки идут <b>справа налево</b> —
 цифры линейки совпадают с 3D-вьюером. Серые толстые линии с точками — дорожки-лужёнки;
-цветные — провода; янтарные кольца — перекрёстки (провод проходит поверх).</div>
+цветные — провода.
+<br><b>Кружок с цветной серединой = ПАЙКА.</b> Проводник здесь припаян к пятачку: так отмечен каждый
+конец провода и каждый отвод. Если рядом стоит цифра — столько проводников сходится на одном пятачке
+(паять их рядом на медном пояске снизу, в отверстие они втроём не полезут). Линия, которая просто
+проходит через отверстие без такого кружка, там НЕ паяется.
+<br><b>Красная выноска = ОБЯЗАТЕЛЬНАЯ ПАЙКА.</b> Провод нужно зачистить в отмеченной точке и припаять к дорожке.
+<br><b>Крестик поверх пайки (⊕) = ОТВОД</b> — пайка не на конце, а посреди провода: от неё начинается
+ветка той же цепи. Пропустишь — ветка повиснет, а провод при этом выглядит целым.
+<br><b>Янтарное кольцо = ПЕРЕКРЁСТОК, и это НЕ соединение.</b> В таком отверстии ничего не паяется:
+кольцо лишь отмечает, что две разные цепи идут через одну точку крест-накрест, и верхний провод должен
+лечь <i>поверх</i> нижнего, а не рядом. На вывод детали перекрёсток не попадает никогда.
+<br>У дорожки-лужёнки припаян <b>каждый</b> пятачок по пути — они показаны серыми точками.</div>
 <svg viewBox='0 0 662 464' xmlns='http://www.w3.org/2000/svg' font-family='sans-serif'>
 <rect x='20' y='20' width='622' height='424' rx='6' fill='#eaf3ec' stroke='#9db8a4'/>
 <ellipse cx='639' cy='34' rx='2.0' ry='1.1' fill='#b9c8bd'/>
@@ -2337,40 +2361,40 @@
 <circle cx='573' cy='100' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='562' cy='100' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='551' cy='100' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='437' y='217' width='184' height='85' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='529.0' y='215' font-size='8' text-anchor='middle' fill='#4a5a60'>U4</text>
-<circle cx='606' cy='287' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='606' cy='232' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='452' cy='287' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='452' cy='232' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='239' y='217' width='184' height='85' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='331.0' y='215' font-size='8' text-anchor='middle' fill='#4a5a60'>U5</text>
-<circle cx='408' cy='287' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='408' cy='232' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='254' cy='287' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='254' cy='232' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='437' y='327' width='96' height='30' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='485.0' y='325' font-size='8' text-anchor='middle' fill='#4a5a60'>K1</text>
+<rect x='426' y='195' width='184' height='85' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='518.0' y='193' font-size='8' text-anchor='middle' fill='#4a5a60'>U4</text>
+<circle cx='606' cy='276' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='606' cy='199' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='430' cy='276' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='430' cy='199' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<rect x='195' y='195' width='184' height='85' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='287.0' y='193' font-size='8' text-anchor='middle' fill='#4a5a60'>U5</text>
+<circle cx='375' cy='276' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='375' cy='199' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='199' cy='276' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='199' cy='199' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<rect x='437' y='327' width='85' height='30' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='479.5' y='325' font-size='8' text-anchor='middle' fill='#4a5a60'>K1</text>
 <circle cx='518' cy='331' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='518' cy='353' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='474' cy='353' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='441' cy='353' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='437' y='393' width='96' height='30' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='485.0' y='391' font-size='8' text-anchor='middle' fill='#4a5a60'>K2</text>
+<rect x='437' y='393' width='85' height='30' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='479.5' y='391' font-size='8' text-anchor='middle' fill='#4a5a60'>K2</text>
 <circle cx='518' cy='397' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='518' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='474' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='441' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='613' y='316' width='8' height='52' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='617.0' y='314' font-size='8' text-anchor='middle' fill='#4a5a60'>Q1</text>
-<circle cx='617' cy='320' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<rect x='613' y='327' width='8' height='30' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='617.0' y='325' font-size='8' text-anchor='middle' fill='#4a5a60'>Q1</text>
+<circle cx='617' cy='353' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='617' cy='342' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='617' cy='364' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='613' y='382' width='8' height='52' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='617.0' y='380' font-size='8' text-anchor='middle' fill='#4a5a60'>Q2</text>
-<circle cx='617' cy='386' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='617' cy='331' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<rect x='613' y='393' width='8' height='30' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='617.0' y='391' font-size='8' text-anchor='middle' fill='#4a5a60'>Q2</text>
+<circle cx='617' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='617' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='617' cy='430' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='617' cy='397' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <rect x='547' y='316' width='8' height='41' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
 <text x='551.0' y='314' font-size='8' text-anchor='middle' fill='#4a5a60'>D1</text>
 <circle cx='551' cy='320' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
@@ -2403,29 +2427,24 @@
 <text x='540.0' y='149' font-size='8' text-anchor='middle' fill='#4a5a60'>C2</text>
 <circle cx='540' cy='155' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='540' cy='177' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='173' y='85' width='8' height='30' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='177.0' y='83' font-size='8' text-anchor='middle' fill='#4a5a60'>C3</text>
-<circle cx='177' cy='89' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='177' cy='111' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='41' y='382' width='52' height='19' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='67.0' y='380' font-size='8' text-anchor='middle' fill='#4a5a60'>STAR</text>
-<circle cx='89' cy='386' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='56' cy='386' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='45' cy='386' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='67' cy='397' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<rect x='63' y='415' width='30' height='8' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='78.0' y='413' font-size='8' text-anchor='middle' fill='#4a5a60'>STAR</text>
+<circle cx='89' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='78' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='67' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <rect x='96' y='327' width='195' height='107' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
 <text x='193.5' y='325' font-size='8' text-anchor='middle' fill='#4a5a60'>PWR</text>
 <circle cx='276' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='276' cy='375' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='111' cy='386' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='111' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='294' y='382' width='63' height='52' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='325.5' y='380' font-size='8' text-anchor='middle' fill='#4a5a60'>ACIN</text>
-<circle cx='342' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='320' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='298' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='360' y='382' width='74' height='52' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='397.0' y='380' font-size='8' text-anchor='middle' fill='#4a5a60'>ACOUT</text>
+<rect x='294' y='382' width='73.88999999999999' height='52' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='330.945' y='380' font-size='8' text-anchor='middle' fill='#4a5a60'>ACIN</text>
+<circle cx='353' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='331' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='309' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<rect x='360.11' y='382' width='73.88999999999999' height='52' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='397.055' y='380' font-size='8' text-anchor='middle' fill='#4a5a60'>ACOUT</text>
 <circle cx='419' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='397' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='375' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
@@ -2433,38 +2452,29 @@
 <text x='364.0' y='314' font-size='8' text-anchor='middle' fill='#4a5a60'>FU1</text>
 <circle cx='320' cy='342' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='419' cy='342' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<polyline points='111,419 89,419 89,386' fill='none' stroke='#616161' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='89,386 78,386 67,386 56,386 45,386' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
-<circle cx='89' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='78' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='78' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='67' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='67' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='56' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='56' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='45' cy='386' r='2.6' fill='#aab4bb'/>
-<polyline points='67,375 67,386 67,397' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
-<circle cx='67' cy='375' r='2.6' fill='#aab4bb'/>
-<circle cx='67' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='67' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='67' cy='397' r='2.6' fill='#aab4bb'/>
-<polyline points='56,386 56,265 177,265 232,265 232,232 254,232' fill='none' stroke='#616161' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='67,397 100,397 100,298 628,298 628,364 628,397 606,397 606,430 617,430' fill='none' stroke='#37474F' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='628,364 617,364' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
-<circle cx='628' cy='364' r='2.6' fill='#aab4bb'/>
-<circle cx='617' cy='364' r='2.6' fill='#aab4bb'/>
-<polyline points='45,386 45,221 452,221 452,232' fill='none' stroke='#78909C' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='606,232 606,188 606,177 606,166' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
-<circle cx='606' cy='232' r='2.6' fill='#aab4bb'/>
-<circle cx='606' cy='221' r='2.6' fill='#aab4bb'/>
-<circle cx='606' cy='210' r='2.6' fill='#aab4bb'/>
+<polyline points='111,419 100,419 89,419 78,419 67,419' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
+<circle cx='111' cy='419' r='2.6' fill='#aab4bb'/>
+<circle cx='100' cy='419' r='2.6' fill='#aab4bb'/>
+<circle cx='100' cy='419' r='2.6' fill='#aab4bb'/>
+<circle cx='89' cy='419' r='2.6' fill='#aab4bb'/>
+<circle cx='89' cy='419' r='2.6' fill='#aab4bb'/>
+<circle cx='78' cy='419' r='2.6' fill='#aab4bb'/>
+<circle cx='78' cy='419' r='2.6' fill='#aab4bb'/>
+<circle cx='67' cy='419' r='2.6' fill='#aab4bb'/>
+<polyline points='78,419 78,265 199,265 199,199' fill='none' stroke='#2F6DB5' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='89,419 89,298 628,298 628,331 628,397 617,397' fill='none' stroke='#2F6DB5' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='628,331 617,331' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
+<circle cx='628' cy='331' r='2.6' fill='#aab4bb'/>
+<circle cx='617' cy='331' r='2.6' fill='#aab4bb'/>
+<polyline points='67,419 67,221 430,221 430,199' fill='none' stroke='#2F6DB5' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='606,199 606,188 606,177 606,166' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
 <circle cx='606' cy='199' r='2.6' fill='#aab4bb'/>
 <circle cx='606' cy='188' r='2.6' fill='#aab4bb'/>
 <circle cx='606' cy='188' r='2.6' fill='#aab4bb'/>
 <circle cx='606' cy='177' r='2.6' fill='#aab4bb'/>
 <circle cx='606' cy='177' r='2.6' fill='#aab4bb'/>
 <circle cx='606' cy='166' r='2.6' fill='#aab4bb'/>
-<polyline points='606,166 551,166 551,100' fill='none' stroke='#78909C' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='606,166 551,166 551,100' fill='none' stroke='#2F6DB5' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
 <polyline points='606,188 562,188' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
 <circle cx='606' cy='188' r='2.6' fill='#aab4bb'/>
 <circle cx='595' cy='188' r='2.6' fill='#aab4bb'/>
@@ -2479,149 +2489,312 @@
 <circle cx='562' cy='177' r='2.6' fill='#aab4bb'/>
 <circle cx='551' cy='177' r='2.6' fill='#aab4bb'/>
 <circle cx='540' cy='177' r='2.6' fill='#aab4bb'/>
-<polyline points='408,232 430,232 430,89 353,89 353,67' fill='none' stroke='#455A64' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='210,177 199,177 199,122 133,122' fill='none' stroke='#90A4AE' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='177,111 177,122' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
-<circle cx='177' cy='111' r='2.6' fill='#aab4bb'/>
-<circle cx='177' cy='122' r='2.6' fill='#aab4bb'/>
-<polyline points='408,287 419,287 419,67 408,67' fill='none' stroke='#F57C00' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='606,287 628,287 628,144 606,144' fill='none' stroke='#EF5350' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='628,144 628,122 595,122 595,100' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
-<circle cx='628' cy='144' r='2.6' fill='#aab4bb'/>
-<circle cx='628' cy='133' r='2.6' fill='#aab4bb'/>
-<circle cx='628' cy='122' r='2.6' fill='#aab4bb'/>
-<circle cx='628' cy='122' r='2.6' fill='#aab4bb'/>
-<circle cx='617' cy='122' r='2.6' fill='#aab4bb'/>
-<circle cx='606' cy='122' r='2.6' fill='#aab4bb'/>
-<circle cx='595' cy='122' r='2.6' fill='#aab4bb'/>
+<polyline points='375,199 375,188 210,188 210,177' fill='none' stroke='#2F6DB5' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='276,177 276,89 133,89' fill='none' stroke='#2F6DB5' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='375,276 419,276 419,78 408,78 408,67' fill='none' stroke='#F57C00' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='606,276 628,276 628,144 606,144' fill='none' stroke='#EF5350' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='606,144 595,144 595,100' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
+<circle cx='606' cy='144' r='2.6' fill='#aab4bb'/>
+<circle cx='595' cy='144' r='2.6' fill='#aab4bb'/>
+<circle cx='595' cy='144' r='2.6' fill='#aab4bb'/>
+<circle cx='595' cy='133' r='2.6' fill='#aab4bb'/>
 <circle cx='595' cy='122' r='2.6' fill='#aab4bb'/>
 <circle cx='595' cy='111' r='2.6' fill='#aab4bb'/>
 <circle cx='595' cy='100' r='2.6' fill='#aab4bb'/>
 <polyline points='595,122 540,122 540,155' fill='none' stroke='#EF5350' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='210,67 210,45 166,45 166,89 177,89' fill='none' stroke='#FFCA28' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='166,45 78,45 78,122 122,122' fill='none' stroke='#FFCA28' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='298,177 298,210 166,210 166,100 133,100' fill='none' stroke='#F2C038' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='287,177 287,155 155,155 155,89 133,89' fill='none' stroke='#4CAF50' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='221,177 221,144 100,144 100,100 122,100' fill='none' stroke='#29B6F6' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='309,177 309,199 67,199 67,111 122,111' fill='none' stroke='#FF8F2B' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='342,177 342,188 144,188 144,111 133,111' fill='none' stroke='#EC5FA0' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='364,177 364,166 111,166 111,89 122,89' fill='none' stroke='#8E6BE8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='331,177 331,210 474,210 474,111 562,111 562,100' fill='none' stroke='#1FBFAE' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='320,177 320,199 518,199 518,133 529,133' fill='none' stroke='#A2C94F' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='210,67 111,67 111,89 122,89' fill='none' stroke='#FFCA28' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='298,177 298,111 133,111' fill='none' stroke='#F2C038' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='309,177 309,122 133,122' fill='none' stroke='#4CAF50' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='232,177 232,155 89,155 89,111 122,111' fill='none' stroke='#29B6F6' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='265,177 265,144 100,144 100,100 122,100' fill='none' stroke='#FF8F2B' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='287,177 287,100 133,100' fill='none' stroke='#EC5FA0' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='221,177 221,166 78,166 78,122 122,122' fill='none' stroke='#8E6BE8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='331,177 331,144 507,144 507,111 562,111 562,100' fill='none' stroke='#1FBFAE' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='320,177 320,232 529,232 529,133' fill='none' stroke='#A2C94F' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
 <polyline points='562,133 573,133 573,100' fill='none' stroke='#0F8B77' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
 <polyline points='562,133 562,155' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
 <circle cx='562' cy='133' r='2.6' fill='#aab4bb'/>
 <circle cx='562' cy='144' r='2.6' fill='#aab4bb'/>
 <circle cx='562' cy='155' r='2.6' fill='#aab4bb'/>
-<polyline points='342,67 342,56 507,56 507,342 562,342' fill='none' stroke='#FF7043' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='364,67 364,45 496,45 496,408 562,408' fill='none' stroke='#B4324F' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='342,67 342,45 496,45 496,342 562,342' fill='none' stroke='#FF7043' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='364,67 364,56 485,56 485,408 562,408' fill='none' stroke='#B4324F' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
 <polyline points='595,342 617,342' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
 <circle cx='595' cy='342' r='2.6' fill='#aab4bb'/>
 <circle cx='606' cy='342' r='2.6' fill='#aab4bb'/>
 <circle cx='617' cy='342' r='2.6' fill='#aab4bb'/>
 <polyline points='595,408 617,408' fill='none' stroke='#BA68C8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='617,320 551,320' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
-<circle cx='617' cy='320' r='2.6' fill='#aab4bb'/>
-<circle cx='606' cy='320' r='2.6' fill='#aab4bb'/>
-<circle cx='595' cy='320' r='2.6' fill='#aab4bb'/>
-<circle cx='584' cy='320' r='2.6' fill='#aab4bb'/>
-<circle cx='573' cy='320' r='2.6' fill='#aab4bb'/>
-<circle cx='562' cy='320' r='2.6' fill='#aab4bb'/>
-<circle cx='551' cy='320' r='2.6' fill='#aab4bb'/>
-<polyline points='551,320 551,331 518,331' fill='none' stroke='#FFB300' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='617,386 551,386' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
-<circle cx='617' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='606' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='595' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='584' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='573' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='562' cy='386' r='2.6' fill='#aab4bb'/>
-<circle cx='551' cy='386' r='2.6' fill='#aab4bb'/>
-<polyline points='551,386 551,397 518,397' fill='none' stroke='#8D6E63' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='474,353 474,375 419,375 419,408' fill='none' stroke='#8A5A2B' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='474,419 474,430 397,430 397,408' fill='none' stroke='#33363C' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='342,408 342,375 320,375 320,342' fill='none' stroke='#8A5A2B' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='320,408 320,386 276,386 276,375' fill='none' stroke='#3D6FB4' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='320,408 320,419 375,419 375,408' fill='none' stroke='#3D6FB4' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='111,386 111,309 254,309 254,287' fill='none' stroke='#E53935' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='254,309 452,309 529,309' fill='none' stroke='#E53935' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='452,309 452,287' fill='none' stroke='#E53935' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='529,309 529,353 551,353' fill='none' stroke='#E53935' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='529,353 518,353' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
+<polyline points='551,320 584,320 584,353 617,353' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round' stroke-dasharray='7,3'/>
+<polyline points='551,320 551,331 518,331' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round' stroke-dasharray='7,3'/>
+<polyline points='551,386 573,386 584,419 617,419' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round' stroke-dasharray='7,3'/>
+<polyline points='551,386 551,397 518,397' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round' stroke-dasharray='7,3'/>
+<polyline points='474,353 474,375 419,375 419,408' fill='none' stroke='#E91E8C' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='474,419 474,430 397,430 397,408' fill='none' stroke='#B03CC9' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='353,408 353,342 320,342' fill='none' stroke='#D4353B' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='331,408 331,386 276,386 276,375' fill='none' stroke='#6D2130' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='331,408 331,419 375,419 375,408' fill='none' stroke='#6D2130' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='111,386 111,309 199,309 199,276' fill='none' stroke='#E53935' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='199,309 430,309 507,309 507,419' fill='none' stroke='#E53935' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='430,309 430,276' fill='none' stroke='#E53935' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='551,353 540,353 529,353 518,353 507,353' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
+<circle cx='551' cy='353' r='2.6' fill='#aab4bb'/>
+<circle cx='540' cy='353' r='2.6' fill='#aab4bb'/>
+<circle cx='540' cy='353' r='2.6' fill='#aab4bb'/>
+<circle cx='529' cy='353' r='2.6' fill='#aab4bb'/>
 <circle cx='529' cy='353' r='2.6' fill='#aab4bb'/>
 <circle cx='518' cy='353' r='2.6' fill='#aab4bb'/>
-<polyline points='529,353 529,419 551,419' fill='none' stroke='#E53935' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='529,419 518,419' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
+<circle cx='518' cy='353' r='2.6' fill='#aab4bb'/>
+<circle cx='507' cy='353' r='2.6' fill='#aab4bb'/>
+<polyline points='551,419 540,419 529,419 518,419 507,419' fill='none' stroke='#8d979e' stroke-width='3.4' stroke-linecap='round'/>
+<circle cx='551' cy='419' r='2.6' fill='#aab4bb'/>
+<circle cx='540' cy='419' r='2.6' fill='#aab4bb'/>
+<circle cx='540' cy='419' r='2.6' fill='#aab4bb'/>
+<circle cx='529' cy='419' r='2.6' fill='#aab4bb'/>
 <circle cx='529' cy='419' r='2.6' fill='#aab4bb'/>
 <circle cx='518' cy='419' r='2.6' fill='#aab4bb'/>
-<polyline points='419,342 419,353 419,364 287,364 287,419 276,419' fill='none' stroke='#8A5A2B' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='419,353 441,353' fill='none' stroke='#8A5A2B' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<polyline points='441,353 441,419' fill='none' stroke='#8A5A2B' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
-<circle cx='606' cy='408' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='573' cy='122' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='551' cy='111' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='551' cy='122' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='529' cy='331' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='529' cy='342' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='529' cy='397' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='529' cy='408' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='507' cy='111' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='507' cy='199' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='507' cy='298' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='507' cy='309' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='496' cy='56' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='496' cy='111' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='496' cy='199' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='496' cy='298' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='496' cy='309' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='474' cy='199' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='452' cy='298' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='441' cy='375' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='430' cy='199' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='430' cy='210' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='430' cy='221' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='419' cy='89' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='419' cy='199' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='419' cy='210' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='419' cy='221' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='419' cy='232' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='364' cy='56' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='331' cy='188' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='331' cy='199' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='320' cy='188' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='320' cy='364' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='309' cy='188' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='298' cy='188' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='298' cy='199' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='287' cy='166' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='287' cy='386' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='254' cy='298' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='221' cy='155' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='221' cy='166' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='199' cy='144' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='199' cy='155' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='199' cy='166' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='166' cy='122' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='166' cy='144' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='166' cy='155' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='166' cy='166' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='166' cy='188' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='166' cy='199' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='155' cy='100' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='155' cy='122' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='155' cy='144' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='144' cy='122' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='144' cy='144' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='144' cy='166' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='111' cy='100' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='111' cy='111' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='111' cy='122' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='111' cy='144' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='100' cy='111' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='100' cy='122' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='89' cy='397' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
-<circle cx='78' cy='111' r='4.2' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='518' cy='419' r='2.6' fill='#aab4bb'/>
+<circle cx='507' cy='419' r='2.6' fill='#aab4bb'/>
+<polyline points='419,342 441,342 441,353' fill='none' stroke='#D4353B' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='441,353 441,419' fill='none' stroke='#D4353B' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<polyline points='419,342 254,331 276,419' fill='none' stroke='#D4353B' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/>
+<circle cx='628' cy='144' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='628' cy='144' r='2.9' fill='#EF5350'/>
+<path d='M621.4 144h13.2M628 137.4v13.2' stroke='#1b2a33' stroke-width='1.2'/>
+<circle cx='628' cy='331' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='628' cy='331' r='2.9' fill='#2F6DB5'/>
+<path d='M621.4 331h13.2M628 324.4v13.2' stroke='#1b2a33' stroke-width='1.2'/>
+<text x='634' y='326' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='617' cy='331' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='617' cy='331' r='2.9' fill='#2F6DB5'/>
+<circle cx='617' cy='342' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='617' cy='342' r='2.9' fill='#E57373'/>
+<circle cx='617' cy='353' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='617' cy='353' r='2.9' fill='#FFB300'/>
+<circle cx='617' cy='397' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='617' cy='397' r='2.9' fill='#2F6DB5'/>
+<circle cx='617' cy='408' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='617' cy='408' r='2.9' fill='#BA68C8'/>
+<circle cx='617' cy='419' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='617' cy='419' r='2.9' fill='#8D6E63'/>
+<circle cx='606' cy='144' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='606' cy='144' r='2.9' fill='#EF5350'/>
+<text x='612' y='139' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='606' cy='166' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='606' cy='166' r='2.9' fill='#2F6DB5'/>
+<text x='612' y='161' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='606' cy='177' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='606' cy='177' r='2.9' fill='#2F6DB5'/>
+<text x='612' y='172' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='606' cy='188' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='606' cy='188' r='2.9' fill='#2F6DB5'/>
+<text x='612' y='183' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='606' cy='199' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='606' cy='199' r='2.9' fill='#2F6DB5'/>
+<circle cx='606' cy='276' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='606' cy='276' r='2.9' fill='#EF5350'/>
+<circle cx='595' cy='100' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='595' cy='100' r='2.9' fill='#EF5350'/>
+<circle cx='595' cy='122' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='595' cy='122' r='2.9' fill='#EF5350'/>
+<text x='601' y='117' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='595' cy='342' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='595' cy='342' r='2.9' fill='#E57373'/>
+<circle cx='595' cy='408' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='595' cy='408' r='2.9' fill='#BA68C8'/>
+<circle cx='573' cy='100' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='573' cy='100' r='2.9' fill='#0F8B77'/>
+<circle cx='562' cy='100' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='562' cy='100' r='2.9' fill='#1FBFAE'/>
+<circle cx='562' cy='133' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='562' cy='133' r='2.9' fill='#0F8B77'/>
+<text x='568' y='128' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='562' cy='155' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='562' cy='155' r='2.9' fill='#0F8B77'/>
+<circle cx='562' cy='188' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='562' cy='188' r='2.9' fill='#2F6DB5'/>
+<circle cx='562' cy='342' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='562' cy='342' r='2.9' fill='#FF7043'/>
+<circle cx='562' cy='408' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='562' cy='408' r='2.9' fill='#B4324F'/>
+<circle cx='551' cy='100' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='551' cy='100' r='2.9' fill='#2F6DB5'/>
+<circle cx='551' cy='320' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='551' cy='320' r='2.9' fill='#FFB300'/>
+<text x='557' y='315' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='551' cy='353' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='551' cy='353' r='2.9' fill='#E53935'/>
+<circle cx='551' cy='386' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='551' cy='386' r='2.9' fill='#8D6E63'/>
+<text x='557' y='381' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='551' cy='419' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='551' cy='419' r='2.9' fill='#E53935'/>
+<circle cx='540' cy='155' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='540' cy='155' r='2.9' fill='#EF5350'/>
+<circle cx='540' cy='177' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='540' cy='177' r='2.9' fill='#2F6DB5'/>
+<circle cx='529' cy='133' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='529' cy='133' r='2.9' fill='#A2C94F'/>
+<circle cx='518' cy='331' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='518' cy='331' r='2.9' fill='#FFB300'/>
+<circle cx='518' cy='397' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='518' cy='397' r='2.9' fill='#8D6E63'/>
+<circle cx='507' cy='353' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='507' cy='353' r='2.9' fill='#E53935'/>
+<circle cx='507' cy='353' r='10' fill='#fff2a8' fill-opacity='0.9' stroke='#d52222' stroke-width='2.8'/>
+<path d='M499 353h16M507 345v16' stroke='#d52222' stroke-width='2.8'/>
+<path d='M498 344L489 322.0' stroke='#d52222' stroke-width='1.8'/>
+<rect x='219' y='311' width='270' height='22' rx='4' fill='#fff2a8' stroke='#d52222' stroke-width='1.8'/>
+<text x='227' y='325.5' font-size='10' font-weight='bold' fill='#9d1111'>D12 — ОБЯЗАТЕЛЬНО ПРИПАЯТЬ +12 В</text>
+<text x='513' y='348' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='507' cy='419' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='507' cy='419' r='2.9' fill='#E53935'/>
+<text x='513' y='414' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='474' cy='353' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='474' cy='353' r='2.9' fill='#E91E8C'/>
+<circle cx='474' cy='419' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='474' cy='419' r='2.9' fill='#B03CC9'/>
+<circle cx='441' cy='353' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='441' cy='353' r='2.9' fill='#D4353B'/>
+<text x='447' y='348' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='441' cy='419' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='441' cy='419' r='2.9' fill='#D4353B'/>
+<circle cx='430' cy='199' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='430' cy='199' r='2.9' fill='#2F6DB5'/>
+<circle cx='430' cy='276' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='430' cy='276' r='2.9' fill='#E53935'/>
+<circle cx='430' cy='309' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='430' cy='309' r='2.9' fill='#E53935'/>
+<path d='M423.4 309h13.2M430 302.4v13.2' stroke='#1b2a33' stroke-width='1.2'/>
+<text x='436' y='304' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='419' cy='342' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='419' cy='342' r='2.9' fill='#D4353B'/>
+<text x='425' y='337' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='419' cy='408' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='419' cy='408' r='2.9' fill='#E91E8C'/>
+<circle cx='408' cy='67' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='408' cy='67' r='2.9' fill='#F57C00'/>
+<circle cx='397' cy='408' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='397' cy='408' r='2.9' fill='#B03CC9'/>
+<circle cx='375' cy='199' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='375' cy='199' r='2.9' fill='#2F6DB5'/>
+<circle cx='375' cy='276' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='375' cy='276' r='2.9' fill='#F57C00'/>
+<circle cx='375' cy='408' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='375' cy='408' r='2.9' fill='#6D2130'/>
+<circle cx='364' cy='67' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='364' cy='67' r='2.9' fill='#B4324F'/>
+<circle cx='353' cy='408' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='353' cy='408' r='2.9' fill='#D4353B'/>
+<circle cx='342' cy='67' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='342' cy='67' r='2.9' fill='#FF7043'/>
+<circle cx='331' cy='177' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='331' cy='177' r='2.9' fill='#1FBFAE'/>
+<circle cx='331' cy='408' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='331' cy='408' r='2.9' fill='#6D2130'/>
+<text x='337' y='403' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='320' cy='177' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='320' cy='177' r='2.9' fill='#A2C94F'/>
+<circle cx='320' cy='342' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='320' cy='342' r='2.9' fill='#D4353B'/>
+<circle cx='309' cy='177' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='309' cy='177' r='2.9' fill='#4CAF50'/>
+<circle cx='298' cy='177' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='298' cy='177' r='2.9' fill='#F2C038'/>
+<circle cx='287' cy='177' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='287' cy='177' r='2.9' fill='#EC5FA0'/>
+<circle cx='276' cy='177' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='276' cy='177' r='2.9' fill='#2F6DB5'/>
+<circle cx='276' cy='375' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='276' cy='375' r='2.9' fill='#6D2130'/>
+<circle cx='276' cy='419' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='276' cy='419' r='2.9' fill='#D4353B'/>
+<circle cx='265' cy='177' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='265' cy='177' r='2.9' fill='#FF8F2B'/>
+<circle cx='232' cy='177' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='232' cy='177' r='2.9' fill='#29B6F6'/>
+<circle cx='221' cy='177' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='221' cy='177' r='2.9' fill='#8E6BE8'/>
+<circle cx='210' cy='67' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='210' cy='67' r='2.9' fill='#FFCA28'/>
+<circle cx='210' cy='177' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='210' cy='177' r='2.9' fill='#2F6DB5'/>
+<circle cx='199' cy='199' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='199' cy='199' r='2.9' fill='#2F6DB5'/>
+<circle cx='199' cy='276' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='199' cy='276' r='2.9' fill='#E53935'/>
+<circle cx='199' cy='309' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='199' cy='309' r='2.9' fill='#E53935'/>
+<path d='M192.4 309h13.2M199 302.4v13.2' stroke='#1b2a33' stroke-width='1.2'/>
+<text x='205' y='304' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='133' cy='89' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='133' cy='89' r='2.9' fill='#2F6DB5'/>
+<circle cx='133' cy='100' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='133' cy='100' r='2.9' fill='#EC5FA0'/>
+<circle cx='133' cy='111' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='133' cy='111' r='2.9' fill='#F2C038'/>
+<circle cx='133' cy='122' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='133' cy='122' r='2.9' fill='#4CAF50'/>
+<circle cx='122' cy='89' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='122' cy='89' r='2.9' fill='#FFCA28'/>
+<circle cx='122' cy='100' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='122' cy='100' r='2.9' fill='#FF8F2B'/>
+<circle cx='122' cy='111' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='122' cy='111' r='2.9' fill='#29B6F6'/>
+<circle cx='122' cy='122' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='122' cy='122' r='2.9' fill='#8E6BE8'/>
+<circle cx='111' cy='386' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='111' cy='386' r='2.9' fill='#E53935'/>
+<circle cx='111' cy='419' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='111' cy='419' r='2.9' fill='#2F6DB5'/>
+<circle cx='89' cy='419' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='89' cy='419' r='2.9' fill='#2F6DB5'/>
+<text x='95' y='414' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='78' cy='419' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='78' cy='419' r='2.9' fill='#2F6DB5'/>
+<text x='84' y='414' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='67' cy='419' r='4.6' fill='#fff' stroke='#1b2a33' stroke-width='1.5'/>
+<circle cx='67' cy='419' r='2.9' fill='#2F6DB5'/>
+<text x='73' y='414' font-size='8' font-weight='bold' fill='#1b2a33'>2</text>
+<circle cx='573' cy='122' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='551' cy='111' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='551' cy='122' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='507' cy='342' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='507' cy='408' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='496' cy='144' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='496' cy='232' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='496' cy='298' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='496' cy='309' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='485' cy='144' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='485' cy='232' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='485' cy='298' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='485' cy='309' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='441' cy='375' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='430' cy='298' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='419' cy='144' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='419' cy='221' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='419' cy='232' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='320' cy='188' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='320' cy='221' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='298' cy='122' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='287' cy='111' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='287' cy='122' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='276' cy='100' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='276' cy='111' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='276' cy='122' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='199' cy='221' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='199' cy='298' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='100' cy='111' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='100' cy='122' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
+<circle cx='89' cy='122' r='7.4' fill='none' stroke='#e8a013' stroke-width='1.6'/>
 </svg>
+</div>
+
+<div class=page>
+<h2>2б. Пайки на пустых пятачках — 9 шт., проверить по списку</h2>
+<div class=note>Здесь нет вывода детали, поэтому пропустить такую пайку легче всего: провод лежит,
+всё выглядит собранным, а цепь разорвана. Отмечай галочкой по мере пайки.</div>
+<table><tr><th>✓</th><th>Пятачок</th><th>Проводников</th><th>Тип</th><th>Цепь</th></tr>
+<tr><td>☐</td><td><b>[1,11]</b></td><td class=num>1</td><td>ОТВОД посреди провода</td><td><i class=sw style='background:#EF5350'></i> P4V</td></tr><tr><td>☐</td><td><b>[1,28]</b></td><td class=num>2</td><td>ОТВОД посреди провода</td><td><i class=sw style='background:#2F6DB5'></i> GND_PWR</td></tr><tr><td>☐</td><td><b>[3,14]</b></td><td class=num>2</td><td>стык концов</td><td><i class=sw style='background:#2F6DB5'></i> GND_SIM</td></tr><tr><td>☐</td><td><b>[3,15]</b></td><td class=num>2</td><td>стык концов</td><td><i class=sw style='background:#2F6DB5'></i> GND_SIM</td></tr><tr><td>☐</td><td><b>[4,9]</b></td><td class=num>2</td><td>стык концов</td><td><i class=sw style='background:#EF5350'></i> P4V</td></tr><tr class=critical-row><td>☐</td><td><b>D12</b></td><td class=num>2</td><td>D12 — ОБЯЗАТЕЛЬНО ПРИПАЯТЬ +12 В</td><td><i class=sw style='background:#E53935'></i> P12V</td></tr><tr><td>☐</td><td><b>[12,36]</b></td><td class=num>2</td><td>стык концов</td><td><i class=sw style='background:#E53935'></i> P12V</td></tr><tr><td>☐</td><td><b>[19,26]</b></td><td class=num>2</td><td>ОТВОД посреди провода</td><td><i class=sw style='background:#E53935'></i> P12V</td></tr><tr><td>☐</td><td><b>[40,26]</b></td><td class=num>2</td><td>ОТВОД посреди провода</td><td><i class=sw style='background:#E53935'></i> P12V</td></tr>
+</table>
 </div>
 
 <div class=page>
@@ -4872,40 +5045,40 @@
 <circle cx='89' cy='100' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='100' cy='100' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='111' cy='100' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='41' y='217' width='184' height='85' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='133.0' y='215' font-size='8' text-anchor='middle' fill='#4a5a60'>U4</text>
-<circle cx='56' cy='287' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='56' cy='232' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='210' cy='287' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='210' cy='232' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='239' y='217' width='184' height='85' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='331.0' y='215' font-size='8' text-anchor='middle' fill='#4a5a60'>U5</text>
-<circle cx='254' cy='287' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='254' cy='232' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='408' cy='287' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='408' cy='232' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='129' y='327' width='96' height='30' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='177.0' y='325' font-size='8' text-anchor='middle' fill='#4a5a60'>K1</text>
+<rect x='52' y='195' width='184' height='85' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='144.0' y='193' font-size='8' text-anchor='middle' fill='#4a5a60'>U4</text>
+<circle cx='56' cy='276' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='56' cy='199' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='232' cy='276' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='232' cy='199' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<rect x='283' y='195' width='184' height='85' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='375.0' y='193' font-size='8' text-anchor='middle' fill='#4a5a60'>U5</text>
+<circle cx='287' cy='276' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='287' cy='199' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='463' cy='276' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='463' cy='199' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<rect x='140' y='327' width='85' height='30' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='182.5' y='325' font-size='8' text-anchor='middle' fill='#4a5a60'>K1</text>
 <circle cx='144' cy='331' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='144' cy='353' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='188' cy='353' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='221' cy='353' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='129' y='393' width='96' height='30' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='177.0' y='391' font-size='8' text-anchor='middle' fill='#4a5a60'>K2</text>
+<rect x='140' y='393' width='85' height='30' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='182.5' y='391' font-size='8' text-anchor='middle' fill='#4a5a60'>K2</text>
 <circle cx='144' cy='397' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='144' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='188' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='221' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='41' y='316' width='8' height='52' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='45.0' y='314' font-size='8' text-anchor='middle' fill='#4a5a60'>Q1</text>
-<circle cx='45' cy='320' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<rect x='41' y='327' width='8' height='30' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='45.0' y='325' font-size='8' text-anchor='middle' fill='#4a5a60'>Q1</text>
+<circle cx='45' cy='353' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='45' cy='342' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='45' cy='364' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='41' y='382' width='8' height='52' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='45.0' y='380' font-size='8' text-anchor='middle' fill='#4a5a60'>Q2</text>
-<circle cx='45' cy='386' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='45' cy='331' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<rect x='41' y='393' width='8' height='30' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='45.0' y='391' font-size='8' text-anchor='middle' fill='#4a5a60'>Q2</text>
+<circle cx='45' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='45' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='45' cy='430' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='45' cy='397' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <rect x='107' y='316' width='8' height='41' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
 <text x='111.0' y='314' font-size='8' text-anchor='middle' fill='#4a5a60'>D1</text>
 <circle cx='111' cy='320' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
@@ -4938,29 +5111,24 @@
 <text x='122.0' y='149' font-size='8' text-anchor='middle' fill='#4a5a60'>C2</text>
 <circle cx='122' cy='155' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='122' cy='177' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='481' y='85' width='8' height='30' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='485.0' y='83' font-size='8' text-anchor='middle' fill='#4a5a60'>C3</text>
-<circle cx='485' cy='89' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='485' cy='111' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='569' y='382' width='52' height='19' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='595.0' y='380' font-size='8' text-anchor='middle' fill='#4a5a60'>STAR</text>
-<circle cx='573' cy='386' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='606' cy='386' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='617' cy='386' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='595' cy='397' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<rect x='569' y='415' width='30' height='8' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='584.0' y='413' font-size='8' text-anchor='middle' fill='#4a5a60'>STAR</text>
+<circle cx='573' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='584' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='595' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <rect x='371' y='327' width='195' height='107' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
 <text x='468.5' y='325' font-size='8' text-anchor='middle' fill='#4a5a60'>PWR</text>
 <circle cx='386' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='386' cy='375' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='551' cy='386' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='551' cy='419' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='305' y='382' width='63' height='52' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='336.5' y='380' font-size='8' text-anchor='middle' fill='#4a5a60'>ACIN</text>
-<circle cx='320' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='342' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<circle cx='364' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
-<rect x='228' y='382' width='74' height='52' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
-<text x='265.0' y='380' font-size='8' text-anchor='middle' fill='#4a5a60'>ACOUT</text>
+<rect x='294.11' y='382' width='73.88999999999999' height='52' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='331.055' y='380' font-size='8' text-anchor='middle' fill='#4a5a60'>ACIN</text>
+<circle cx='309' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='331' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<circle cx='353' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
+<rect x='228' y='382' width='73.88999999999999' height='52' rx='3' fill='none' stroke='#7a8a90' stroke-width='1' stroke-dasharray='3,2'/>
+<text x='264.945' y='380' font-size='8' text-anchor='middle' fill='#4a5a60'>ACOUT</text>
 <circle cx='243' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='265' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
 <circle cx='287' cy='408' r='2.4' fill='none' stroke='#333' stroke-width='1.1'/>
@@ -4973,8 +5141,9 @@
 
 <h2>3. Прозвонка после пайки (вилка выдернута, модули НЕ вставлены в гнёзда)</h2>
 <h3>3.1 Должно звониться (0 Ом): точки одной цепи</h3>
+<div class=critical-note><b>Критическая проверка D11 ↔ J11</b>: 0–2 Ом, должен пищать. Если не звонится — не пропаяна обязательная точка D12.</div>
 <table><tr><th>Цепь</th><th>Точки — все звонятся между собой</th></tr>
-<tr><td><i class=sw style='background:#616161'></i> Земля — звезда</td><td>U5.IN- [35,19] · STAR.IN [50,33] · STAR.L_BUCK5 [53,33] · STAR.L_SIM [54,33] · STAR.L_PWR [52,34] · PWR.-V [48,36]</td></tr><tr><td><i class=sw style='background:#37474F'></i> Земля силовая (реле)</td><td>Q1.E [2,31] · Q2.E [2,37]</td></tr><tr><td><i class=sw style='background:#78909C'></i> Земля GSM</td><td>U3.GND [8,7] · U4.OUT- [3,19] · R4.2 [7,15] · C1.- [3,13] · C2.2 [9,14]</td></tr><tr><td><i class=sw style='background:#455A64'></i> Земля логики (пара 5 В)</td><td>U1.GND [26,4] · U5.OUT- [21,19]</td></tr><tr><td><i class=sw style='background:#90A4AE'></i> Земля радио</td><td>U1.GND [39,14] · U2.GND [46,9] · C3.2 [42,8]</td></tr><tr><td><i class=sw style='background:#F57C00'></i> +5 В</td><td>U1.5V [21,4] · U5.OUT+ [21,24]</td></tr><tr><td><i class=sw style='background:#EF5350'></i> +4 В (GSM)</td><td>U3.VCC [4,7] · U4.OUT+ [3,24] · C1.+ [3,11] · C2.1 [9,12]</td></tr><tr><td><i class=sw style='background:#FFCA28'></i> +3.3 В</td><td>U1.3V3 [39,4] · U2.VCC [47,9] · C3.1 [42,6]</td></tr><tr><td><i class=sw style='background:#F2C038'></i> SPI SCK</td><td>U1.IO18 [31,14] · U2.SCK [46,7]</td></tr><tr><td><i class=sw style='background:#4CAF50'></i> SPI MISO</td><td>U1.IO19 [32,14] · U2.MISO [46,6]</td></tr><tr><td><i class=sw style='background:#29B6F6'></i> SPI MOSI</td><td>U1.IO23 [38,14] · U2.MOSI [47,7]</td></tr><tr><td><i class=sw style='background:#FF8F2B'></i> CC1101 CSN</td><td>U1.IO5 [30,14] · U2.CSN [47,8]</td></tr><tr><td><i class=sw style='background:#EC5FA0'></i> CC1101 GDO0 (данные)</td><td>U1.IO4 [27,14] · U2.GDO0 [46,8]</td></tr><tr><td><i class=sw style='background:#8E6BE8'></i> CC1101 GDO2 (клок)</td><td>U1.IO2 [25,14] · U2.GDO2 [47,6]</td></tr><tr><td><i class=sw style='background:#1FBFAE'></i> GSM TXD → IO16</td><td>U1.IO16 [28,14] · U3.TXD [7,7]</td></tr><tr><td><i class=sw style='background:#A2C94F'></i> IO17 → 10 кОм</td><td>U1.IO17 [29,14] · R3.1 [10,10]</td></tr><tr><td><i class=sw style='background:#0F8B77'></i> RXD после делителя</td><td>U3.RXD [6,7] · R3.2 [7,10] · R4.1 [7,12]</td></tr><tr><td><i class=sw style='background:#FF7043'></i> IO12 → база K1</td><td>U1.IO12 [27,4] · R1.2 [7,29]</td></tr><tr><td><i class=sw style='background:#B4324F'></i> IO13 → база K2</td><td>U1.IO13 [25,4] · R2.2 [7,35]</td></tr><tr><td><i class=sw style='background:#E57373'></i> База Q1</td><td>Q1.B [2,29] · R1.1 [4,29]</td></tr><tr><td><i class=sw style='background:#BA68C8'></i> База Q2</td><td>Q2.B [2,35] · R2.1 [4,35]</td></tr><tr><td><i class=sw style='background:#FFB300'></i> Катушка K1</td><td>K1.COIL_A [11,28] · Q1.C [2,27] · D1.A [8,27]</td></tr><tr><td><i class=sw style='background:#8D6E63'></i> Катушка K2</td><td>K2.COIL_A [11,34] · Q2.C [2,33] · D2.A [8,33]</td></tr><tr><td><i class=sw style='background:#8A5A2B'></i> 220 В: «открыть» к приводу</td><td>K1.NO [15,30] · ACOUT.OPEN [20,35]</td></tr><tr><td><i class=sw style='background:#33363C'></i> 220 В: «закрыть» к приводу</td><td>K2.NO [15,36] · ACOUT.CLOSE [22,35]</td></tr><tr><td><i class=sw style='background:#8A5A2B'></i> 220 В: фаза до предохранителя</td><td>ACIN.L [27,35] · FU1.IN [29,29]</td></tr><tr><td><i class=sw style='background:#3D6FB4'></i> 220 В: ноль (навесом)</td><td>PWR.AC-N [33,32] · ACIN.N [29,35] · ACOUT.COM [24,35]</td></tr><tr><td><i class=sw style='background:#E53935'></i> +12 В (после сетевого модуля)</td><td>U4.IN+ [17,24] · U5.IN+ [35,24] · K1.COIL_B [11,30] · K2.COIL_B [11,36] · D1.K [8,30] · D2.K [8,36] · PWR.+V [48,33]</td></tr><tr><td><i class=sw style='background:#8A5A2B'></i> 220 В: фаза после предохранителя</td><td>K1.COM [18,30] · K2.COM [18,36] · PWR.AC-L [33,36] · FU1.OUT [20,29]</td></tr>
+<tr><td><i class=sw style='background:#2F6DB5'></i> Земля — звезда</td><td>U5.IN- [40,16] · STAR.L_PWR [50,36] · STAR.L_BUCK5 [51,36] · STAR.L_SIM [52,36] · PWR.-V [48,36]</td></tr><tr><td><i class=sw style='background:#2F6DB5'></i> Земля силовая (реле)</td><td>Q1.E [2,28] · Q2.E [2,34]</td></tr><tr><td><i class=sw style='background:#2F6DB5'></i> Земля GSM</td><td>U3.GND [8,7] · U4.OUT- [3,16] · R4.2 [7,15] · C1.- [3,13] · C2.2 [9,14]</td></tr><tr><td><i class=sw style='background:#2F6DB5'></i> Земля логики (пара 5 В)</td><td>U1.GND [39,14] · U5.OUT- [24,16]</td></tr><tr><td><i class=sw style='background:#2F6DB5'></i> Земля радио</td><td>U1.GND [33,14] · U2.GND [46,6]</td></tr><tr><td><i class=sw style='background:#F57C00'></i> +5 В</td><td>U1.5V [21,4] · U5.OUT+ [24,23]</td></tr><tr><td><i class=sw style='background:#EF5350'></i> +4 В (GSM)</td><td>U3.VCC [4,7] · U4.OUT+ [3,23] · C1.+ [3,11] · C2.1 [9,12]</td></tr><tr><td><i class=sw style='background:#FFCA28'></i> +3.3 В</td><td>U1.3V3 [39,4] · U2.VCC [47,6]</td></tr><tr><td><i class=sw style='background:#F2C038'></i> SPI SCK (IO18)</td><td>U1.IO18 [31,14] · U2.SCK [46,8]</td></tr><tr><td><i class=sw style='background:#4CAF50'></i> SPI MISO (IO5)</td><td>U1.IO5 [30,14] · U2.MISO [46,9]</td></tr><tr><td><i class=sw style='background:#29B6F6'></i> SPI MOSI (IO22)</td><td>U1.IO22 [37,14] · U2.MOSI [47,8]</td></tr><tr><td><i class=sw style='background:#FF8F2B'></i> CC1101 CSN (IO21)</td><td>U1.IO21 [34,14] · U2.CSN [47,7]</td></tr><tr><td><i class=sw style='background:#EC5FA0'></i> CC1101 GDO0 (данные, IO19)</td><td>U1.IO19 [32,14] · U2.GDO0 [46,7]</td></tr><tr><td><i class=sw style='background:#8E6BE8'></i> CC1101 GDO2 (клок, IO23)</td><td>U1.IO23 [38,14] · U2.GDO2 [47,9]</td></tr><tr><td><i class=sw style='background:#1FBFAE'></i> GSM TXD → IO16</td><td>U1.IO16 [28,14] · U3.TXD [7,7]</td></tr><tr><td><i class=sw style='background:#A2C94F'></i> IO17 → 5.1 кОм</td><td>U1.IO17 [29,14] · R3.1 [10,10]</td></tr><tr><td><i class=sw style='background:#0F8B77'></i> RXD после делителя</td><td>U3.RXD [6,7] · R3.2 [7,10] · R4.1 [7,12]</td></tr><tr><td><i class=sw style='background:#FF7043'></i> IO12 → база K1</td><td>U1.IO12 [27,4] · R1.2 [7,29]</td></tr><tr><td><i class=sw style='background:#B4324F'></i> IO13 → база K2</td><td>U1.IO13 [25,4] · R2.2 [7,35]</td></tr><tr><td><i class=sw style='background:#E57373'></i> База Q1</td><td>Q1.B [2,29] · R1.1 [4,29]</td></tr><tr><td><i class=sw style='background:#BA68C8'></i> База Q2</td><td>Q2.B [2,35] · R2.1 [4,35]</td></tr><tr><td><i class=sw style='background:#FFB300'></i> Катушка K1</td><td>K1.COIL_A [11,28] · Q1.C [2,30] · D1.A [8,27]</td></tr><tr><td><i class=sw style='background:#8D6E63'></i> Катушка K2</td><td>K2.COIL_A [11,34] · Q2.C [2,36] · D2.A [8,33]</td></tr><tr><td><i class=sw style='background:#E91E8C'></i> 220 В: «открыть» к приводу</td><td>K1.NO [15,30] · ACOUT.OPEN [20,35]</td></tr><tr><td><i class=sw style='background:#B03CC9'></i> 220 В: «закрыть» к приводу</td><td>K2.NO [15,36] · ACOUT.CLOSE [22,35]</td></tr><tr><td><i class=sw style='background:#D4353B'></i> 220 В: фаза до предохранителя</td><td>ACIN.L [26,35] · FU1.IN [29,29]</td></tr><tr><td><i class=sw style='background:#6D2130'></i> 220 В: ноль (навесом)</td><td>PWR.AC-N [33,32] · ACIN.N [28,35] · ACOUT.COM [24,35]</td></tr><tr><td><i class=sw style='background:#E53935'></i> +12 В (после сетевого модуля)</td><td>U4.IN+ [19,23] · U5.IN+ [40,23] · K1.COIL_B [11,30] · K2.COIL_B [11,36] · D1.K [8,30] · D2.K [8,36] · PWR.+V [48,33]</td></tr><tr><td><i class=sw style='background:#D4353B'></i> 220 В: фаза после предохранителя</td><td>K1.COM [18,30] · K2.COM [18,36] · PWR.AC-L [33,36] · FU1.OUT [20,29]</td></tr>
 </table>
 <h3>3.2 Обязано быть в обрыве / без КЗ</h3>
 <table><tr><th>Щуп 1</th><th>Щуп 2</th><th>Ожидание</th></tr>

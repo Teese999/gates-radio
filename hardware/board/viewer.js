@@ -119,12 +119,41 @@
   function rampColor(name) { return RAMP[name] || RAMP[DEFAULT_RAMP]; }
   function rampHex(name) { return parseInt(rampColor(name).slice(1), 16); }
   function netClass(cls) { return NET_CLASS[cls] || NET_CLASS_FALLBACK; }
-  /* Цвет цепи: сетевые жилы — по проводнику (как в реальном кабеле), у прочих
-     каждая ЛОГИЧЕСКАЯ цепь имеет свой цвет (net.color) — так провода различимы
-     при монтаже; ramp остаётся запасным вариантом для старых данных. */
+
+  /* Толщина провода в модели — по РЕАЛЬНОМУ проводнику из поля `wire` цепи,
+     а не по классу: тонкий МГТФ и ПуГВ 0.75 отличаются втрое, и на модели это
+     должно быть видно — иначе не понять, что чем паять. */
+  var WIRE_KINDS = [
+    { id: 'pugv',    test: /ПуГВ/i,      radius: 1.05, label: 'ПуГВнг 0.75 — сеть 220 В' },
+    { id: 'mgshv',   test: /МГШВ/i,      radius: 0.78, label: 'МГШВ 0.75 (AWG18) — путь 4 В' },
+    { id: 'mgtf02',  test: /МГТФ\s*0[.,]2/i, radius: 0.50, label: 'МГТФ 0.2 (AWG24) — питание и земли' },
+    { id: 'mgtf012', test: /МГТФ/i,      radius: 0.34, label: 'МГТФ 0.12 (AWG26) — сигналы' },
+    { id: 'bare',    test: /ножк|лужён/i, radius: 0.50, label: 'голая лужёнка и обрезки ножек' }
+  ];
+  function wireKind(net) {
+    var w = net && net.wire;
+    if (!w) return null;
+    for (var i = 0; i < WIRE_KINDS.length; i++) if (WIRE_KINDS[i].test.test(w)) return WIRE_KINDS[i];
+    return null;
+  }
+  /* Цвет цепи на модели — ОПАСНОСТЬ, а не марка провода:
+       ВСЯ сеть 220 В — в красной семье (фаза ярко-красная, ноль бордовый),
+     ВСЕ минусы постоянного тока — синие. Ноль не выделен в «безопасный» цвет
+     намеренно: он часть сетевой цепи и при перепутанных L/N в розетке будет под
+     потенциалом — трогать его так же нельзя, как фазу.
+     Раньше сетевые жилы красились по проводнику, и фаза «закрыть» (чёрная L2)
+     на модели была почти неотличима от серой земли — при монтаже это худшая из
+     возможных путаниц. Реальный цвет изоляции никуда не делся: он записан
+     словами в поле `wire` цепи и стоит в колонке «Тип» листа нарезки.
+     У остальных цепей — свой цвет на каждую логическую цепь (net.color). */
+  var MAINS_HEX = 0xd4353b;   // ярко-красный — фаза
+  var MAINS_N_HEX = 0x7e1f24; // бордовый — ноль: та же сеть, но другая жила
+  var GND_HEX   = 0x2f6db5;   // синий — все минусы постоянного тока
   function netHex(n) {
-    var c = n && n['class'] === 'mains' && CONDUCTOR_COLOR[n.conductor];
-    if (c) return c;
+    if (n && n['class'] === 'mains') {
+      return n.color ? parseInt(n.color.slice(1), 16) : MAINS_HEX;
+    }
+    if (n && n['class'] === 'gnd') return GND_HEX;
     if (n && n.color) return parseInt(n.color.slice(1), 16);
     return rampHex(n && n.ramp);
   }
@@ -1840,9 +1869,10 @@
           if (ez) pts.push(ez);
           pts.push(Z);
         }
-      } else if ((route.medium || 'wire') === 'trace') {
-        /* «Дорожка»: голая лужёная проволока, прижатая к плате и пропаянная
-           на КАЖДОМ пятачке по пути — прямые отрезки без провиса. */
+      } else if ((route.medium || 'wire') === 'trace' || (route.medium || 'wire') === 'lead') {
+        /* Голый проводник, прижатый к плате, прямые отрезки без провиса:
+           «дорожка» (лужёнка) пропаяна на КАЖДОМ пятачке по пути, а «ножка детали»
+           (medium=lead) — только на концах, поэтому капли ей ставим как проводу. */
         var yT = BOT - 0.85;
         pts.push(new THREE.Vector3(hx(path[0][0]), BOT - 0.15, hz(path[0][1])));
         for (var t = 0; t < path.length; t++) {
@@ -1870,30 +1900,76 @@
         }
       }
 
-      var isTrace = !aerial && (route.medium || 'wire') === 'trace';
-      var curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', isTrace ? 0.03 : 0.25);
+      var med = route.medium || 'wire';
+      var isBare = !aerial && (med === 'trace' || med === 'lead');   // голый: серебро, прижат к плате
+      var isTrace = !aerial && med === 'trace';                      // пропаян на каждом пятачке
+      var curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', isBare ? 0.03 : 0.25);
       var seg = Math.max(32, pts.length * 10);
       var mesh = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, seg, isTrace ? 0.5 : cls.radius, 7, false),
-        isTrace
+        new THREE.TubeGeometry(curve, seg,
+          isBare ? 0.5 : ((wireKind(net) || cls).radius), 7, false),
+        isBare
           ? new THREE.MeshStandardMaterial({ color: 0xcdd2da, roughness: 0.28, metalness: 0.85 })
           : new THREE.MeshStandardMaterial({ color: col, roughness: 0.45, metalness: 0.12 })
       );
       group.add(mesh);
       register(mesh, { kind: 'net', id: net.id, routeIndex: ri }, { pick: true });
 
-      // капли припоя: у дорожки — на каждом пятачке по пути, у провода — на концах
+      // Капли припоя: у дорожки — на каждом пятачке по пути, у провода — на концах
+      // И ОБЯЗАТЕЛЬНО на отводах (route.taps): это пайки посреди провода, от которых
+      // отходит ветка. Без капли такой узел на модели неотличим от простого изгиба.
       var blobY = aerial ? TOP + 0.2 : BOT - 0.35;
-      var blobHoles = isTrace ? pathAllHoles(path) : [path[0], last];
-      blobHoles.forEach(function (h) {
+      var taps = route.taps || [];
+      var criticalByHole = {};
+      (route.criticalTaps || []).forEach(function (critical) {
+        criticalByHole[critical.hole[0] + ',' + critical.hole[1]] = critical;
+      });
+      var blobHoles = (isTrace ? pathAllHoles(path) : [path[0], last])
+        .map(function (h) { return { h: h, tap: false }; })
+        .concat(taps.map(function (t) {
+          return { h: t, tap: true, critical: criticalByHole[t[0] + ',' + t[1]] || null };
+        }));
+      blobHoles.forEach(function (item) {
+        var h = item.h;
+        // отвод крупнее и темнее обычной капли — его нельзя пропустить при пайке
         var blob = new THREE.Mesh(
-          new THREE.SphereGeometry((isTrace ? 0.5 : cls.radius) + 0.55, 10, 8),
-          new THREE.MeshStandardMaterial({ color: 0xb9bec7, roughness: 0.28, metalness: 0.85 })
+          new THREE.SphereGeometry(
+            (isBare ? 0.5 : ((wireKind(net) || cls).radius)) + (item.tap ? 1.15 : 0.55), 12, 9),
+          new THREE.MeshStandardMaterial({
+            color: item.tap ? 0x8f959d : 0xb9bec7, roughness: 0.28, metalness: 0.85
+          })
         );
-        blob.scale.y = 0.6;
+        blob.scale.y = item.tap ? 0.75 : 0.6;
         blob.position.set(hx(h[0]), blobY, hz(h[1]));
         group.add(blob);
-        register(blob, { kind: 'net', id: net.id, routeIndex: ri }, { pick: true });
+        register(blob, {
+          kind: 'net', id: net.id, routeIndex: ri,
+          hint: item.critical
+            ? holeShortAddress(h[0], h[1]) + ': ' + item.critical.label
+            : (item.tap ? 'отвод: провод пропаян в пятачок, отсюда идёт ветка' : null)
+        }, { pick: true });
+
+        if (item.critical) {
+          var marker = new THREE.Mesh(
+            new THREE.TorusGeometry(4.3, 0.8, 8, 28),
+            new THREE.MeshBasicMaterial({ color: 0xff2b2b, depthTest: false })
+          );
+          marker.rotation.x = Math.PI / 2;
+          marker.position.set(hx(h[0]), blobY - 0.3, hz(h[1]));
+          group.add(marker);
+          register(marker, { kind: 'net', id: net.id, routeIndex: ri,
+            hint: holeShortAddress(h[0], h[1]) + ': ' + item.critical.label }, { pick: true });
+
+          var warning = makeLabel(
+            holeShortAddress(h[0], h[1]) + ' — ' + item.critical.label,
+            { size: 4.2, bg: 'rgba(125,16,16,0.96)', border: '#ffdf6e',
+              color: '#fff4b0', depthTest: false }
+          );
+          warning.position.set(hx(h[0]) + 24, BOT - 5.2, hz(h[1]) - 8);
+          group.add(warning);
+          register(warning, { kind: 'net', id: net.id, routeIndex: ri,
+            hint: 'зачистить провод и обязательно припаять к дорожке' });
+        }
       });
     });
   });
@@ -2707,10 +2783,14 @@
 
   /* Заводской адрес отверстия: буква ряда с шелкографии + номер колонки.
      Буквы берём из того же паттерна, что и подписи на кромке платы. */
-  function holeAddress(col, row) {
+  function holeShortAddress(col, row) {
     if (col < 1 || col > COLS || row < 1 || row > ROWS) return '';
     var pat = ((B.edgeStrips || {}).letters || {}).pattern || 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    return pat[(row - 1) % pat.length] + col + ' · [' + col + ', ' + row + ']';
+    return pat[(row - 1) % pat.length] + col;
+  }
+  function holeAddress(col, row) {
+    var shortAddress = holeShortAddress(col, row);
+    return shortAddress ? shortAddress + ' · [' + col + ', ' + row + ']' : '';
   }
   function hoverCoord(res) {
     if (!res) return '';
@@ -3302,14 +3382,25 @@
       if (seen[c]) return;
       seen[c] = 1;
       var cls = netClass(c);
+      // цвет — тот же, что и на модели (220 В красная, земли синие),
+      // толщина здесь не показывается: она теперь от типа провода, см. «Чем паять»
       html += '<div class="legend-item">' +
-              '<i class="ln" style="width:18px;height:' + Math.max(2, cls.radius * 3) + 'px;background:' +
-              rampColor(n.ramp) + '"></i><b>' + esc(cls.label) + '</b>' +
-              '<span style="margin-left:auto;font-family:var(--mono);font-size:11px">' +
-              cls.radius.toFixed(2) + ' мм</span></div>';
+              '<i class="ln" style="width:18px;height:3px;background:' +
+              netCss(n) + '"></i><b>' + esc(cls.label) + '</b></div>';
     });
+    var kindsUsed = WIRE_KINDS.filter(function (k) {
+      return (DATA.nets || []).some(function (n) { return wireKind(n) === k; });
+    });
+    if (kindsUsed.length) {
+      html += '<h4 style="margin-top:14px">Чем паять</h4>';
+      kindsUsed.forEach(function (k) {
+        html += '<div class="legend-item"><i class="ln" style="width:18px;height:' +
+                Math.max(2, Math.round(k.radius * 3.2)) + 'px;background:var(--text-mute)"></i>' +
+                k.label + '</div>';
+      });
+    }
     html += '<div class="legend-item" style="margin-top:6px;color:var(--text-mute)">' +
-            'Цвет провода берётся из поля <code>ramp</code> цепи, толщина — из класса, ' +
+            'Цвет провода берётся из поля <code>ramp</code> цепи, толщина — из типа провода, ' +
             'сторона монтажа — из поля <code>side</code>: 220 В идут поверх платы, ' +
             'низковольтные — под ней.</div>';
 

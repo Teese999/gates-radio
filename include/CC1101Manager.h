@@ -77,6 +77,11 @@ public:
     
     // Получить счетчик прерываний (для отладки)
     static unsigned long getInterruptCount();
+
+    // Фактический результат последней попытки запустить приёмник
+    static bool isInitialized();
+    static int16_t getInitError();
+    static const char* getInitStage();
     
     // Callback для обработки прерывания
     static void IRAM_ATTR onInterrupt();
@@ -88,6 +93,9 @@ private:
     static volatile bool receivedFlag;
     static ReceivedKey lastKey;
     static int gdo0PinNumber;
+    static bool initialized;
+    static int16_t initError;
+    static const char* initStage;
 
     // Работа в RAW (direct) режиме
     static bool configureForRawMode();
@@ -145,4 +153,3 @@ private:
 };
 
 #endif // CC1101MANAGER_H
-
