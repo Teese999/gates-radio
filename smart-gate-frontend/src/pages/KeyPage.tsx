@@ -3,6 +3,13 @@ import { useApp } from '../App';
 import {
   IconKey, IconRadio, IconPlus, IconPencil, IconTrash, IconCheck, IconAlert,
 } from '../Icons';
+import RFLearningPanel from './RFLearningPanel';
+import {
+  associateCapturePacket,
+  LearningCapture,
+  resolveLearningReception,
+  SignalEvent,
+} from './rfLearningCapture';
 
 interface Key {
   code: number;
@@ -14,13 +21,6 @@ interface Key {
   frequency: number;
   modulation: string;
   rssi: number;
-  timestamp: number;
-}
-
-interface SignalEvent {
-  rssi: number;
-  protocol: string;
-  bitLength: number;
   timestamp: number;
 }
 
@@ -56,155 +56,7 @@ const ProtoBadge: React.FC<{ protocol: string }> = ({ protocol }) => {
   );
 };
 
-// --- Real RSSI spectrogram (scrolling waterfall like SDR) ---
 const RSSI_HISTORY_LEN = 160;
-
-const SignalSpectrogram: React.FC<{
-  rssiHistory: number[];
-  signals: SignalEvent[];
-  frequency: number;
-}> = ({ rssiHistory, signals, frequency }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animRef = useRef(0);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const W = canvas.width;
-    const H = canvas.height;
-    let running = true;
-
-    const draw = () => {
-      if (!running) return;
-
-      // Background
-      ctx.fillStyle = '#090b10';
-      ctx.fillRect(0, 0, W, H);
-
-      // Grid
-      ctx.strokeStyle = '#161a26';
-      ctx.lineWidth = 1;
-      for (let y = 0; y < H; y += 20) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-      }
-
-      const len = rssiHistory.length;
-      if (len < 2) {
-        animRef.current = requestAnimationFrame(draw);
-        return;
-      }
-
-      // RSSI range: -110 (bottom) to -30 (top)
-      const rssiToY = (rssi: number) => {
-        const clamped = Math.max(-110, Math.min(-30, rssi));
-        return H - ((clamped + 110) / 80) * H;
-      };
-
-      // Noise floor reference line at -90 dBm
-      const noiseY = rssiToY(-90);
-      ctx.strokeStyle = '#23283940';
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(0, noiseY); ctx.lineTo(W, noiseY); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#313850';
-      ctx.font = '8px monospace';
-      ctx.fillText('-90', 2, noiseY - 2);
-
-      // Filled area under RSSI curve (waterfall effect)
-      const step = W / (RSSI_HISTORY_LEN - 1);
-      const startIdx = Math.max(0, len - RSSI_HISTORY_LEN);
-
-      // Gradient fill
-      ctx.beginPath();
-      ctx.moveTo(0, H);
-      for (let i = 0; i < Math.min(len, RSSI_HISTORY_LEN); i++) {
-        const x = i * step;
-        const y = rssiToY(rssiHistory[startIdx + i]);
-        ctx.lineTo(x, y);
-      }
-      ctx.lineTo((Math.min(len, RSSI_HISTORY_LEN) - 1) * step, H);
-      ctx.closePath();
-
-      const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, 'rgba(79, 140, 255, 0.4)');
-      grad.addColorStop(0.5, 'rgba(79, 140, 255, 0.1)');
-      grad.addColorStop(1, 'rgba(79, 140, 255, 0.02)');
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      // RSSI line
-      ctx.strokeStyle = '#4f8cff';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      for (let i = 0; i < Math.min(len, RSSI_HISTORY_LEN); i++) {
-        const x = i * step;
-        const y = rssiToY(rssiHistory[startIdx + i]);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-
-      // Signal burst markers
-      const now = Date.now();
-      for (const sig of signals) {
-        const age = (now - sig.timestamp) / 1000;
-        if (age > 6) continue;
-        const fadeout = Math.max(0, 1 - age / 6);
-
-        // Position on timeline
-        const xPos = W - (age / (RSSI_HISTORY_LEN * 0.2)) * W;
-        if (xPos < 0 || xPos > W) continue;
-
-        const sigY = rssiToY(sig.rssi);
-
-        // Spike marker
-        ctx.fillStyle = `rgba(52, 211, 153, ${fadeout * 0.8})`;
-        ctx.beginPath();
-        ctx.arc(xPos, sigY, 3, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Label
-        if (fadeout > 0.4) {
-          ctx.fillStyle = `rgba(52, 211, 153, ${fadeout})`;
-          ctx.font = 'bold 9px monospace';
-          ctx.fillText(sig.protocol, xPos + 5, sigY - 4);
-          ctx.font = '8px monospace';
-          ctx.fillText(`${sig.rssi}dBm`, xPos + 5, sigY + 8);
-        }
-      }
-
-      // Current RSSI value (top right)
-      if (len > 0) {
-        const current = rssiHistory[len - 1];
-        const color = current > -60 ? '#34d399' : current > -80 ? '#fbbf24' : '#f87171';
-        ctx.fillStyle = color;
-        ctx.font = 'bold 14px monospace';
-        ctx.textAlign = 'right';
-        ctx.fillText(`${current} dBm`, W - 4, 16);
-        ctx.textAlign = 'left';
-      }
-
-      // Frequency label (top left)
-      ctx.fillStyle = '#6f7690';
-      ctx.font = '10px monospace';
-      ctx.fillText(`${frequency} MHz`, 4, 12);
-
-      animRef.current = requestAnimationFrame(draw);
-    };
-
-    draw();
-    return () => { running = false; cancelAnimationFrame(animRef.current); };
-  }, [rssiHistory, signals, frequency]);
-
-  return (
-    <div className="spectro">
-      <canvas ref={canvasRef} width={320} height={120} />
-    </div>
-  );
-};
 
 // --- Main component ---
 const KeyPage: React.FC = () => {
@@ -217,9 +69,16 @@ const KeyPage: React.FC = () => {
   const [editName, setEditName] = useState('');
   const [signals, setSignals] = useState<SignalEvent[]>([]);
   const [rssiHistory, setRssiHistory] = useState<number[]>([]);
+  const [learningStartedAt, setLearningStartedAt] = useState<number | null>(null);
+  const [learningElapsed, setLearningElapsed] = useState(0);
+  const [capture, setCapture] = useState<LearningCapture | null>(null);
   const [frequency, setFrequency] = useState(433.92);
   const [freqInput, setFreqInput] = useState('');
   const [changingFreq, setChangingFreq] = useState(false);
+  const lastSignalRef = useRef<SignalEvent | null>(null);
+  const learningRef = useRef(false);
+  const keysRef = useRef<Key[]>([]);
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Load keys & frequency
   const loadKeys = useCallback(async () => {
@@ -256,20 +115,86 @@ const KeyPage: React.FC = () => {
     loadFrequency();
   }, [loadKeys, checkStatus, loadFrequency]);
 
+  useEffect(() => {
+    keysRef.current = keys;
+  }, [keys]);
+
+  useEffect(() => {
+    learningRef.current = learning;
+    if (!learning) return;
+    setLearningStartedAt(startedAt => startedAt || Date.now());
+  }, [learning]);
+
+  useEffect(() => {
+    if (!learning || learningStartedAt === null) return;
+    const updateElapsed = () => setLearningElapsed(Math.floor((Date.now() - learningStartedAt) / 1000));
+    updateElapsed();
+    const interval = setInterval(updateElapsed, 1000);
+    return () => clearInterval(interval);
+  }, [learning, learningStartedAt]);
+
+  useEffect(() => () => {
+    if (successTimerRef.current) clearTimeout(successTimerRef.current);
+  }, []);
+
+  const scheduleCaptureDismiss = useCallback(() => {
+    if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    successTimerRef.current = setTimeout(() => {
+      setCapture(null);
+      setLearningStartedAt(null);
+      setLearningElapsed(0);
+    }, 4200);
+  }, []);
+
   // WS events
   useEffect(() => {
     const unsubs = [
-      subscribe('key_added', () => {
+      subscribe('key_added', (data: any) => {
+        learningRef.current = false;
         setLearning(false);
+        setCapture({
+          outcome: 'saved',
+          signal: {
+            code: typeof data.code === 'number' ? data.code : undefined,
+            rssi: typeof data.rssi === 'number' ? data.rssi : lastSignalRef.current?.rssi || -70,
+            snr: typeof data.snr === 'number' ? data.snr : lastSignalRef.current?.snr,
+            protocol: data.protocol || lastSignalRef.current?.protocol || 'Неизвестный протокол',
+            bitLength: data.bitLength || lastSignalRef.current?.bitLength || 0,
+            timestamp: Date.now(),
+          },
+        });
         loadKeys();
+        scheduleCaptureDismiss();
       }),
       subscribe('key_received', (data: any) => {
-        setSignals(prev => [...prev, {
-          rssi: data.rssi || -70,
+        const signal: SignalEvent = {
+          code: typeof data.code === 'number' ? data.code : undefined,
+          rssi: typeof data.rssi === 'number' ? data.rssi : -70,
+          snr: typeof data.snr === 'number' ? data.snr : undefined,
           protocol: data.protocol || 'RAW',
           bitLength: data.bitLength || 0,
           timestamp: Date.now(),
-        }].slice(-20));
+        };
+        lastSignalRef.current = signal;
+        setSignals(prev => [...prev, signal].slice(-20));
+        setCapture(current => associateCapturePacket(current, signal, Date.now()));
+        if (learningRef.current) {
+          apiCall('/api/keys/status').then(status => {
+            if (!learningRef.current) return;
+            const matchesKnownKey = signal.code !== undefined && keysRef.current.some(key => key.code === signal.code);
+            const outcome = resolveLearningReception(status.learningMode === true, matchesKnownKey);
+            if (outcome === 'continue') return;
+
+            learningRef.current = false;
+            setLearning(false);
+            if (outcome === 'known') {
+              setCapture({ outcome: 'known', signal });
+              scheduleCaptureDismiss();
+              return;
+            }
+            setCapture(null);
+          }).catch(() => {});
+        }
       }),
       subscribe('rssi', (data: any) => {
         // Real-time RSSI from CC1101 (streamed every 200ms in learning mode)
@@ -279,7 +204,7 @@ const KeyPage: React.FC = () => {
       }),
     ];
     return () => unsubs.forEach(fn => fn());
-  }, [subscribe, loadKeys]);
+  }, [subscribe, loadKeys, apiCall, scheduleCaptureDismiss]);
 
   // Cleanup old signals
   useEffect(() => {
@@ -310,9 +235,14 @@ const KeyPage: React.FC = () => {
   const startLearning = async () => {
     try {
       await apiCall('/api/keys/learn', 'POST');
+      learningRef.current = true;
       setLearning(true);
       setSignals([]);
       setRssiHistory([]);
+      setCapture(null);
+      setLearningStartedAt(Date.now());
+      setLearningElapsed(0);
+      lastSignalRef.current = null;
       addLog('Режим обучения активирован', 'info');
     } catch {
       addLog('Ошибка активации обучения', 'error');
@@ -322,7 +252,10 @@ const KeyPage: React.FC = () => {
   const stopLearning = async () => {
     try {
       await apiCall('/api/keys/stop', 'POST');
+      learningRef.current = false;
       setLearning(false);
+      setLearningStartedAt(null);
+      setLearningElapsed(0);
       addLog('Режим обучения остановлен', 'warning');
     } catch {
       addLog('Ошибка остановки обучения', 'error');
@@ -424,39 +357,20 @@ const KeyPage: React.FC = () => {
       </div>
 
       {/* Режим обучения */}
-      {!learning ? (
+      {!learning && !capture ? (
         <button className="btn btn--primary btn--full mb-12" onClick={startLearning} disabled={loading}>
           <IconPlus size={18} />
           Обучить новый ключ
         </button>
       ) : (
-        <>
-          {/* Real-time RSSI spectrogram */}
-          <SignalSpectrogram rssiHistory={rssiHistory} signals={signals} frequency={frequency} />
-
-          <div className="learning-bar">
-            <div className="learning-dot" />
-            <span className="learning-text">Ожидание сигнала на {frequency} МГц — нажмите кнопку на пульте</span>
-          </div>
-
-          {/* Последние сигналы */}
-          {signals.length > 0 && (
-            <div className="section" style={{ marginBottom: 10 }}>
-              <div className="signal-feed">
-                {signals.slice(-3).reverse().map((s, i) => (
-                  <div key={i} className="signal-feed-row">
-                    <ProtoBadge protocol={s.protocol} />
-                    <span>{s.bitLength} бит · {s.rssi} dBm</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <button className="btn btn--danger btn--full mb-12" onClick={stopLearning}>
-            Остановить обучение
-          </button>
-        </>
+        <RFLearningPanel
+          rssiHistory={rssiHistory}
+          signals={signals}
+          frequency={frequency}
+          elapsedSeconds={learningElapsed}
+          capture={capture}
+          onStop={stopLearning}
+        />
       )}
 
       {/* Список ключей */}
