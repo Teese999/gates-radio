@@ -11,11 +11,10 @@ class ProtoNeroRadio : public SubGhzDecoderBase {
     int headerCount = 0;
     unsigned long savedDur = 0;
 
-    // Unleashed: TE_short=200, TE_long=400, delta=80
-    // Real signal: short~200-210, long~410-420
+    // Momentum: TE_short=200, TE_long=400, delta=80.
     static constexpr unsigned long TE_S = 200;
     static constexpr unsigned long TE_L = 400;
-    static constexpr unsigned long TE_D = 100; // Wider than Unleashed (80) for CC1101 jitter
+    static constexpr unsigned long TE_D = 80;
 
 public:
     void reset() override { state = Reset; data = 0; bits = 0; headerCount = 0; clearResult(); }
@@ -25,25 +24,28 @@ public:
     void feed(bool level, unsigned long duration) override {
         switch (state) {
         case Reset:
-            // Any short pulse (H or L) could start preamble
-            if (durationCheck(duration, TE_S, TE_D)) {
-                headerCount = 1; state = CheckPreamble;
+            if (level && durationCheck(duration, TE_S, TE_D)) {
+                savedDur = duration;
+                headerCount = 0;
+                state = CheckPreamble;
             }
             break;
         case CheckPreamble:
-            if (durationCheck(duration, TE_S, TE_D)) {
-                headerCount++;
-            }
-            // Any non-short pulse after preamble = transition to data
-            // Real signal: preamble is all ~200us, data starts with ~410us pulses
-            else if (headerCount >= 6) {
-                data = 0; bits = 0;
-                // This longer pulse is the first data element — process it
-                if (level && durationCheck(duration, TE_L, TE_D)) {
-                    savedDur = duration; state = CheckDur; // LONG HIGH, wait for LOW
+            if (level) {
+                if (durationCheck(duration, TE_S, TE_D) ||
+                    durationCheck(duration, TE_S * 4, TE_D)) {
+                    savedDur = duration;
                 } else {
-                    state = SaveDur; // Start bit or gap, wait for first HIGH
+                    state = Reset;
                 }
+            } else if (durationCheck(duration, TE_S, TE_D)) {
+                if (durationCheck(savedDur, TE_S, TE_D)) {
+                    headerCount++;
+                } else if (durationCheck(savedDur, TE_S * 4, TE_D)) {
+                    if (headerCount > 40) {
+                        data = 0; bits = 0; state = SaveDur;
+                    } else state = Reset;
+                } else state = Reset;
             } else state = Reset;
             break;
         case SaveDur:
@@ -52,15 +54,20 @@ public:
             break;
         case CheckDur:
             if (!level) {
-                if (durationCheck(savedDur, TE_S, TE_D) && durationCheck(duration, TE_L, TE_D)) {
-                    data = (data << 1) | 1; bits++; state = SaveDur;
-                } else if (durationCheck(savedDur, TE_L, TE_D) && durationCheck(duration, TE_S, TE_D)) {
-                    data = (data << 1); bits++; state = SaveDur;
-                } else if (duration > TE_S * 10 + TE_D * 2) {
-                    if (bits >= 56) emitResult(data, bits, TE_S, "Nero Radio");
+                if (duration >= 1250) {
+                    if (durationCheck(savedDur, TE_S, TE_D)) {
+                        data <<= 1; bits++;
+                    } else if (durationCheck(savedDur, TE_L, TE_D)) {
+                        data = (data << 1) | 1; bits++;
+                    }
+                    if (bits == 56 || bits == 57) emitResult(data, bits, TE_S, "Nero Radio");
+                    data = 0; bits = 0;
                     state = Reset;
+                } else if (durationCheck(savedDur, TE_S, TE_D) && durationCheck(duration, TE_L, TE_D)) {
+                    data <<= 1; bits++; state = SaveDur;
+                } else if (durationCheck(savedDur, TE_L, TE_D) && durationCheck(duration, TE_S, TE_D)) {
+                    data = (data << 1) | 1; bits++; state = SaveDur;
                 } else state = Reset;
-                if (bits >= 56) { emitResult(data, bits, TE_S, "Nero Radio"); state = Reset; }
             } else state = Reset;
             break;
         }

@@ -2,8 +2,8 @@
 #include "SubGhzDecoderBase.h"
 
 // Gate TX (24 bit) — from Unleashed firmware
-// TE: 350/700, delta: 150
-// Preamble: LOW ~ 36*TE_S
+// TE: 350/700, delta: 100
+// Preamble: LOW ~49*TE_S; decoder centers its wide window on 47*TE_S
 class ProtoGateTx : public SubGhzDecoderBase {
     enum { Reset, FoundStart, SaveDur, CheckDur } state = Reset;
     uint64_t data = 0;
@@ -12,37 +12,42 @@ class ProtoGateTx : public SubGhzDecoderBase {
 
     static constexpr unsigned long TE_S = 350;
     static constexpr unsigned long TE_L = 700;
-    static constexpr unsigned long TE_D = 150;
+    static constexpr unsigned long TE_D = 100;
 
 public:
     void reset() override { state = Reset; data = 0; bits = 0; clearResult(); }
-    const char* name() const override { return "Gate TX"; }
+    const char* name() const override { return "GateTX"; }
     SubGhzDecoderResult getResult() const override { return result; }
 
     void feed(bool level, unsigned long duration) override {
         switch (state) {
         case Reset:
-            if (!level && DURATION_DIFF(duration, TE_S * 36) < TE_D * 36) {
-                state = FoundStart; data = 0; bits = 0;
+            if (!level && DURATION_DIFF(duration, TE_S * 47) < TE_D * 47) {
+                state = FoundStart;
             }
             break;
         case FoundStart:
-            if (level && durationCheck(duration, TE_S, TE_D)) { savedDur = duration; state = CheckDur; }
+            if (level && DURATION_DIFF(duration, TE_L) < TE_D * 3) {
+                data = 0; bits = 0; state = SaveDur;
+            }
             else state = Reset;
             break;
         case SaveDur:
-            if (level) { savedDur = duration; state = CheckDur; }
-            else state = Reset;
+            if (level) break;
+            if (duration >= TE_S * 10 + TE_D) {
+                if (bits == 24) emitResult(data, bits, TE_S, "GateTX");
+                data = 0; bits = 0; state = FoundStart;
+            } else {
+                savedDur = duration;
+                state = CheckDur;
+            }
             break;
         case CheckDur:
-            if (!level) {
-                if (durationCheck(savedDur, TE_S, TE_D) && durationCheck(duration, TE_L, TE_D)) {
+            if (level) {
+                if (durationCheck(savedDur, TE_S, TE_D) && DURATION_DIFF(duration, TE_L) < TE_D * 3) {
                     data = (data << 1); bits++; state = SaveDur;
-                } else if (durationCheck(savedDur, TE_L, TE_D) && durationCheck(duration, TE_S, TE_D)) {
+                } else if (DURATION_DIFF(savedDur, TE_L) < TE_D * 3 && durationCheck(duration, TE_S, TE_D)) {
                     data = (data << 1) | 1; bits++; state = SaveDur;
-                } else if (duration >= TE_S * 4) {
-                    if (bits >= 24) emitResult(data, bits, TE_S, "Gate TX");
-                    state = Reset;
                 } else state = Reset;
             } else state = Reset;
             break;
@@ -75,22 +80,29 @@ public:
             }
             break;
         case FoundStart:
-            if (level && durationCheck(duration, TE_S, TE_D)) { savedDur = duration; state = CheckDur; }
+            if (level && durationCheck(duration, TE_S, TE_D)) {
+                data = 0; bits = 0; state = SaveDur;
+            }
             else state = Reset;
             break;
         case SaveDur:
-            if (level) { savedDur = duration; state = CheckDur; }
-            else state = Reset;
+            if (level) { state = Reset; break; }
+            if (duration >= TE_S * 10 + TE_D) {
+                if (bits == 40 && (data & 0xF000000000ULL) == 0x5000000000ULL) {
+                    emitResult(data, bits, TE_S, "Holtek");
+                }
+                data = 0; bits = 0; state = FoundStart;
+            } else {
+                savedDur = duration;
+                state = CheckDur;
+            }
             break;
         case CheckDur:
-            if (!level) {
-                if (durationCheck(savedDur, TE_S, TE_D) && durationCheck(duration, TE_L, TE_D)) {
+            if (level) {
+                if (durationCheck(savedDur, TE_S, TE_D) && DURATION_DIFF(duration, TE_L) < TE_D * 2) {
                     data = (data << 1); bits++; state = SaveDur;
-                } else if (durationCheck(savedDur, TE_L, TE_D) && durationCheck(duration, TE_S, TE_D)) {
+                } else if (DURATION_DIFF(savedDur, TE_L) < TE_D * 2 && durationCheck(duration, TE_S, TE_D)) {
                     data = (data << 1) | 1; bits++; state = SaveDur;
-                } else if (duration > TE_S * 10 + TE_D) {
-                    if (bits >= 40) emitResult(data, bits, TE_S, "Holtek");
-                    state = Reset;
                 } else state = Reset;
             } else state = Reset;
             break;
@@ -126,7 +138,7 @@ public:
         case SaveDur:
             if (level) { savedDur = duration; state = CheckDur; }
             else {
-                if (bits >= 10) emitResult(data, bits, TE_S, "Linear");
+                if (bits == 10) emitResult(data, bits, TE_S, "Linear");
                 state = Reset;
             }
             break;
@@ -137,7 +149,7 @@ public:
                 } else if (durationCheck(savedDur, TE_L, TE_D * 3) && durationCheck(duration, TE_S, TE_D)) {
                     data = (data << 1) | 1; bits++; state = SaveDur;
                 } else if (duration > TE_S * 10) {
-                    if (bits >= 10) emitResult(data, bits, TE_S, "Linear");
+                    if (bits == 10) emitResult(data, bits, TE_S, "Linear");
                     state = Reset;
                 } else state = Reset;
             } else state = Reset;

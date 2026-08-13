@@ -80,12 +80,12 @@ interface Settings {
   rssi: number;
 }
 
-// Реальная рабочая конфигурация радио (см. CC1101Manager::init): OOK650, 20 kbps, RX BW 135 кГц.
+// Точный приёмный пресет Momentum/Flipper AM650.
 const DEFAULTS: Omit<Settings, 'rssi'> = {
   frequency: 433.92,
-  bitRate: 20.0,
+  bitRate: 3.79372,
   frequencyDeviation: 5.2,
-  rxBandwidth: 135.0,
+  rxBandwidth: 650.0,
   outputPower: 10,
 };
 

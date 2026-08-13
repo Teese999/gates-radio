@@ -8,14 +8,20 @@ class ProtoCAME : public SubGhzDecoderBase {
     enum { Reset, FoundStart, SaveDur, CheckDur } state = Reset;
     uint64_t data = 0;
     int bits = 0;
-    unsigned long te = 0;
+    unsigned long lowDuration = 0;
 
     static constexpr unsigned long TE_S = 320;
     static constexpr unsigned long TE_L = 640;
     static constexpr unsigned long TE_D = 150;
 
 public:
-    void reset() override { state = Reset; data = 0; bits = 0; clearResult(); }
+    void reset() override {
+        state = Reset;
+        data = 0;
+        bits = 0;
+        lowDuration = 0;
+        clearResult();
+    }
     const char* name() const override { return "CAME"; }
     SubGhzDecoderResult getResult() const override { return result; }
 
@@ -23,29 +29,49 @@ public:
         switch (state) {
         case Reset:
             if (!level && DURATION_DIFF(duration, TE_S * 56) < TE_D * 63) {
-                state = FoundStart; data = 0; bits = 0;
+                state = FoundStart;
             }
             break;
         case FoundStart:
-            if (level && durationCheck(duration, TE_S, TE_D)) { te = duration; state = CheckDur; }
-            else state = Reset;
+            if (!level) break;
+            if (durationCheck(duration, TE_S, TE_D)) {
+                data = 0;
+                bits = 0;
+                state = SaveDur;
+            } else {
+                state = Reset;
+            }
             break;
         case SaveDur:
-            if (level) { te = duration; state = CheckDur; }
-            else state = Reset;
+            if (level) {
+                state = Reset;
+                break;
+            }
+            if (duration >= TE_S * 4) {
+                state = FoundStart;
+                if (bits == 12 || bits == 18 || bits == 24 || bits == 25 || bits == 42)
+                    emitResult(data, bits, TE_S, "CAME");
+                break;
+            }
+            lowDuration = duration;
+            state = CheckDur;
             break;
         case CheckDur:
             if (!level) {
-                if (durationCheck(te, TE_S, TE_D) && durationCheck(duration, TE_L, TE_D)) {
-                    data = (data << 1); bits++; state = SaveDur;
-                } else if (durationCheck(te, TE_L, TE_D) && durationCheck(duration, TE_S, TE_D)) {
-                    data = (data << 1) | 1; bits++; state = SaveDur;
-                } else if (duration >= TE_S * 4) {
-                    if (bits == 12 || bits == 18 || bits == 24 || bits == 25 || bits == 42)
-                        emitResult(data, bits, TE_S, "CAME");
-                    state = Reset;
-                } else state = Reset;
-            } else state = Reset;
+                state = Reset;
+                break;
+            }
+            if (durationCheck(lowDuration, TE_S, TE_D) && durationCheck(duration, TE_L, TE_D)) {
+                data <<= 1;
+                bits++;
+                state = SaveDur;
+            } else if (durationCheck(lowDuration, TE_L, TE_D) && durationCheck(duration, TE_S, TE_D)) {
+                data = (data << 1) | 1;
+                bits++;
+                state = SaveDur;
+            } else {
+                state = Reset;
+            }
             break;
         }
     }

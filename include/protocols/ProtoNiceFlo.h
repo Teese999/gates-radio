@@ -2,7 +2,7 @@
 #include "SubGhzDecoderBase.h"
 
 // Nice FLO (12/24 bit) — from Unleashed firmware
-// TE: 700/1400, delta: 200
+// TE: 700/1400, delta: 250
 // Preamble: LOW ~ 36*700 = 25200us
 class ProtoNiceFlo : public SubGhzDecoderBase {
     enum { Reset, FoundStart, SaveDur, CheckDur } state = Reset;
@@ -12,7 +12,7 @@ class ProtoNiceFlo : public SubGhzDecoderBase {
 
     static constexpr unsigned long TE_S = 700;
     static constexpr unsigned long TE_L = 1400;
-    static constexpr unsigned long TE_D = 200;
+    static constexpr unsigned long TE_D = 250;
 
 public:
     void reset() override { state = Reset; data = 0; bits = 0; clearResult(); }
@@ -22,17 +22,26 @@ public:
     void feed(bool level, unsigned long duration) override {
         switch (state) {
         case Reset:
-            if (!level && DURATION_DIFF(duration, TE_S * 36) < TE_D * 36) {
-                state = FoundStart; data = 0; bits = 0;
+            if (!level && DURATION_DIFF(duration, TE_S * 36) < TE_D * 29) {
+                state = FoundStart;
             }
             break;
         case FoundStart:
-            if (level && durationCheck(duration, TE_S, TE_D)) { savedDur = duration; state = CheckDur; }
+            if (!level) break;
+            if (durationCheck(duration, TE_S, TE_D)) {
+                data = 0; bits = 0; state = SaveDur;
+            }
             else state = Reset;
             break;
         case SaveDur:
-            if (!level) { savedDur = duration; state = CheckDur; }
-            else state = Reset;
+            if (level) { state = Reset; break; }
+            if (duration >= TE_S * 4) {
+                if (bits >= 12) emitResult(data, bits, TE_S, "Nice FLO");
+                state = FoundStart;
+            } else {
+                savedDur = duration;
+                state = CheckDur;
+            }
             break;
         case CheckDur:
             if (level) {
@@ -40,9 +49,6 @@ public:
                     data = (data << 1); bits++; state = SaveDur;
                 } else if (durationCheck(savedDur, TE_L, TE_D) && durationCheck(duration, TE_S, TE_D)) {
                     data = (data << 1) | 1; bits++; state = SaveDur;
-                } else if (savedDur > TE_S * 4) {
-                    if (bits >= 12) emitResult(data, bits, TE_S, "Nice FLO");
-                    state = Reset;
                 } else state = Reset;
             } else state = Reset;
             break;

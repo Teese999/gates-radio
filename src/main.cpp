@@ -18,6 +18,8 @@
 #include "CC1101Manager.h"
 #include "GateControl.h"
 #include "GSMManager.h"
+#include "MomentumAm650Preset.h"
+#include "RfCommandDebouncer.h"
 #include "infrastructure/Logger.h"
 
 // --- Константы пинов ---
@@ -166,6 +168,11 @@ namespace RingLog {
 SystemState systemState;
 std::vector<WiFiNetwork> wifiNetworks;
 uint32_t bootId = 0;
+
+// Один клик OOK-пульта приходит серией одинаковых кадров. Только первый кадр
+// после 500 мс тишины является новой командой; остальные относятся к удержанию.
+static constexpr uint32_t RF_COMMAND_QUIET_GAP_MS = 500;
+static RfCommandDebouncer rfCommandDebouncer(RF_COMMAND_QUIET_GAP_MS);
 
 const char* resetReasonName(esp_reset_reason_t reason) {
   switch (reason) {
@@ -961,16 +968,12 @@ void loadSystemState() {
   // Загружаем частоту
   systemState.currentFrequency = doc["frequency"] | 433.92;
 
-  // Загружаем CC1101 настройки. Дефолты соответствуют реальной рабочей
-  // конфигурации init() (20 kbps / 135 кГц / 5.2 / 10 dBm), а не устаревшим 3.79/58.
-  systemState.bitRate = doc["bitRate"] | 20.0f;
+  // При каждом запуске используем точный Momentum AM650. Старые сохранённые
+  // 20/58 были диагностическим гибридом и не соответствовали Flipper preset.
+  systemState.bitRate = 3.79372f;
   systemState.freqDeviation = doc["freqDeviation"] | 5.2f;
-  systemState.rxBandwidth = doc["rxBandwidth"] | 135.0f;
+  systemState.rxBandwidth = 650.0f;
   systemState.outputPower = doc["outputPower"] | 10;
-
-  // Миграция: устаревшие сохранённые значения (3.79 kbps / 58 кГц) ломают приём.
-  if (systemState.bitRate < 10.0f)      systemState.bitRate = 20.0f;
-  if (systemState.rxBandwidth < 100.0f) systemState.rxBandwidth = 135.0f;
 
   // Загружаем счётчик открытий
   systemState.gateOpenCount = doc["gateOpenCount"] | 0;
@@ -1478,10 +1481,41 @@ void handleCC1101Config() {
   doc["status"] = initialized ? "active" : "error";
   doc["initError"] = CC1101Manager::getInitError();
   doc["initStage"] = CC1101Manager::getInitStage();
-  doc["bitRate"] = systemState.bitRate;
-  doc["frequencyDeviation"] = systemState.freqDeviation;
-  doc["rxBandwidth"] = systemState.rxBandwidth;
+  doc["bitRate"] = MOMENTUM_AM650_BIT_RATE_KBPS;
+  doc["frequencyDeviation"] = MOMENTUM_AM650_FREQ_DEVIATION_KHZ;
+  doc["rxBandwidth"] = MOMENTUM_AM650_RX_BANDWIDTH_KHZ;
   doc["outputPower"] = systemState.outputPower;
+
+  String response;
+  serializeJson(doc, response);
+  server.send(200, "application/json", response);
+}
+
+// Пассивный снимок последнего RAW-буфера: только чтение, RF-поведение не меняет.
+void handleCC1101Diagnostics() {
+  const CC1101Diagnostics diagnostics = CC1101Manager::getDiagnostics();
+  JsonDocument doc;
+  doc["totalEdges"] = diagnostics.totalEdges;
+  doc["completedCaptures"] = diagnostics.completedCaptures;
+  doc["activePulses"] = diagnostics.activePulses;
+  doc["streamQueued"] = diagnostics.streamQueued;
+  doc["streamOverruns"] = diagnostics.streamOverruns;
+  doc["filteredPulses"] = diagnostics.filteredPulses;
+  doc["sameLevelMerges"] = diagnostics.sameLevelMerges;
+  doc["shortPulseMerges"] = diagnostics.shortPulseMerges;
+  doc["decoderResets"] = diagnostics.decoderResets;
+
+  JsonObject last = doc["last"].to<JsonObject>();
+  last["sequence"] = diagnostics.sequence;
+  last["timestamp"] = diagnostics.timestamp;
+  last["pulseCount"] = diagnostics.pulseCount;
+  last["estimatedTe"] = diagnostics.estimatedTe;
+  last["rssi"] = diagnostics.rssi;
+  last["code"] = diagnostics.code;
+  last["bitLength"] = diagnostics.bitLength;
+  last["protocol"] = diagnostics.protocol;
+  last["outcome"] = diagnostics.outcome;
+  last["preview"] = diagnostics.preview;
 
   String response;
   serializeJson(doc, response);
@@ -1501,8 +1535,20 @@ void handleCC1101Settings() {
   bool ok = true;
   JsonDocument resp;
 
+  // Direct OOK RX зависит от точного регистрового Momentum AM650. Запрещаем
+  // частично менять модемные параметры через API: иначе RadioLib перезапишет
+  // регистры, а UI продолжит показывать сохранённые, но уже ложные значения.
+  const float requestedBitRate = doc["bitRate"] | MOMENTUM_AM650_BIT_RATE_KBPS;
+  const float requestedDeviation = doc["frequencyDeviation"] | MOMENTUM_AM650_FREQ_DEVIATION_KHZ;
+  const float requestedBandwidth = doc["rxBandwidth"] | MOMENTUM_AM650_RX_BANDWIDTH_KHZ;
+  if (!momentumAm650SettingsMatch(requestedBitRate, requestedDeviation, requestedBandwidth)) {
+    server.send(400, "application/json",
+                "{\"success\":false,\"error\":\"Параметры AM650 фиксированы прошивкой\"}");
+    return;
+  }
+
   // Частота
-  if (doc.containsKey("frequency")) {
+  if (!doc["frequency"].isNull()) {
     float freq = doc["frequency"].as<float>();
     if (freq >= 300.0 && freq <= 928.0) {
       if (CC1101Manager::setFrequency(freq)) {
@@ -1511,32 +1557,12 @@ void handleCC1101Settings() {
     }
   }
 
-  // Битрейт
-  if (doc.containsKey("bitRate")) {
-    float br = doc["bitRate"].as<float>();
-    if (CC1101Manager::setBitRate(br)) {
-      systemState.bitRate = br;
-    }
-  }
-
-  // Девиация
-  if (doc.containsKey("frequencyDeviation")) {
-    float fd = doc["frequencyDeviation"].as<float>();
-    if (CC1101Manager::setFrequencyDeviation(fd)) {
-      systemState.freqDeviation = fd;
-    }
-  }
-
-  // RX bandwidth
-  if (doc.containsKey("rxBandwidth")) {
-    float rxBw = doc["rxBandwidth"].as<float>();
-    if (CC1101Manager::setRxBandwidth(rxBw)) {
-      systemState.rxBandwidth = rxBw;
-    }
-  }
+  systemState.bitRate = MOMENTUM_AM650_BIT_RATE_KBPS;
+  systemState.freqDeviation = MOMENTUM_AM650_FREQ_DEVIATION_KHZ;
+  systemState.rxBandwidth = MOMENTUM_AM650_RX_BANDWIDTH_KHZ;
 
   // Output power (через RadioLib напрямую)
-  if (doc.containsKey("outputPower")) {
+  if (!doc["outputPower"].isNull()) {
     systemState.outputPower = doc["outputPower"].as<int>();
   }
 
@@ -1544,9 +1570,9 @@ void handleCC1101Settings() {
 
   resp["success"] = ok;
   resp["frequency"] = CC1101Manager::getFrequency();
-  resp["bitRate"] = systemState.bitRate;
-  resp["frequencyDeviation"] = systemState.freqDeviation;
-  resp["rxBandwidth"] = systemState.rxBandwidth;
+  resp["bitRate"] = MOMENTUM_AM650_BIT_RATE_KBPS;
+  resp["frequencyDeviation"] = MOMENTUM_AM650_FREQ_DEVIATION_KHZ;
+  resp["rxBandwidth"] = MOMENTUM_AM650_RX_BANDWIDTH_KHZ;
   resp["outputPower"] = systemState.outputPower;
 
   String response;
@@ -1596,15 +1622,8 @@ void setup() {
     CC1101Manager::setFrequency(systemState.currentFrequency);
     Serial.println("[OK] Частота установлена: " + String(systemState.currentFrequency) + " МГц");
 
-    // Применяем сохранённые настройки радио к железу. Раньше init() всегда
-    // оставлял хардкод 20/135/5.2, а сохранённые пользователем bitRate/BW/девиация
-    // после перезагрузки игнорировались (приём «молча» возвращался к дефолту).
-    // Значения уже мигрированы в loadSystemState(), поэтому нерабочих не будет.
-    CC1101Manager::setBitRate(systemState.bitRate);
-    CC1101Manager::setRxBandwidth(systemState.rxBandwidth);
-    CC1101Manager::setFrequencyDeviation(systemState.freqDeviation);
-    Serial.printf("[OK] Настройки радио применены: %.2f kbps / %.1f кГц BW / %.1f кГц дев.\n",
-                  systemState.bitRate, systemState.rxBandwidth, systemState.freqDeviation);
+    Serial.printf("[OK] Momentum AM650: %.5f kbps / %.1f кГц BW\n",
+                  systemState.bitRate, systemState.rxBandwidth);
     Serial.println("[INFO] Первые 3 секунды сигналы будут игнорироваться (фильтрация начальных артефактов)");
   } else {
     Serial.println("[ERROR] Ошибка инициализации CC1101!");
@@ -1726,6 +1745,7 @@ void setup() {
   server.on("/api/frequency", HTTP_GET, handleFrequencyGet);
   server.on("/api/frequency/set", HTTP_POST, handleFrequencySet);
   server.on("/api/cc1101/config", HTTP_GET, handleCC1101Config);
+  server.on("/api/cc1101/diagnostics", HTTP_GET, handleCC1101Diagnostics);
   server.on("/api/cc1101/settings", HTTP_POST, handleCC1101Settings);
   server.on("/api/system/info", HTTP_GET, handleSystemInfo);
   server.on("/api/system/log", HTTP_GET, handleLogFile);
@@ -1860,6 +1880,10 @@ void loop() {
           return; // Выходим из loop(), обработаем следующий сигнал на следующей итерации
         }
 
+        // После обучения оставшиеся кадры того же удержания не должны сразу
+        // запустить только что сохранённый ключ.
+        rfCommandDebouncer.observe(receivedKey.code, millis());
+
         Serial.println("[CC1101] Режим обучения: декодирован " + receivedKey.protocol);
         sendLog("Обнаружен: " + receivedKey.protocol + " " + String(receivedKey.bitLength) + " бит", "info");
 
@@ -1954,19 +1978,23 @@ void loop() {
         bool sendEventToUI = true;
 
         if (keyExists && existingKey != nullptr) {
-          // Ключ найден в базе — активируем сразу без верификации (как Flipper Zero)
+          // Ключ найден в базе. Повторы одного удержания не должны превращаться
+          // в последовательность открыть→стоп→реверс: пропускаем только первый
+          // кадр после 500 мс тишины.
           if (existingKey->enabled) {
-            gateTriggered = true;
-            serialMessage = "[CC1101] ✅ Активация ворот ключом: " + existingKey->name +
-                            " (RSSI: " + String(receivedKey.rssi) + " dBm, " + receivedKey.protocol + ")";
-            hasSerialMessage = true;
-            logMessage = "🚪 Ворота активированы: " + existingKey->name;
-            logType = "success";
-            hasLogMessage = true;
-            startGateCycle();
-            systemState.gateOpenCount++;
-            persistGateCountThrottled();
-            RingLog::append(("Ворота: " + existingKey->name + " RSSI:" + String(receivedKey.rssi)).c_str());
+            if (rfCommandDebouncer.accept(existingKey->code, millis())) {
+              gateTriggered = true;
+              serialMessage = "[CC1101] ✅ Команда ворот ключом: " + existingKey->name +
+                              " (RSSI: " + String(receivedKey.rssi) + " dBm, " + receivedKey.protocol + ")";
+              hasSerialMessage = true;
+              logMessage = "🚪 Команда ворот: " + existingKey->name;
+              logType = "success";
+              hasLogMessage = true;
+              startGateCycle();
+              systemState.gateOpenCount++;
+              persistGateCountThrottled();
+              RingLog::append(("Ворота: " + existingKey->name + " RSSI:" + String(receivedKey.rssi)).c_str());
+            }
           } else {
             serialMessage = "[CC1101] ⚠️ Ключ отключен: " + existingKey->name;
             hasSerialMessage = true;

@@ -1,6 +1,10 @@
 #include "CC1101Manager.h"
 #include "SubGhzProtocols.h"
 #include "SubGhzDecoder.h"
+#include "PulseStreamFilter.h"
+#include "PulseDecodeIntegrity.h"
+#include "MomentumAm650Preset.h"
+#include "RfFrameDedupPolicy.h"
 #include <math.h>
 #include <algorithm>
 
@@ -16,31 +20,29 @@ public:
 // Глобальный мультидекодер (Flipper Zero architecture)
 static SubGhzMultiDecoder multiDecoder;
 
-// Ring buffer for ISR -> main loop pulse streaming
-// ISR writes pulse data, main loop reads and feeds decoders
-static constexpr int RING_BUF_SIZE = 1024;
-static volatile unsigned long ringTimings[RING_BUF_SIZE];
-static volatile bool ringLevels[RING_BUF_SIZE];
-static volatile int ringWriteIdx = 0;
-static int ringReadIdx = 0; // Only read from main loop
+// Непрерывный SPSC-поток как в Momentum: ISR только пишет измеренные пары,
+// основной loop склеивает короткие спайки и кормит декодеры.
+static constexpr size_t PULSE_STREAM_CAPACITY = 4096;
+static constexpr uint32_t PULSE_LEVEL_MASK = 0x80000000UL;
+static constexpr uint32_t PULSE_DURATION_MASK = 0x7FFFFFFFUL;
+static PulseRing<PULSE_STREAM_CAPACITY> pulseStream;
+static PulseStreamFilter pulseFilter(30);
+static PulseDecodeIntegrity pulseDecodeIntegrity;
+static volatile bool pulseStreamOverrun = false;
+static volatile uint32_t pulseStreamOverrunCount = 0;
+static uint32_t filteredPulseCount = 0;
+static uint32_t decoderResetCount = 0;
+static DecoderResult pendingDecoderResult{};
+static bool pendingDecoderReady = false;
 
-// RT decoder result
-static volatile bool rtDecoderReady = false;
-static volatile uint64_t rtDecoderData = 0;
-static volatile int rtDecoderBits = 0;
-static volatile float rtDecoderTe = 0;
-static const char* volatile rtDecoderProtocol = nullptr;
+static FilteredPulse unpackPulse(uint32_t packed) {
+    return {(packed & PULSE_LEVEL_MASK) != 0, packed & PULSE_DURATION_MASK};
+}
 
 namespace {
-    constexpr unsigned long MIN_PULSE_US = 200;
-    constexpr unsigned long MAX_PULSE_US = 30000; // CAME preamble ~18000, Nice FLO ~25200
     // DEBUG: логируем первый буфер для анализа
     static bool debugFirstBuffer = true;
-    constexpr unsigned long END_GAP_US = 28000; // > Nice FLO preamble (25200), < MAX_PULSE (30000)
-    constexpr unsigned long GLUE_THRESHOLD_US = 40;
-    constexpr int MIN_PULSES_TO_ACCEPT = 40;
     constexpr unsigned long DUPLICATE_SUPPRESS_MS = 3000; // Для RAW сигналов
-    constexpr unsigned long DECODED_DUPLICATE_SUPPRESS_MS = 5000; // Для декодированных протоколов (5 секунд)
     // RSSI threshold отключен - как во Flipper Zero, фильтрация по RSSI не используется
     constexpr float TE_VARIANCE_LIMIT = 0.25f;
     constexpr int MIN_VALID_BITS = 12; // Минимум бит для валидного протокола (отфильтровываем код 0)
@@ -60,6 +62,7 @@ ModulationType CC1101Manager::currentModulation = MODULATION_ASK_OOK;
 volatile bool CC1101Manager::receivedFlag = false;
 ReceivedKey CC1101Manager::lastKey;
 int CC1101Manager::gdo0PinNumber = -1;
+int CC1101Manager::gdo2PinNumber = -1;
 bool CC1101Manager::initialized = false;
 int16_t CC1101Manager::initError = RADIOLIB_ERR_UNKNOWN;
 const char* CC1101Manager::initStage = "not_started";
@@ -73,17 +76,21 @@ volatile bool CC1101Manager::rawSignalReady = false;
 volatile unsigned long CC1101Manager::interruptCounter = 0;
 volatile bool CC1101Manager::firstEdgeCaptured = false;
 volatile bool CC1101Manager::lastSignalLevel = false;
-// Флаг «слить следующий импульс того же уровня»: выставляется при склейке
-// короткого спайка, чтобы продолжение прерванного импульса не сохранялось
-// отдельной записью (иначе один LOW дробится на два → ломает CAME и др.).
-static volatile bool pendingGlueMerge = false;
+volatile uint32_t CC1101Manager::totalEdgeCount = 0;
+volatile uint32_t CC1101Manager::completedCaptureCount = 0;
+uint32_t CC1101Manager::diagnosticSequence = 0;
+unsigned long CC1101Manager::diagnosticTimestamp = 0;
+int CC1101Manager::diagnosticPulseCount = 0;
+float CC1101Manager::diagnosticEstimatedTe = 0.0f;
+int CC1101Manager::diagnosticRssi = -999;
+uint32_t CC1101Manager::diagnosticCode = 0;
+int CC1101Manager::diagnosticBitLength = 0;
+String CC1101Manager::diagnosticProtocol = "";
+String CC1101Manager::diagnosticOutcome = "none";
+String CC1101Manager::diagnosticPreview = "";
 unsigned long CC1101Manager::lastDetectionTime = 0;
 uint32_t CC1101Manager::lastDetectionHash = 0;
-uint32_t CC1101Manager::lastDetectionCode = 0;
-String CC1101Manager::lastDetectionProtocol = "";
 int CC1101Manager::duplicateCount = 0;
-uint32_t CC1101Manager::lastFullDecodedCode = 0; // Последний полностью декодированный код (24/24 бита)
-unsigned long CC1101Manager::lastFullDecodedTime = 0; // Время последнего полного декодирования
 unsigned long CC1101Manager::initTime = 0; // Время инициализации для фильтрации начальных сигналов
 
 // Вспомогательные функции RAW режима
@@ -115,31 +122,27 @@ bool CC1101Manager::configureForRawMode() {
         return false;
     }
 
-    state = cc->setDIOMapping(2, RADIOLIB_CC1101_GDOX_SERIAL_CLOCK);
+    // GDO2 -> Carrier Sense: не начинаем линейный RAW-буфер на собственном
+    // шуме OOK-слайсера. Serial Clock в async-режиме нигде не использовался.
+    state = cc->setDIOMapping(2, RADIOLIB_CC1101_GDOX_CARRIER_SENSE);
     if (state != RADIOLIB_ERR_NONE) {
-        Serial.println("[CC1101] ⚠️ Не удалось назначить GDO2 CLOCK (продолжаем без него)");
+        Serial.println("[CC1101] ⚠️ Не удалось назначить GDO2 Carrier Sense (продолжаем без него)");
+    } else {
+        Serial.println("[CC1101] GDO2 = Carrier Sense (аппаратный шумовой фильтр)");
     }
 
     // Включаем "промискуитет" — отключаем фильтры пакетов
     cc->setPromiscuousMode(true);
 
-    // === AGC-пресет Flipper OOK650 (борьба с шумовым флудом) ===
-    // RadioLib::config() НЕ трогает регистры AGC — они остаются в сбросовых
-    // дефолтах (AGCCTRL2=0x03 → MAIN_TARGET 24 dB). В async-OOK это заставляет
-    // приёмник задирать усиление в паузах и слайсить собственный шум как «сигнал»
-    // (замер: ~114 ложных RAW-буферов за 8 с без передачи, RSSI-гейт бесполезен).
-    // Flipper для OOK650 ставит MAGN_TARGET 42 dB и ADC_RETENTION — это глушит
-    // шумовой фон, оставляя реальные брелоки. BW/битрейт НЕ трогаем (настроены
-    // под декодеры: 20 kbps / 135 кГц). Значения — из furi_hal_subghz_configs.h.
+    // Полный регистровый пресет Momentum AM650. Частичная настройка RadioLib
+    // давала тысячи ложных фронтов и случайные 24-битные CAME под сетевым БП.
     CC1101Ex* ex = static_cast<CC1101Ex*>(cc);
-    // FIFOTHR: важен бит ADC_RETENTION (0x07) — чувствительность OOK при BW>100кГц
-    ex->writeReg(RADIOLIB_CC1101_REG_FIFOTHR,  0x07);
-    // MAGN_TARGET 42 dB (для RX BW > 100 кГц — наш случай 135 кГц)
-    ex->writeReg(RADIOLIB_CC1101_REG_AGCCTRL2, 0x07);
-    ex->writeReg(RADIOLIB_CC1101_REG_AGCCTRL1, 0x00);
-    // Средний гистерезис/мёртвая зона, 16 сэмплов AGC, граница 8 dB
-    ex->writeReg(RADIOLIB_CC1101_REG_AGCCTRL0, 0x91);
-    Serial.println("[CC1101] AGC-пресет OOK650 применён (шумовой фон подавлен)");
+    for(size_t i = 0; i < MOMENTUM_AM650_REGISTER_COUNT; i++) {
+        ex->writeRegDirect(
+            MOMENTUM_AM650_REGISTERS[i].address,
+            MOMENTUM_AM650_REGISTERS[i].value);
+    }
+    Serial.println("[CC1101] Полный регистровый пресет Momentum AM650 применён");
 
     return true;
 }
@@ -153,6 +156,8 @@ bool CC1101Manager::enterRawReceive() {
     }
     CC1101* cc = static_cast<CC1101*>(radio);
 
+    detachRawInterrupt();
+    resetPulsePipeline();
     resetRawBuffer();
 
     // Включаем прямой прием без синхронизации (async)
@@ -175,6 +180,7 @@ bool CC1101Manager::enterRawReceive() {
 void CC1101Manager::attachRawInterrupt() {
     if (gdo0PinNumber < 0) return;
     pinMode(gdo0PinNumber, INPUT);
+    if (gdo2PinNumber >= 0) pinMode(gdo2PinNumber, INPUT);
     attachInterrupt(digitalPinToInterrupt(gdo0PinNumber), onInterrupt, CHANGE);
 }
 
@@ -187,11 +193,104 @@ void CC1101Manager::resetRawBuffer() {
     rawSignalIndex = 0;
     rawSignalReady = false;
     interruptCounter = 0;
+    receivedFlag = false;
+}
+
+void CC1101Manager::resetPulsePipeline() {
+    noInterrupts();
+    pulseStream.discard();
+    pulseStreamOverrun = false;
     lastInterruptTime = micros();
     firstEdgeCaptured = false;
-    receivedFlag = false;
     lastSignalLevel = false;
-    pendingGlueMerge = false;
+    interrupts();
+
+    pulseFilter.reset();
+    pulseFilter.resetStatistics();
+    multiDecoder.resetAll();
+    pendingDecoderResult = {};
+    pendingDecoderReady = false;
+    filteredPulseCount = 0;
+    decoderResetCount = 0;
+}
+
+void CC1101Manager::appendDiagnosticPulse(bool level, uint32_t duration) {
+    if(rawSignalIndex >= MAX_RAW_SIGNAL_LENGTH - 1) {
+        // Непрерывный шум может никогда не дать decoder.ready. Всё равно
+        // фиксируем завершённое окно, чтобы /diagnostics не показывал старый
+        // успешный пакет, пока RF-поток давно состоит из NODECODE-трафика.
+        float estimatedTe = 0.0f;
+        analyzePulsePattern(rawSignalIndex, estimatedTe);
+        int rssi = -999;
+        if(radio != nullptr) rssi = static_cast<CC1101*>(radio)->getRSSI();
+        recordDiagnosticCapture(rawSignalIndex, estimatedTe, rssi);
+        setDiagnosticOutcome("nodecode_buffer_full");
+        completedCaptureCount++;
+        rawSignalIndex = 0;
+    }
+    rawSignalTimings[rawSignalIndex] = duration;
+    rawSignalLevels[rawSignalIndex] = level;
+    rawSignalIndex++;
+}
+
+bool CC1101Manager::recoverFromPulseStreamOverrun() {
+    noInterrupts();
+    const bool overrunDetected = pulseStreamOverrun;
+    if(overrunDetected) {
+        pulseStreamOverrun = false;
+        pulseStream.discard();
+    }
+    interrupts();
+
+    if(!overrunDetected) return false;
+
+    pulseFilter.reset();
+    multiDecoder.resetAll();
+    pendingDecoderReady = false;
+    rawSignalIndex = 0;
+    decoderResetCount++;
+    setDiagnosticOutcome("stream_overrun");
+    return true;
+}
+
+void CC1101Manager::drainPulseStream() {
+    if(recoverFromPulseStreamOverrun()) return;
+
+    const uint32_t drainGeneration = pulseDecodeIntegrity.beginDrain();
+
+    uint32_t packed = 0;
+    while(!pendingDecoderReady && pulseStream.pop(packed)) {
+        if(pulseStreamOverrun || !pulseDecodeIntegrity.candidateIsSafe(drainGeneration)) {
+            recoverFromPulseStreamOverrun();
+            return;
+        }
+
+        const FilteredPulse input = unpackPulse(packed);
+        FilteredPulse emitted{};
+        if(!pulseFilter.feed(input.level, input.duration, emitted)) continue;
+
+        filteredPulseCount++;
+        appendDiagnosticPulse(emitted.level, emitted.duration);
+        const DecoderResult result = multiDecoder.feed(emitted.level, emitted.duration);
+        if(!result.ready) continue;
+
+        // Потеря хотя бы одного импульса во время drain делает candidate
+        // недостоверным. Проверяем поколение после feed и до публикации.
+        if(pulseStreamOverrun || !pulseDecodeIntegrity.candidateIsSafe(drainGeneration)) {
+            recoverFromPulseStreamOverrun();
+            return;
+        }
+
+        pendingDecoderResult = result;
+        pendingDecoderReady = true;
+        rawSignalReady = true;
+        receivedFlag = true;
+        completedCaptureCount++;
+    }
+
+    if(pulseStreamOverrun || !pulseDecodeIntegrity.candidateIsSafe(drainGeneration)) {
+        recoverFromPulseStreamOverrun();
+    }
 }
 
 bool CC1101Manager::signalLooksValid(int pulseCount) {
@@ -445,30 +544,14 @@ CC1101Manager::DecodedResult CC1101Manager::tryDecodeKnownProtocols(const PulseP
     return bestResult;
 }
 
-// Вспомогательная функция для получения ожидаемого количества бит для протокола
-// Использует данные из конфигурации протоколов, чтобы избежать дублирования логики
+// Активные Flipper-state-machine декодеры уже проверяют допустимую длину кадра
+// перед публикацией результата. Legacy ALL_PROTOCOLS содержит только небольшую
+// часть имён и алиасы с чужой длиной (например, нет Clemsa, а Nice FLO хранится
+// как "Nice FLO 12"), поэтому использовать его здесь нельзя: точный результат
+// ошибочно превращался в 12/24 или 18/24 и отбрасывался как "низкое качество".
 static int getExpectedBitsForProtocol(const String& protocolName, int actualBitCount) {
-    // Ищем протокол в конфигурации по имени
-    for (int i = 0; i < PROTOCOL_COUNT; i++) {
-        const SubGhzProtocolConfig* proto = ALL_PROTOCOLS[i];
-        if (!proto) break;
-        
-        // Сравниваем имена протоколов (с учетом вариантов типа PT2262_1:1)
-        String protoName = String(proto->name);
-        if (protocolName == protoName || protocolName.startsWith(protoName + "_")) {
-            // Для протоколов с вариантами (CAME, Holtek, Nice FLO) проверяем фактическое количество бит
-            if (protocolName == "CAME" || protocolName.startsWith("Holtek") || 
-                protocolName == "Nice FLO" || protocolName == "Nice FlorS") {
-                // Если фактическое количество бит меньше стандартного, возвращаем его
-                if (actualBitCount > 0 && actualBitCount < proto->bitCount) {
-                    return actualBitCount;
-                }
-            }
-            return proto->bitCount;
-        }
-    }
-    
-    // Если протокол не найден, возвращаем значение по умолчанию
+    (void)protocolName;
+    if (actualBitCount > 0) return actualBitCount;
     return 24;
 }
 
@@ -868,79 +951,51 @@ bool CC1101Manager::decodeWithProtocols(int pulseCount, float te, uint32_t& code
 }
 
 bool CC1101Manager::checkReceived() {
+    drainPulseStream();
     if (!receivedFlag || !rawSignalReady) return false;
     if (radio == nullptr) return false;
+
+    const DecoderResult readyResult = pendingDecoderResult;
+    pendingDecoderReady = false;
 
     // Фильтрация начальных сигналов
     const unsigned long INIT_FILTER_MS = 3000;
     if (initTime > 0 && (millis() - initTime) < INIT_FILTER_MS) {
         resetRawBuffer();
-        attachRawInterrupt();
         return false;
     }
 
     // Получаем не-volatile копию индекса для безопасной работы
     int signalLength = static_cast<int>(rawSignalIndex);
 
-    if (signalLength < MIN_SIGNAL_LENGTH) {
-        resetRawBuffer();
-        attachRawInterrupt();
-        return false;
-    }
-
     float estimatedTe = 0.0f;
     analyzePulsePattern(signalLength, estimatedTe); // Необязательно, Flipper-декодеры определяют TE сами
     
     CC1101* cc = (CC1101*)radio;
     int currentRssi = cc->getRSSI();
+    recordDiagnosticCapture(signalLength, estimatedTe, currentRssi);
     
-    // Flipper Zero использует RSSI threshold для RAW сигналов (SUBGHZ_RAW_THRESHOLD_MIN = -90 dBm)
-    // Для декодированных протоколов фильтрация по RSSI не применяется
-    // Но слишком слабые сигналы (< -100 dBm) часто являются шумом
-    const int MIN_RSSI_FOR_VALID_SIGNAL = -100; // Минимальный RSSI для валидного сигнала
-    if (currentRssi < MIN_RSSI_FOR_VALID_SIGNAL) {
-        // Слишком слабый сигнал - вероятно шум
-        resetRawBuffer();
-        attachRawInterrupt();
-        return false;
-    }
-
     uint32_t decodedCode = 0;
     String protocolName = "RAW/Unknown";
     String bitSequence = "";
     bitSequence.reserve(200); // Предварительное выделение памяти
     
-    // === Flipper Zero подход: прогоняем буфер через мультидекодер импульс за импульсом ===
-    // Каждый протокол имеет свой state machine и ищет свою уникальную преамбулу.
-    // Первый декодер, полностью распознавший пакет, побеждает.
-    bool decoded = false;
-    int decodedBitLength = 0;
-    float decodedTe = 0;
-
-    if (LOG_RAW_SIGNALS) Serial.printf("[CC1101] Буфер: %d импульсов\n", signalLength);
-    // (Nero Radio преамбула может быть в одном буфере, данные в следующем)
-    for (int i = 0; i < signalLength; i++) {
-        ::DecoderResult dr = multiDecoder.feed(rawSignalLevels[i], rawSignalTimings[i]);
-        if (dr.ready) {
-            decodedCode = (uint32_t)(dr.data & 0xFFFFFFFF);
-            protocolName = dr.protocol;
-            decodedBitLength = dr.bitCount;
-            decodedTe = dr.te;
-            // Формируем bitString из data (+ data_2 для протоколов > 64 бит).
-            // Раньше цикл делал `dr.data >> b` при b >= 64 — это UB для uint64
-            // (на Xtensa сдвиг маскируется mod 64 и дублирует младшие биты, теряя
-            // верхнюю часть длинных ключей). Теперь старшие биты берём из data_2.
-            bitSequence = "";
-            for (int b = dr.bitCount - 1; b >= 0; b--) {
-                uint64_t src = (b >= 64) ? dr.data_2 : dr.data;
-                int shift = (b >= 64) ? (b - 64) : b;
-                bitSequence += ((src >> shift) & 1) ? '1' : '0';
-            }
-            decoded = true;
-            Serial.printf("[CC1101] Flipper-декодер: %s, %d бит, код: 0x%X, TE: %.0f\n",
-                          protocolName.c_str(), decodedBitLength, decodedCode, decodedTe);
-            break; // Первый сработавший — победитель
+    // Momentum-подобный worker уже передал каждую нормализованную пару всем
+    // декодерам. Здесь остаётся только публикация готового результата.
+    const bool decoded = readyResult.ready;
+    const int decodedBitLength = readyResult.bitCount;
+    const float decodedTe = readyResult.te;
+    if (decoded) {
+        decodedCode = static_cast<uint32_t>(readyResult.data & 0xFFFFFFFF);
+        protocolName = readyResult.protocol;
+        for (int b = readyResult.bitCount - 1; b >= 0; b--) {
+            const uint64_t source = (b >= 64) ? readyResult.data_2 : readyResult.data;
+            const int shift = (b >= 64) ? (b - 64) : b;
+            bitSequence += ((source >> shift) & 1) ? '1' : '0';
         }
+        setDiagnosticCandidate(protocolName, decodedCode, decodedBitLength);
+        Serial.printf("[CC1101] Flipper-декодер: %s, %d бит, код: 0x%X, TE: %.0f\n",
+                      protocolName.c_str(), decodedBitLength, decodedCode, decodedTe);
     }
 
     // Без fallback — только Flipper-декодеры
@@ -949,9 +1004,9 @@ bool CC1101Manager::checkReceived() {
     if (decoded && protocolName != "RAW/Unknown") {
         // Фильтр 1: код = 0
         if (decodedCode == 0) {
+            setDiagnosticOutcome("rejected_code_zero");
             Serial.println("[CC1101] 🚫 Отфильтрован шум (код = 0)");
             resetRawBuffer();
-            attachRawInterrupt();
             return false;
         }
         
@@ -960,9 +1015,9 @@ bool CC1101Manager::checkReceived() {
         int bitCount = bitSequence.length();
         uint32_t maxCodeForBits = (bitCount <= 24) ? 0xFFFFFF : 0xFFFFFFFF;
         if (decodedCode == maxCodeForBits || decodedCode == 0xFFFFFFFF) {
+            setDiagnosticOutcome("rejected_all_ones");
             Serial.printf("[CC1101] 🚫 Отфильтрован шум (код со всеми единицами: 0x%lX)\n", decodedCode);
             resetRawBuffer();
-            attachRawInterrupt();
             return false;
         }
         
@@ -976,10 +1031,10 @@ bool CC1101Manager::checkReceived() {
             float minRatio = (expectedBits >= 50) ? 0.75f : (expectedBits >= 32) ? 0.80f : 0.85f;
             float decodeRatio = static_cast<float>(bitCount) / expectedBits;
             if (decodeRatio < minRatio) {
+                setDiagnosticOutcome("rejected_quality");
                 Serial.printf("[CC1101] 🚫 Отфильтрован %s сигнал (слишком низкое качество: %d/%d бит, %.1f%%)\n", 
                              protocolName.c_str(), bitCount, expectedBits, decodeRatio * 100.0f);
                 resetRawBuffer();
-                attachRawInterrupt();
                 return false;
             }
             
@@ -991,10 +1046,10 @@ bool CC1101Manager::checkReceived() {
             float onesRatio = static_cast<float>(onesCount) / min(bitCount, 100);
             // Если более 90% или менее 10% единиц - это подозрительно для любого протокола
             if (onesRatio > 0.90f || onesRatio < 0.10f) {
+                setDiagnosticOutcome("rejected_pattern");
                 Serial.printf("[CC1101] 🚫 Отфильтрован %s сигнал (подозрительное распределение бит: %.1f%% единиц)\n", 
                              protocolName.c_str(), onesRatio * 100.0f);
                 resetRawBuffer();
-                attachRawInterrupt();
                 return false;
             }
         }
@@ -1016,10 +1071,10 @@ bool CC1101Manager::checkReceived() {
             
             // Если более 90% бит одинаковые - это шум
             if (onesRatio > 0.9f || zerosRatio > 0.9f) {
+                setDiagnosticOutcome("rejected_pattern");
                 Serial.printf("[CC1101] 🚫 Отфильтрован шум (подозрительный паттерн: %.1f%% единиц, %.1f%% нулей)\n", 
                              onesRatio * 100.0f, zerosRatio * 100.0f);
                 resetRawBuffer();
-                attachRawInterrupt();
                 return false;
             }
             
@@ -1033,10 +1088,10 @@ bool CC1101Manager::checkReceived() {
                     if (next8 == first8) {
                         repeatCount++;
                         if (repeatCount >= 3) {
+                            setDiagnosticOutcome("rejected_pattern");
                             Serial.printf("[CC1101] 🚫 Отфильтрован шум (повторяющийся паттерн: %s повторяется %d раз)\n", 
                                          first8.c_str(), repeatCount);
                             resetRawBuffer();
-                            attachRawInterrupt();
                             return false;
                         }
                     } else {
@@ -1048,9 +1103,9 @@ bool CC1101Manager::checkReceived() {
         
         // Проверяем минимальное количество бит для декодированных протоколов
         if (bitCount < MIN_VALID_BITS) {
+            setDiagnosticOutcome("rejected_short");
             Serial.printf("[CC1101] 🚫 Отфильтрован сигнал (слишком мало бит: %d)\n", bitCount);
             resetRawBuffer();
-            attachRawInterrupt();
             return false;
         }
     }
@@ -1061,8 +1116,8 @@ bool CC1101Manager::checkReceived() {
         // Увеличено минимальное количество переходов для RAW сигналов
         if (signalLength < MIN_RAW_SIGNAL_LENGTH) {
             // Тихо отфильтровываем - не логируем, чтобы не засорять вывод
+            setDiagnosticOutcome("rejected_raw_short");
             resetRawBuffer();
-            attachRawInterrupt();
             return false;
         }
         
@@ -1084,8 +1139,8 @@ bool CC1101Manager::checkReceived() {
         // Смягчена проверка стабильности для RAW сигналов - достаточно 40% для прохождения
         if (stabilityRatio < 0.4f) {
             // Тихо отфильтровываем нестабильные сигналы
+            setDiagnosticOutcome("rejected_raw_unstable");
             resetRawBuffer();
-            attachRawInterrupt();
             return false;
         }
         
@@ -1112,6 +1167,8 @@ bool CC1101Manager::checkReceived() {
         
         // Используем хеш как код для RAW сигнала
         decodedCode = computeHash(rawSignalTimings, signalLength) & 0xFFFFFFFF;
+        setDiagnosticCandidate(protocolName, decodedCode, 0);
+        setDiagnosticOutcome("raw_unknown");
         
         if (LOG_RAW_SIGNALS) Serial.println("[CC1101] ⚠️ Протокол не определен, сохранены RAW данные. 💡 Для отладки: пришлите эти данные вместе с данными из Flipper Zero");
     }
@@ -1119,89 +1176,20 @@ bool CC1101Manager::checkReceived() {
     uint32_t currentHash = computeHash(rawSignalTimings, signalLength);
     unsigned long now = millis();
     
-    // Улучшенная проверка дубликатов: сравниваем и по хешу, и по коду+протоколу
-    bool isDuplicate = false;
-    
-    // Проверка 1: точно такой же сигнал (хеш совпадает)
-    if (lastDetectionHash == currentHash && (now - lastDetectionTime) < DUPLICATE_SUPPRESS_MS) {
-        isDuplicate = true;
-    }
-    
-    // Проверка 2: тот же код и протокол (даже если тайминги немного отличаются)
-    // Используем более длинное время для декодированных протоколов
-    if (!isDuplicate && decoded && protocolName != "RAW/Unknown") {
-        unsigned long suppressTime = DECODED_DUPLICATE_SUPPRESS_MS;
-        
-        // Определяем ожидаемое количество бит для протокола из конфигурации
-        int expectedBits = getExpectedBitsForProtocol(protocolName, bitSequence.length());
-        
-        // Проверяем, является ли это полным декодированием
-        bool isFullDecode = (bitSequence.length() >= expectedBits);
-        
-        // Если это полностью декодированный сигнал, обновляем запись
-        if (isFullDecode) {
-            lastFullDecodedCode = decodedCode;
-            lastFullDecodedTime = now;
-        }
-        
-        // Проверяем дубликаты по коду и протоколу (увеличено время до 5 секунд)
-        if (decodedCode == lastDetectionCode && protocolName == lastDetectionProtocol && 
-            (now - lastDetectionTime) < suppressTime) {
-            duplicateCount++;
-            isDuplicate = true;
-        }
-        
-        // Фильтруем частично декодированные сигналы, если недавно был полностью декодированный
-        // с тем же или похожим кодом (частично декодированный код может быть частью полного)
-        if (!isDuplicate && !isFullDecode && lastFullDecodedCode != 0 && 
-            (now - lastFullDecodedTime) < suppressTime) {
-            // Проверяем, является ли текущий код частью полного кода
-            uint32_t fullCode = lastFullDecodedCode;
-            uint32_t partialCode = decodedCode;
-            
-            // Проверяем совпадение младших 16 бит
-            uint16_t fullLower16 = fullCode & 0xFFFF;
-            uint16_t partialLower16 = partialCode & 0xFFFF;
-            
-            // Проверяем совпадение старших 16 бит (если частичный код достаточно большой)
-            if (partialCode >= 0x10000) {
-                uint16_t fullUpper16 = (fullCode >> 16) & 0xFFFF;
-                uint16_t partialUpper16 = (partialCode >> 16) & 0xFFFF;
-                
-                // Если частичный код совпадает с частью полного кода, фильтруем
-                if (partialLower16 == fullLower16 || partialUpper16 == fullUpper16) {
-                    duplicateCount++;
-                    isDuplicate = true;
-                }
-            } else {
-                // Для маленьких кодов проверяем совпадение младших бит
-                if (partialLower16 == fullLower16) {
-                    duplicateCount++;
-                    isDuplicate = true;
-                }
-            }
-        }
-    }
-    
-    // Проверка 3: для RAW сигналов - сравниваем по хешу с небольшой толерантностью
-    if (!isDuplicate && !decoded && protocolName == "RAW/Unknown" && lastDetectionProtocol == "RAW/Unknown") {
-        // Для RAW сигналов считаем дубликатом если хеш совпадает или очень похож
-        if ((now - lastDetectionTime) < DUPLICATE_SUPPRESS_MS && lastDetectionHash != 0) {
-            uint32_t hashDiff = (currentHash > lastDetectionHash) ? 
-                                (currentHash - lastDetectionHash) : 
-                                (lastDetectionHash - currentHash);
-            // Если хеши очень похожи (разница < 1% от хеша или < 1000), считаем дубликатом
-            uint32_t tolerance = (lastDetectionHash > 100000) ? (lastDetectionHash / 100) : 1000;
-            if (hashDiff < tolerance || currentHash == lastDetectionHash) {
-                duplicateCount++;
-                isDuplicate = true;
-            }
-        }
-    }
+    // Декодированные повторы публикуем все: только командный слой знает, где
+    // заканчивается удержание и начинается повторное нажатие. Здесь подавляем
+    // исключительно повторяющийся RAW-шум.
+    const bool isDuplicate = shouldSuppressRfFrame(
+        decoded,
+        currentHash,
+        lastDetectionHash,
+        static_cast<uint32_t>(now - lastDetectionTime),
+        DUPLICATE_SUPPRESS_MS);
+    if(isDuplicate) duplicateCount++;
     
     if (isDuplicate) {
+        setDiagnosticOutcome("duplicate");
         resetRawBuffer();
-        attachRawInterrupt();
         return false;
     }
     
@@ -1209,8 +1197,6 @@ bool CC1101Manager::checkReceived() {
     int skippedDuplicates = duplicateCount; // Сохраняем количество пропущенных повторений
     lastDetectionHash = currentHash;
     lastDetectionTime = now;
-    lastDetectionCode = decodedCode;
-    lastDetectionProtocol = protocolName;
     duplicateCount = 0; // Сбрасываем счетчик
 
     // Компактный вывод информации об обнаруженном сигнале
@@ -1277,6 +1263,7 @@ bool CC1101Manager::checkReceived() {
         lastKey.bitLength = 0;
     }
     lastKey.te = (decodedTe > 0) ? decodedTe : estimatedTe;
+    if (decoded) setDiagnosticOutcome("accepted");
     
     // Компактный однострочный вывод информации о ключе
     String hexCode = String(lastKey.code, HEX);
@@ -1324,8 +1311,7 @@ bool CC1101Manager::checkReceived() {
     }
         
     resetRawBuffer();
-    attachRawInterrupt();
-        return true;
+    return true;
 }
 
 // Получить принятый ключ
@@ -1335,11 +1321,8 @@ ReceivedKey CC1101Manager::getReceivedKey() {
 
 // Сброс принятых данных
 void CC1101Manager::resetReceived() {
-    // ВАЖНО: сначала снимаем прерывание, иначе ISR может параллельно писать в буфер
-    // во время сброса (гонка), а главное — без повторного attach приём мог бы
-    // остаться отключённым навсегда (GDO0 detach в ISR + очистка флагов здесь).
-    detachRawInterrupt();
-
+    // Сбрасываем только опубликованный ключ. Непрерывный ISR-поток и состояния
+    // декодеров принадлежат приёмнику и не должны прерываться потребителем.
     lastKey.available = false;
     lastKey.code = 0;
     lastKey.rawData = "";
@@ -1348,13 +1331,7 @@ void CC1101Manager::resetReceived() {
     lastKey.te = 0.0f;
     lastKey.hash = 0;
 
-    // resetRawBuffer() корректно сбрасывает индекс/флаги и ставит
-    // lastInterruptTime = micros(), firstEdgeCaptured = false — поэтому следующая
-    // дельта не будет посчитана как micros()-0 (конец пакета на пустом месте).
     resetRawBuffer();
-
-    // Заново вооружаем приём — без этого устройство переставало принимать брелоки.
-    attachRawInterrupt();
     if (LOG_RAW_SIGNALS) Serial.println("[CC1101] Буфер приема очищен");
 }
 
@@ -1365,54 +1342,6 @@ int CC1101Manager::getRSSI() {
     return cc->getRSSI();
 }
 
-// Установить битрейт
-bool CC1101Manager::setBitRate(float br) {
-    if (radio == nullptr) return false;
-    CC1101* cc = (CC1101*)radio;
-    int state = cc->setBitRate(br);
-
-    if (state == RADIOLIB_ERR_NONE) {
-        Serial.print("[CC1101] Битрейт установлен: ");
-        Serial.print(br);
-        Serial.println(" kbps");
-        // RadioLib шлёт CMD_IDLE и выбивает чип из RX — обязательно перезапускаем приём
-        return enterRawReceive();
-    }
-    return false;
-}
-
-// Установить девиацию частоты
-bool CC1101Manager::setFrequencyDeviation(float freqDev) {
-    if (radio == nullptr) return false;
-    CC1101* cc = (CC1101*)radio;
-    int state = cc->setFrequencyDeviation(freqDev);
-
-    if (state == RADIOLIB_ERR_NONE) {
-        Serial.print("[CC1101] Девиация частоты установлена: ");
-        Serial.print(freqDev);
-        Serial.println(" кГц");
-        // RadioLib шлёт CMD_IDLE и выбивает чип из RX — обязательно перезапускаем приём
-        return enterRawReceive();
-    }
-    return false;
-}
-
-// Установить ширину полосы приемника
-bool CC1101Manager::setRxBandwidth(float rxBw) {
-    if (radio == nullptr) return false;
-    CC1101* cc = (CC1101*)radio;
-    int state = cc->setRxBandwidth(rxBw);
-
-    if (state == RADIOLIB_ERR_NONE) {
-        Serial.print("[CC1101] Ширина полосы RX установлена: ");
-        Serial.print(rxBw);
-        Serial.println(" кГц");
-        // RadioLib шлёт CMD_IDLE и выбивает чип из RX — обязательно перезапускаем приём
-        return enterRawReceive();
-    }
-    return false;
-}
-
 // Вывод информации о конфигурации
 void CC1101Manager::printConfig() {
     Serial.println("\n╔════════════════════════════════════════════════════════════╗");
@@ -1420,8 +1349,8 @@ void CC1101Manager::printConfig() {
     Serial.println("╠════════════════════════════════════════════════════════════╣");
     Serial.printf("║ Частота:          %-33.2f МГц║\n", currentFrequency);
     Serial.println("║ Модуляция:        AM650 (ASK/OOK)                         ║");
-    Serial.println("║ Битрейт:          20.0 kbps                                ║");
-    Serial.println("║ Ширина полосы RX: 135.0 кГц                                ║");
+    Serial.println("║ Битрейт:          3.79372 kbps (Momentum AM650)             ║");
+    Serial.println("║ Ширина полосы RX: 650.0 кГц                                 ║");
     Serial.println("║ Девиация:         5.2 кГц                                  ║");
     Serial.println("║ Выходная мощность:10 dBm                                   ║");
     Serial.println("║ Режим:            RAW OOK (Direct Mode)                    ║");
@@ -1431,6 +1360,66 @@ void CC1101Manager::printConfig() {
 // Получить счетчик прерываний (для отладки)
 unsigned long CC1101Manager::getInterruptCount() {
     return interruptCounter;
+}
+
+CC1101Diagnostics CC1101Manager::getDiagnostics() {
+    CC1101Diagnostics snapshot;
+    noInterrupts();
+    snapshot.totalEdges = totalEdgeCount;
+    snapshot.completedCaptures = completedCaptureCount;
+    snapshot.activePulses = rawSignalIndex;
+    snapshot.streamQueued = static_cast<int>(pulseStream.queued());
+    snapshot.streamOverruns = pulseStreamOverrunCount;
+    interrupts();
+
+    snapshot.filteredPulses = filteredPulseCount;
+    snapshot.sameLevelMerges = pulseFilter.getSameLevelMergeCount();
+    snapshot.shortPulseMerges = pulseFilter.getShortMergeCount();
+    snapshot.decoderResets = decoderResetCount;
+
+    snapshot.sequence = diagnosticSequence;
+    snapshot.timestamp = diagnosticTimestamp;
+    snapshot.pulseCount = diagnosticPulseCount;
+    snapshot.estimatedTe = diagnosticEstimatedTe;
+    snapshot.rssi = diagnosticRssi;
+    snapshot.code = diagnosticCode;
+    snapshot.bitLength = diagnosticBitLength;
+    snapshot.protocol = diagnosticProtocol;
+    snapshot.outcome = diagnosticOutcome;
+    snapshot.preview = diagnosticPreview;
+    return snapshot;
+}
+
+void CC1101Manager::recordDiagnosticCapture(int pulseCount, float estimatedTe, int rssi) {
+    diagnosticSequence++;
+    diagnosticTimestamp = millis();
+    diagnosticPulseCount = pulseCount;
+    diagnosticEstimatedTe = estimatedTe;
+    diagnosticRssi = rssi;
+    diagnosticCode = 0;
+    diagnosticBitLength = 0;
+    diagnosticProtocol = "";
+    diagnosticOutcome = "captured";
+    diagnosticPreview = "";
+
+    const int previewCount = min(pulseCount, 32);
+    diagnosticPreview.reserve(previewCount * 10);
+    for (int i = 0; i < previewCount; i++) {
+        if (i > 0) diagnosticPreview += ' ';
+        diagnosticPreview += String(rawSignalTimings[i]);
+        diagnosticPreview += rawSignalLevels[i] ? 'H' : 'L';
+    }
+}
+
+void CC1101Manager::setDiagnosticCandidate(const String& protocol, uint32_t code, int bitLength) {
+    diagnosticProtocol = protocol;
+    diagnosticCode = code;
+    diagnosticBitLength = bitLength;
+    diagnosticOutcome = "decoded_candidate";
+}
+
+void CC1101Manager::setDiagnosticOutcome(const char* outcome) {
+    diagnosticOutcome = outcome;
 }
 
 bool CC1101Manager::isInitialized() {
@@ -1449,10 +1438,24 @@ bool CC1101Manager::init(int csPin, int gdo0Pin, int gdo2Pin) {
     initialized = false;
     initError = RADIOLIB_ERR_UNKNOWN;
     initStage = "begin";
+    totalEdgeCount = 0;
+    completedCaptureCount = 0;
+    pulseStreamOverrunCount = 0;
+    diagnosticSequence = 0;
+    diagnosticTimestamp = 0;
+    diagnosticPulseCount = 0;
+    diagnosticEstimatedTe = 0.0f;
+    diagnosticRssi = -999;
+    diagnosticCode = 0;
+    diagnosticBitLength = 0;
+    diagnosticProtocol = "";
+    diagnosticOutcome = "none";
+    diagnosticPreview = "";
     Serial.println("[CC1101] Инициализация модуля...");
     Serial.println("[CC1101] CS: GPIO" + String(csPin) + ", GDO0: GPIO" + String(gdo0Pin) + ", GDO2: GPIO" + String(gdo2Pin));
 
     gdo0PinNumber = gdo0Pin;
+    gdo2PinNumber = gdo2Pin;
 
     Module* mod = new Module(csPin, gdo0Pin, RADIOLIB_NC, gdo2Pin);
     radio = new CC1101Ex(mod); // CC1101Ex — доступ к записи регистров (AGC-пресет)
@@ -1472,42 +1475,8 @@ bool CC1101Manager::init(int csPin, int gdo0Pin, int gdo2Pin) {
     initError = RADIOLIB_ERR_NONE;
     Serial.println("[CC1101] ✅ Инициализация успешна!");
 
-    // ============================================
-    // FIXED SCAN MODE (как в Flipper Zero)
-    // ============================================
-    // Режим фиксированного сканирования:
-    // - Фиксированная частота: 433.92 МГц (установлена выше)
-    // - Фиксированная модуляция: AM650 (ASK/OOK)
-    // - Автоматическое определение протокола из RAW данных
-    // - Проверка всех известных протоколов в порядке приоритета
-    // - Автоматическое определение TE из сигнала
-    // ============================================
-    
-    // Настройка модуляции AM650 (как в Flipper Zero)
-    state = cc->setOOK(true);
-    if (state != RADIOLIB_ERR_NONE) {
-        Serial.println("[CC1101] ⚠️ Ошибка установки OOK модуляции");
-    }
-
-    // RadioLib API — проверенная рабочая конфигурация
-    // При BW=58kHz данные имеют правильную OOK структуру:
-    // 340H 1667L 230H 753L — чередование разных длительностей
-    // Bitrate: 10kbps — период бита 100мкс
-    // При 3.79kbps (264мкс) Nero Radio TE=200мкс не различим
-    // При 10kbps (100мкс) — все протоколы от TE=200мкс работают
-    // Bitrate: 20kbps — период бита 50мкс
-    // Nero Radio TE=200мкс = 4 бита — достаточно для различения
-    // CAME TE=320мкс = 6.4 бита — отлично
-    state = cc->setBitRate(20.0);
-    Serial.println("[CC1101] Битрейт: 20 kbps (период бита: 50 мкс)");
-
-    // BW=135kHz — компромисс: CAME (58kHz достаточно) + Nero Radio (нужен > 100kHz)
-    state = cc->setRxBandwidth(135.0);
-    Serial.println("[CC1101] BW: 135 кГц");
-
-    state = cc->setFrequencyDeviation(5.2);
-    Serial.println("[CC1101] Девиация: 5.2 кГц");
-
+    // RX-модем будет целиком настроен configureForRawMode() точными регистрами
+    // Momentum AM650 после базовой инициализации RadioLib.
     state = cc->setOutputPower(10);
     Serial.println("[CC1101] Мощность: 10 dBm");
 
@@ -1611,8 +1580,9 @@ bool CC1101Manager::startReceive() {
 }
 
 void IRAM_ATTR CC1101Manager::onInterrupt() {
-    unsigned long now = micros();
-    bool level = digitalRead(gdo0PinNumber);
+    const unsigned long now = micros();
+    const bool level = digitalRead(gdo0PinNumber);
+    totalEdgeCount++;
 
     if (!firstEdgeCaptured) {
         lastInterruptTime = now;
@@ -1622,71 +1592,18 @@ void IRAM_ATTR CC1101Manager::onInterrupt() {
         return;
     }
 
-    unsigned long delta = now - lastInterruptTime;
+    const unsigned long delta = now - lastInterruptTime;
     lastInterruptTime = now;
     interruptCounter++;
 
-    // Склеиваем очень короткие импульсы (шум).
-    // Спайк < 40 мкс — паразитный переход посреди длинного импульса. Добавляем его
-    // длительность к предыдущей записи И помечаем, что СЛЕДУЮЩИЙ импульс того же
-    // уровня — это продолжение прерванного, его надо слить, а не писать отдельно.
-    // Без этого один LOW разбивался на два (напр. 540L + 310L) и state-machine
-    // CAME/Nice сбрасывался на мнимом «два LOW подряд».
-    if (delta < GLUE_THRESHOLD_US) {
-        if (rawSignalIndex > 0) {
-            rawSignalTimings[rawSignalIndex - 1] += delta;
-        }
-        lastSignalLevel = level;
-        pendingGlueMerge = true;
-        return;
-    }
-
-    // Слишком короткие импульсы — шум, пропускаем
-    if (delta < MIN_PULSE_US) {
-        lastSignalLevel = level;
-        pendingGlueMerge = false;
-        return;
-    }
-
-    // Длинная пауза: может быть преамбула (CAME=18000, Nice FLO=25200) или конец сигнала
-    if (delta > MAX_PULSE_US) {
-        if (rawSignalIndex >= MIN_PULSES_TO_ACCEPT) {
-            rawSignalReady = true;
-            receivedFlag = true;
-            detachRawInterrupt();
-        } else {
-            // Мало данных — сброс
-            rawSignalIndex = 0;
-            firstEdgeCaptured = false;
-        }
-        lastSignalLevel = level;
-        pendingGlueMerge = false;
-        return;
-    }
-
-    // Линейный буфер
-    if (pendingGlueMerge && rawSignalIndex > 0 &&
-        lastSignalLevel == rawSignalLevels[rawSignalIndex - 1]) {
-        // Продолжение импульса, прерванного спайком — сливаем в ту же запись
-        rawSignalTimings[rawSignalIndex - 1] += delta;
-        pendingGlueMerge = false;
-    } else if (rawSignalIndex < MAX_RAW_SIGNAL_LENGTH - 1) {
-        pendingGlueMerge = false;
-        rawSignalTimings[rawSignalIndex] = delta;
-        rawSignalLevels[rawSignalIndex] = lastSignalLevel;
-        rawSignalIndex++;
-    }
-
-    // Конец сигнала: gap > END_GAP или буфер полный
-    if (delta > END_GAP_US || rawSignalIndex >= MAX_RAW_SIGNAL_LENGTH - 1) {
-        if (rawSignalIndex >= MIN_PULSES_TO_ACCEPT) {
-            rawSignalReady = true;
-            receivedFlag = true;
-            detachRawInterrupt();
-        } else {
-            rawSignalIndex = 0;
-            firstEdgeCaptured = false;
-        }
+    // Как Momentum capture callback: ISR сохраняет каждую измеренную пару без
+    // фильтрации. Склейка <30 мкс и одинаковых уровней выполняется в loop().
+    const uint32_t packed = (lastSignalLevel ? PULSE_LEVEL_MASK : 0U) |
+                            (static_cast<uint32_t>(delta) & PULSE_DURATION_MASK);
+    if(!pulseStream.push(packed)) {
+        pulseDecodeIntegrity.markOverrun();
+        pulseStreamOverrun = true;
+        pulseStreamOverrunCount++;
     }
 
     lastSignalLevel = level;

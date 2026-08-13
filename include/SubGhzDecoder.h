@@ -23,22 +23,36 @@ class ProtoGenericOOK : public SubGhzDecoderBase {
     enum { Reset, SaveDur, CheckDur } state = Reset;
     uint64_t data = 0; int bits = 0; unsigned long savedDur = 0;
     int consecutiveMiss = 0;
+    uint64_t previousData = 0;
+    int previousBits = 0;
+    int matchingFrames = 0;
 
     static constexpr int MIN_BITS = 20; // Don't emit noise
 
     void tryEmit() {
         if (bits >= MIN_BITS && data != 0) {
-            const char* proto = "OOK";
-            if (bits >= 52 && bits <= 58) proto = "Nero Radio";
-            else if (bits == 24) proto = "CAME";
-            else if (bits >= 12 && bits <= 13) proto = "CAME 12";
-            else if (bits >= 63 && bits <= 66) proto = "Keeloq";
-            emitResult(data, bits, 0, proto);
+            // Fallback не угадывает бренд только по длине. Кроме ложных CAME
+            // это раньше обрывало state machine протоколов, которым для
+            // подтверждения нужен следующий повтор (например, Princeton).
+            if(previousBits == bits && previousData == data) {
+                matchingFrames++;
+            } else {
+                previousData = data;
+                previousBits = bits;
+                matchingFrames = 1;
+            }
+            if(matchingFrames >= 3) {
+                emitResult(data, bits, 0, "OOK");
+                matchingFrames = 0;
+            }
         }
     }
 
 public:
-    void reset() override { state=Reset; data=0; bits=0; consecutiveMiss=0; clearResult(); }
+    void reset() override {
+        state=Reset; data=0; bits=0; consecutiveMiss=0;
+        previousData=0; previousBits=0; matchingFrames=0; clearResult();
+    }
     const char* name() const override { return "GenericOOK"; }
     SubGhzDecoderResult getResult() const override { return result; }
     void feed(bool level, unsigned long duration) override {
@@ -139,6 +153,9 @@ class SubGhzMultiDecoder {
 
 public:
     SubGhzMultiDecoder() {
+        // Momentum проверяет GateTX раньше широкого Princeton. Иначе джиттерный
+        // GateTX (TE около 340 мкс) может быть ошибочно принят за Princeton.
+        decoder.add(&gateTx);
         // Preamble-based decoders first, sorted by uniqueness
         decoder.add(&came);
         decoder.add(&cameTwee);
@@ -176,7 +193,6 @@ public:
         decoder.add(&holtekHT12X);
         decoder.add(&linearDelta3);
         decoder.add(&princeton);
-        decoder.add(&gateTx);
         decoder.add(&holtek);
         decoder.add(&linear);
         decoder.add(&genericOok); // Always last

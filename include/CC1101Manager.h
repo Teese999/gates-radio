@@ -31,6 +31,30 @@ struct ReceivedKey {
     String modulation;
 };
 
+// Пассивный снимок RF-тракта для удалённой диагностики по Wi-Fi.
+// Не влияет на декодирование и не сохраняется в NVS.
+struct CC1101Diagnostics {
+    uint32_t totalEdges;
+    uint32_t completedCaptures;
+    int activePulses;
+    int streamQueued;
+    uint32_t streamOverruns;
+    uint32_t filteredPulses;
+    uint32_t sameLevelMerges;
+    uint32_t shortPulseMerges;
+    uint32_t decoderResets;
+    uint32_t sequence;
+    unsigned long timestamp;
+    int pulseCount;
+    float estimatedTe;
+    int rssi;
+    uint32_t code;
+    int bitLength;
+    String protocol;
+    String outcome;
+    String preview;
+};
+
 class CC1101Manager {
 public:
     // Инициализация CC1101
@@ -63,15 +87,6 @@ public:
     // Получить RSSI
     static int getRSSI();
     
-    // Установить битрейт (bps)
-    static bool setBitRate(float br);
-    
-    // Установить девиацию частоты (кГц)
-    static bool setFrequencyDeviation(float freqDev);
-    
-    // Установить ширину полосы приемника (кГц)
-    static bool setRxBandwidth(float rxBw);
-    
     // Вывод информации о конфигурации
     static void printConfig();
     
@@ -82,6 +97,9 @@ public:
     static bool isInitialized();
     static int16_t getInitError();
     static const char* getInitStage();
+
+    // Снимок последнего завершённого RAW-буфера и этап его обработки.
+    static CC1101Diagnostics getDiagnostics();
     
     // Callback для обработки прерывания
     static void IRAM_ATTR onInterrupt();
@@ -93,6 +111,7 @@ private:
     static volatile bool receivedFlag;
     static ReceivedKey lastKey;
     static int gdo0PinNumber;
+    static int gdo2PinNumber;
     static bool initialized;
     static int16_t initError;
     static const char* initStage;
@@ -103,6 +122,10 @@ private:
     static void attachRawInterrupt();
     static void detachRawInterrupt();
     static void resetRawBuffer();
+    static void resetPulsePipeline();
+    static bool recoverFromPulseStreamOverrun();
+    static void drainPulseStream();
+    static void appendDiagnosticPulse(bool level, uint32_t duration);
     static bool signalLooksValid(int pulseCount);
     static uint32_t computeHash(const volatile unsigned long* timings, int length);
     static bool analyzePulsePattern(int pulseCount, float& estimatedTe);
@@ -118,15 +141,25 @@ private:
     static volatile unsigned long interruptCounter;
     static volatile bool firstEdgeCaptured;
     static volatile bool lastSignalLevel;
+    static volatile uint32_t totalEdgeCount;
+    static volatile uint32_t completedCaptureCount;
+    static uint32_t diagnosticSequence;
+    static unsigned long diagnosticTimestamp;
+    static int diagnosticPulseCount;
+    static float diagnosticEstimatedTe;
+    static int diagnosticRssi;
+    static uint32_t diagnosticCode;
+    static int diagnosticBitLength;
+    static String diagnosticProtocol;
+    static String diagnosticOutcome;
+    static String diagnosticPreview;
+    static void recordDiagnosticCapture(int pulseCount, float estimatedTe, int rssi);
+    static void setDiagnosticCandidate(const String& protocol, uint32_t code, int bitLength);
+    static void setDiagnosticOutcome(const char* outcome);
     static unsigned long lastDetectionTime;
     static uint32_t lastDetectionHash;
-    static uint32_t lastDetectionCode;  // Последний декодированный код
-    static String lastDetectionProtocol; // Последний протокол
     static int duplicateCount;           // Счетчик повторений
     static unsigned long initTime;      // Время инициализации для фильтрации начальных сигналов
-    static uint32_t lastFullDecodedCode; // Последний полностью декодированный код (24/24 бита)
-    static unsigned long lastFullDecodedTime; // Время последнего полного декодирования
-
     // Структуры протоколов (адаптация RCSwitch)
     struct PulsePattern {
         bool level;

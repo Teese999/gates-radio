@@ -4,7 +4,7 @@
 // Clemsa (18 bit) — TE: 385/2695, delta: 150
 // Preamble: LOW ~19635us (51*TE_S)
 class ProtoClemsa : public SubGhzDecoderBase {
-    enum { Reset, FoundStart, SaveDur, CheckDur } state = Reset;
+    enum { Reset, SaveDur, CheckDur } state = Reset;
     uint64_t data = 0; int bits = 0; unsigned long savedDur = 0;
     static constexpr unsigned long TE_S = 385, TE_L = 2695, TE_D = 150;
 public:
@@ -14,19 +14,22 @@ public:
     void feed(bool level, unsigned long duration) override {
         switch (state) {
         case Reset:
-            if (!level && DURATION_DIFF(duration, TE_S*51) < TE_D*25) { state = FoundStart; data=0; bits=0; }
-            break;
-        case FoundStart:
-            if (level) { savedDur = duration; state = CheckDur; } else state = Reset;
+            if (!level && DURATION_DIFF(duration, TE_S*51) < TE_D*25) { state = SaveDur; data=0; bits=0; }
             break;
         case SaveDur:
             if (level) { savedDur = duration; state = CheckDur; } else state = Reset;
             break;
         case CheckDur:
             if (!level) {
-                if (durationCheck(savedDur, TE_S, TE_D) && durationCheck(duration, TE_L, TE_D)) { data=(data<<1); bits++; state=SaveDur; }
-                else if (durationCheck(savedDur, TE_L, TE_D) && durationCheck(duration, TE_S, TE_D)) { data=(data<<1)|1; bits++; state=SaveDur; }
-                else if (duration > TE_L*2) { if (bits>=18) emitResult(data,bits,TE_S,"Clemsa"); state=Reset; }
+                if (durationCheck(savedDur, TE_S, TE_D) && DURATION_DIFF(duration, TE_L) < TE_D*3) { data=(data<<1); bits++; state=SaveDur; }
+                else if (DURATION_DIFF(savedDur, TE_L) < TE_D*3 && durationCheck(duration, TE_S, TE_D)) { data=(data<<1)|1; bits++; state=SaveDur; }
+                else if (DURATION_DIFF(duration, TE_S*51) < TE_D*25) {
+                    if (durationCheck(savedDur, TE_S, TE_D)) { data <<= 1; bits++; }
+                    else if (DURATION_DIFF(savedDur, TE_L) < TE_D*3) { data=(data<<1)|1; bits++; }
+                    else { state=Reset; break; }
+                    if (bits==18) emitResult(data,bits,TE_S,"Clemsa");
+                    data=0; bits=0; state=SaveDur;
+                }
                 else state=Reset;
             } else state=Reset;
             break;
@@ -54,14 +57,17 @@ public:
             else state = Reset;
             break;
         case SaveDur:
-            if (!level) { savedDur = duration; state = CheckDur; }
-            else { if (bits>=37) emitResult(data,bits,TE_S,"Doitrand"); state=Reset; }
+            if (!level) {
+                if (duration >= TE_S*10 + TE_D) {
+                    if (bits==37) emitResult(data,bits,TE_S,"Doitrand");
+                    data=0; bits=0; state=FoundPre;
+                } else { savedDur = duration; state = CheckDur; }
+            }
             break;
         case CheckDur:
             if (level) {
-                if (durationCheck(savedDur, TE_S, TE_D) && durationCheck(duration, TE_L, TE_D)) { data=(data<<1); bits++; state=SaveDur; }
-                else if (durationCheck(savedDur, TE_L, TE_D) && durationCheck(duration, TE_S, TE_D)) { data=(data<<1)|1; bits++; state=SaveDur; }
-                else if (duration > TE_S*10) { if (bits>=37) emitResult(data,bits,TE_S,"Doitrand"); state=Reset; }
+                if (durationCheck(savedDur, TE_S, TE_D) && DURATION_DIFF(duration, TE_L) < TE_D*3) { data=(data<<1); bits++; state=SaveDur; }
+                else if (DURATION_DIFF(savedDur, TE_L) < TE_D*3 && durationCheck(duration, TE_S, TE_D)) { data=(data<<1)|1; bits++; state=SaveDur; }
                 else state=Reset;
             } else state=Reset;
             break;
