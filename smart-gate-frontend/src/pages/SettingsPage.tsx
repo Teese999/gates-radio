@@ -80,12 +80,12 @@ interface Settings {
   rssi: number;
 }
 
-// Точный приёмный пресет Momentum/Flipper AM650.
+// Узкополосный профиль для максимальной дальности на фиксированной частоте.
 const DEFAULTS: Omit<Settings, 'rssi'> = {
   frequency: 433.92,
   bitRate: 3.79372,
   frequencyDeviation: 5.2,
-  rxBandwidth: 650.0,
+  rxBandwidth: 270.833333,
   outputPower: 10,
 };
 

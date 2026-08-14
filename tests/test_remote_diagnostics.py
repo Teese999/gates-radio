@@ -43,11 +43,11 @@ class RemoteDiagnosticsTest(unittest.TestCase):
         expected_status = "active" if config["initialized"] else "error"
         self.assertEqual(config["status"], expected_status)
 
-    def test_cc1101_uses_the_momentum_am650_receive_profile(self) -> None:
+    def test_cc1101_uses_the_long_range_ook_receive_profile(self) -> None:
         config = get_json("/api/cc1101/config")
 
         self.assertAlmostEqual(config["bitRate"], 3.79372, places=4)
-        self.assertEqual(config["rxBandwidth"], 650)
+        self.assertAlmostEqual(config["rxBandwidth"], 270.833333, places=3)
 
     def test_system_info_repeats_the_cc1101_snapshot(self) -> None:
         info = get_json("/api/system/info")
@@ -70,9 +70,21 @@ class RemoteDiagnosticsTest(unittest.TestCase):
             "sameLevelMerges",
             "shortPulseMerges",
             "decoderResets",
+            "carrierSenseHighDataEdgeSamples",
+            "carrierSenseObservedRises",
         ):
+            self.assertIn(field, diagnostics)
             self.assertIs(type(diagnostics[field]), int)
             self.assertGreaterEqual(diagnostics[field], 0)
+
+        self.assertIn("carrierSenseConfigured", diagnostics)
+        self.assertIs(type(diagnostics["carrierSenseConfigured"]), bool)
+        self.assertIn("carrierSenseAtLastDataEdge", diagnostics)
+        self.assertIs(type(diagnostics["carrierSenseAtLastDataEdge"]), bool)
+        self.assertIn("carrierSenseActive", diagnostics)
+        self.assertIs(type(diagnostics["carrierSenseActive"]), bool)
+        if not diagnostics["carrierSenseConfigured"]:
+            self.assertFalse(diagnostics["carrierSenseActive"])
 
         last = diagnostics["last"]
         integer_fields = (

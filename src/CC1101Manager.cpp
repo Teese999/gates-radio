@@ -3,7 +3,7 @@
 #include "SubGhzDecoder.h"
 #include "PulseStreamFilter.h"
 #include "PulseDecodeIntegrity.h"
-#include "MomentumAm650Preset.h"
+#include "LongRangeOokPreset.h"
 #include "RfFrameDedupPolicy.h"
 #include <math.h>
 #include <algorithm>
@@ -78,6 +78,10 @@ volatile bool CC1101Manager::firstEdgeCaptured = false;
 volatile bool CC1101Manager::lastSignalLevel = false;
 volatile uint32_t CC1101Manager::totalEdgeCount = 0;
 volatile uint32_t CC1101Manager::completedCaptureCount = 0;
+volatile uint32_t CC1101Manager::carrierSenseHighDataEdgeSampleCount = 0;
+volatile uint32_t CC1101Manager::carrierSenseObservedRiseCount = 0;
+volatile bool CC1101Manager::carrierSenseAtLastDataEdge = false;
+bool CC1101Manager::carrierSenseConfigured = false;
 uint32_t CC1101Manager::diagnosticSequence = 0;
 unsigned long CC1101Manager::diagnosticTimestamp = 0;
 int CC1101Manager::diagnosticPulseCount = 0;
@@ -122,27 +126,28 @@ bool CC1101Manager::configureForRawMode() {
         return false;
     }
 
-    // GDO2 -> Carrier Sense: не начинаем линейный RAW-буфер на собственном
-    // шуме OOK-слайсера. Serial Clock в async-режиме нигде не использовался.
+    // GDO2 -> Carrier Sense только для пассивной диагностики. Поток GDO0 этим
+    // сигналом не гейтится: на данном монтаже CS может оставаться HIGH на фоне.
     state = cc->setDIOMapping(2, RADIOLIB_CC1101_GDOX_CARRIER_SENSE);
+    carrierSenseConfigured = state == RADIOLIB_ERR_NONE;
     if (state != RADIOLIB_ERR_NONE) {
-        Serial.println("[CC1101] ⚠️ Не удалось назначить GDO2 Carrier Sense (продолжаем без него)");
+        Serial.println("[CC1101] ⚠️ GDO2 Carrier Sense недоступен; CS-диагностика отключена");
     } else {
-        Serial.println("[CC1101] GDO2 = Carrier Sense (аппаратный шумовой фильтр)");
+        Serial.println("[CC1101] GDO2 = Carrier Sense (пассивная диагностика)");
     }
 
     // Включаем "промискуитет" — отключаем фильтры пакетов
     cc->setPromiscuousMode(true);
 
-    // Полный регистровый пресет Momentum AM650. Частичная настройка RadioLib
-    // давала тысячи ложных фронтов и случайные 24-битные CAME под сетевым БП.
+    // Полный Momentum AM270: компромисс между чувствительностью и допустимым
+    // частотным уходом реальных 433,92-МГц SAW-пультов.
     CC1101Ex* ex = static_cast<CC1101Ex*>(cc);
-    for(size_t i = 0; i < MOMENTUM_AM650_REGISTER_COUNT; i++) {
+    for(size_t i = 0; i < LONG_RANGE_OOK_REGISTER_COUNT; i++) {
         ex->writeRegDirect(
-            MOMENTUM_AM650_REGISTERS[i].address,
-            MOMENTUM_AM650_REGISTERS[i].value);
+            LONG_RANGE_OOK_REGISTERS[i].address,
+            LONG_RANGE_OOK_REGISTERS[i].value);
     }
-    Serial.println("[CC1101] Полный регистровый пресет Momentum AM650 применён");
+    Serial.println("[CC1101] Дальнобойный Momentum AM270 применён");
 
     return true;
 }
@@ -1348,9 +1353,9 @@ void CC1101Manager::printConfig() {
     Serial.println("║           КОНФИГУРАЦИЯ CC1101                              ║");
     Serial.println("╠════════════════════════════════════════════════════════════╣");
     Serial.printf("║ Частота:          %-33.2f МГц║\n", currentFrequency);
-    Serial.println("║ Модуляция:        AM650 (ASK/OOK)                         ║");
-    Serial.println("║ Битрейт:          3.79372 kbps (Momentum AM650)             ║");
-    Serial.println("║ Ширина полосы RX: 650.0 кГц                                 ║");
+    Serial.println("║ Модуляция:        Long Range ASK/OOK                       ║");
+    Serial.println("║ Битрейт:          3.79372 kbps                              ║");
+    Serial.println("║ Ширина полосы RX: 270.83 кГц                                ║");
     Serial.println("║ Девиация:         5.2 кГц                                  ║");
     Serial.println("║ Выходная мощность:10 dBm                                   ║");
     Serial.println("║ Режим:            RAW OOK (Direct Mode)                    ║");
@@ -1370,7 +1375,15 @@ CC1101Diagnostics CC1101Manager::getDiagnostics() {
     snapshot.activePulses = rawSignalIndex;
     snapshot.streamQueued = static_cast<int>(pulseStream.queued());
     snapshot.streamOverruns = pulseStreamOverrunCount;
+    snapshot.carrierSenseHighDataEdgeSamples = carrierSenseHighDataEdgeSampleCount;
+    snapshot.carrierSenseObservedRises = carrierSenseObservedRiseCount;
+    snapshot.carrierSenseConfigured = carrierSenseConfigured;
+    snapshot.carrierSenseAtLastDataEdge = carrierSenseAtLastDataEdge;
     interrupts();
+
+    snapshot.carrierSenseActive = snapshot.carrierSenseConfigured && gdo2PinNumber >= 0
+                                      ? digitalRead(gdo2PinNumber)
+                                      : false;
 
     snapshot.filteredPulses = filteredPulseCount;
     snapshot.sameLevelMerges = pulseFilter.getSameLevelMergeCount();
@@ -1440,6 +1453,10 @@ bool CC1101Manager::init(int csPin, int gdo0Pin, int gdo2Pin) {
     initStage = "begin";
     totalEdgeCount = 0;
     completedCaptureCount = 0;
+    carrierSenseHighDataEdgeSampleCount = 0;
+    carrierSenseObservedRiseCount = 0;
+    carrierSenseAtLastDataEdge = false;
+    carrierSenseConfigured = false;
     pulseStreamOverrunCount = 0;
     diagnosticSequence = 0;
     diagnosticTimestamp = 0;
@@ -1476,7 +1493,7 @@ bool CC1101Manager::init(int csPin, int gdo0Pin, int gdo2Pin) {
     Serial.println("[CC1101] ✅ Инициализация успешна!");
 
     // RX-модем будет целиком настроен configureForRawMode() точными регистрами
-    // Momentum AM650 после базовой инициализации RadioLib.
+    // дальнобойного OOK-профиля после базовой инициализации RadioLib.
     state = cc->setOutputPower(10);
     Serial.println("[CC1101] Мощность: 10 dBm");
 
@@ -1583,6 +1600,12 @@ void IRAM_ATTR CC1101Manager::onInterrupt() {
     const unsigned long now = micros();
     const bool level = digitalRead(gdo0PinNumber);
     totalEdgeCount++;
+    if(carrierSenseConfigured) {
+        const bool carrierSense = digitalRead(gdo2PinNumber);
+        if(carrierSense) carrierSenseHighDataEdgeSampleCount++;
+        if(carrierSense && !carrierSenseAtLastDataEdge) carrierSenseObservedRiseCount++;
+        carrierSenseAtLastDataEdge = carrierSense;
+    }
 
     if (!firstEdgeCaptured) {
         lastInterruptTime = now;

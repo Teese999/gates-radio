@@ -18,7 +18,7 @@
 #include "CC1101Manager.h"
 #include "GateControl.h"
 #include "GSMManager.h"
-#include "MomentumAm650Preset.h"
+#include "LongRangeOokPreset.h"
 #include "RfCommandDebouncer.h"
 #include "infrastructure/Logger.h"
 
@@ -66,7 +66,7 @@ struct KeyEntry {
   int bitLength;              // Количество бит
   float te;                   // Базовый период (Time Element) в мкс
   float frequency;            // Частота в МГц
-  String modulation;          // Модуляция (AM650, FM476 и т.д.)
+  String modulation;          // Тип модуляции радиопрофиля
   String rawData;             // RAW данные (для отображения)
   int rssi;                   // RSSI при обучении
   unsigned long timestamp;    // Время добавления
@@ -968,11 +968,11 @@ void loadSystemState() {
   // Загружаем частоту
   systemState.currentFrequency = doc["frequency"] | 433.92;
 
-  // При каждом запуске используем точный Momentum AM650. Старые сохранённые
-  // 20/58 были диагностическим гибридом и не соответствовали Flipper preset.
-  systemState.bitRate = 3.79372f;
-  systemState.freqDeviation = doc["freqDeviation"] | 5.2f;
-  systemState.rxBandwidth = 650.0f;
+  // При каждом запуске используем единый дальнобойный OOK-профиль. Значения
+  // из NVS не должны частично перезаписывать согласованные регистры модема.
+  systemState.bitRate = LONG_RANGE_OOK_BIT_RATE_KBPS;
+  systemState.freqDeviation = LONG_RANGE_OOK_FREQ_DEVIATION_KHZ;
+  systemState.rxBandwidth = LONG_RANGE_OOK_RX_BANDWIDTH_KHZ;
   systemState.outputPower = doc["outputPower"] | 10;
 
   // Загружаем счётчик открытий
@@ -1481,9 +1481,9 @@ void handleCC1101Config() {
   doc["status"] = initialized ? "active" : "error";
   doc["initError"] = CC1101Manager::getInitError();
   doc["initStage"] = CC1101Manager::getInitStage();
-  doc["bitRate"] = MOMENTUM_AM650_BIT_RATE_KBPS;
-  doc["frequencyDeviation"] = MOMENTUM_AM650_FREQ_DEVIATION_KHZ;
-  doc["rxBandwidth"] = MOMENTUM_AM650_RX_BANDWIDTH_KHZ;
+  doc["bitRate"] = LONG_RANGE_OOK_BIT_RATE_KBPS;
+  doc["frequencyDeviation"] = LONG_RANGE_OOK_FREQ_DEVIATION_KHZ;
+  doc["rxBandwidth"] = LONG_RANGE_OOK_RX_BANDWIDTH_KHZ;
   doc["outputPower"] = systemState.outputPower;
 
   String response;
@@ -1504,6 +1504,11 @@ void handleCC1101Diagnostics() {
   doc["sameLevelMerges"] = diagnostics.sameLevelMerges;
   doc["shortPulseMerges"] = diagnostics.shortPulseMerges;
   doc["decoderResets"] = diagnostics.decoderResets;
+  doc["carrierSenseHighDataEdgeSamples"] = diagnostics.carrierSenseHighDataEdgeSamples;
+  doc["carrierSenseObservedRises"] = diagnostics.carrierSenseObservedRises;
+  doc["carrierSenseConfigured"] = diagnostics.carrierSenseConfigured;
+  doc["carrierSenseAtLastDataEdge"] = diagnostics.carrierSenseAtLastDataEdge;
+  doc["carrierSenseActive"] = diagnostics.carrierSenseActive;
 
   JsonObject last = doc["last"].to<JsonObject>();
   last["sequence"] = diagnostics.sequence;
@@ -1535,15 +1540,15 @@ void handleCC1101Settings() {
   bool ok = true;
   JsonDocument resp;
 
-  // Direct OOK RX зависит от точного регистрового Momentum AM650. Запрещаем
+  // Direct OOK RX зависит от точного дальнобойного профиля. Запрещаем
   // частично менять модемные параметры через API: иначе RadioLib перезапишет
   // регистры, а UI продолжит показывать сохранённые, но уже ложные значения.
-  const float requestedBitRate = doc["bitRate"] | MOMENTUM_AM650_BIT_RATE_KBPS;
-  const float requestedDeviation = doc["frequencyDeviation"] | MOMENTUM_AM650_FREQ_DEVIATION_KHZ;
-  const float requestedBandwidth = doc["rxBandwidth"] | MOMENTUM_AM650_RX_BANDWIDTH_KHZ;
-  if (!momentumAm650SettingsMatch(requestedBitRate, requestedDeviation, requestedBandwidth)) {
+  const float requestedBitRate = doc["bitRate"] | LONG_RANGE_OOK_BIT_RATE_KBPS;
+  const float requestedDeviation = doc["frequencyDeviation"] | LONG_RANGE_OOK_FREQ_DEVIATION_KHZ;
+  const float requestedBandwidth = doc["rxBandwidth"] | LONG_RANGE_OOK_RX_BANDWIDTH_KHZ;
+  if (!longRangeOokSettingsMatch(requestedBitRate, requestedDeviation, requestedBandwidth)) {
     server.send(400, "application/json",
-                "{\"success\":false,\"error\":\"Параметры AM650 фиксированы прошивкой\"}");
+                "{\"success\":false,\"error\":\"Параметры дальнобойного OOK-профиля фиксированы прошивкой\"}");
     return;
   }
 
@@ -1557,9 +1562,9 @@ void handleCC1101Settings() {
     }
   }
 
-  systemState.bitRate = MOMENTUM_AM650_BIT_RATE_KBPS;
-  systemState.freqDeviation = MOMENTUM_AM650_FREQ_DEVIATION_KHZ;
-  systemState.rxBandwidth = MOMENTUM_AM650_RX_BANDWIDTH_KHZ;
+  systemState.bitRate = LONG_RANGE_OOK_BIT_RATE_KBPS;
+  systemState.freqDeviation = LONG_RANGE_OOK_FREQ_DEVIATION_KHZ;
+  systemState.rxBandwidth = LONG_RANGE_OOK_RX_BANDWIDTH_KHZ;
 
   // Output power (через RadioLib напрямую)
   if (!doc["outputPower"].isNull()) {
@@ -1570,9 +1575,9 @@ void handleCC1101Settings() {
 
   resp["success"] = ok;
   resp["frequency"] = CC1101Manager::getFrequency();
-  resp["bitRate"] = MOMENTUM_AM650_BIT_RATE_KBPS;
-  resp["frequencyDeviation"] = MOMENTUM_AM650_FREQ_DEVIATION_KHZ;
-  resp["rxBandwidth"] = MOMENTUM_AM650_RX_BANDWIDTH_KHZ;
+  resp["bitRate"] = LONG_RANGE_OOK_BIT_RATE_KBPS;
+  resp["frequencyDeviation"] = LONG_RANGE_OOK_FREQ_DEVIATION_KHZ;
+  resp["rxBandwidth"] = LONG_RANGE_OOK_RX_BANDWIDTH_KHZ;
   resp["outputPower"] = systemState.outputPower;
 
   String response;
@@ -1622,7 +1627,7 @@ void setup() {
     CC1101Manager::setFrequency(systemState.currentFrequency);
     Serial.println("[OK] Частота установлена: " + String(systemState.currentFrequency) + " МГц");
 
-    Serial.printf("[OK] Momentum AM650: %.5f kbps / %.1f кГц BW\n",
+    Serial.printf("[OK] Дальнобойный OOK: %.5f kbps / %.1f кГц BW\n",
                   systemState.bitRate, systemState.rxBandwidth);
     Serial.println("[INFO] Первые 3 секунды сигналы будут игнорироваться (фильтрация начальных артефактов)");
   } else {

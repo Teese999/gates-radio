@@ -43,6 +43,11 @@ struct CC1101Diagnostics {
     uint32_t sameLevelMerges;
     uint32_t shortPulseMerges;
     uint32_t decoderResets;
+    uint32_t carrierSenseHighDataEdgeSamples;
+    uint32_t carrierSenseObservedRises;
+    bool carrierSenseConfigured;
+    bool carrierSenseAtLastDataEdge;
+    bool carrierSenseActive;
     uint32_t sequence;
     unsigned long timestamp;
     int pulseCount;
@@ -143,6 +148,10 @@ private:
     static volatile bool lastSignalLevel;
     static volatile uint32_t totalEdgeCount;
     static volatile uint32_t completedCaptureCount;
+    static volatile uint32_t carrierSenseHighDataEdgeSampleCount;
+    static volatile uint32_t carrierSenseObservedRiseCount;
+    static volatile bool carrierSenseAtLastDataEdge;
+    static bool carrierSenseConfigured;
     static uint32_t diagnosticSequence;
     static unsigned long diagnosticTimestamp;
     static int diagnosticPulseCount;

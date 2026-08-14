@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "PulseStreamFilter.h"
-#include "MomentumAm650Preset.h"
+#include "LongRangeOokPreset.h"
 #include "PulseDecodeIntegrity.h"
 #include "RfCommandDebouncer.h"
 #include "RfFrameDedupPolicy.h"
@@ -114,25 +114,50 @@ void testDecodedFramesReachCommandDebouncer() {
             "RAW repeat at the suppression boundary must be published");
 }
 
-void testMomentumAm650Preset() {
-    require(momentumAm650RegisterValue(0x02) == 0x0D, "IOCFG0 must expose async DATA");
-    require(momentumAm650RegisterValue(0x08) == 0x32, "PKTCTRL0 must use async continuous mode");
-    require(momentumAm650RegisterValue(0x10) == 0x17, "MDMCFG4 must select 650 kHz RX BW");
-    require(momentumAm650RegisterValue(0x11) == 0x32, "MDMCFG3 must select 3.79372 kBaud");
-    require(momentumAm650RegisterValue(0x12) == 0x30, "MDMCFG2 must select ASK/OOK without sync");
-    require(momentumAm650RegisterValue(0x1B) == 0x07, "AGCCTRL2 must use 42 dB target");
-    require(momentumAm650RegisterValue(0x1D) == 0x91, "AGCCTRL0 must match Momentum");
-    require(MOMENTUM_AM650_BIT_RATE_KBPS > 3.79f && MOMENTUM_AM650_BIT_RATE_KBPS < 3.80f,
+void testLongRangeOokPreset() {
+    const Cc1101RegisterSetting expected[] = {
+        {0x02, 0x0D}, {0x03, 0x47}, {0x08, 0x32}, {0x0B, 0x06},
+        {0x14, 0x00}, {0x13, 0x00}, {0x12, 0x30}, {0x11, 0x32},
+        {0x10, 0x67}, {0x18, 0x18}, {0x19, 0x18}, {0x1D, 0x40},
+        {0x1C, 0x00}, {0x1B, 0x03}, {0x20, 0xFB}, {0x22, 0x11},
+        {0x21, 0xB6},
+    };
+    require(LONG_RANGE_OOK_REGISTER_COUNT == sizeof(expected) / sizeof(expected[0]),
+            "Momentum AM270 must contain the complete 17-register preset");
+    for(size_t i = 0; i < LONG_RANGE_OOK_REGISTER_COUNT; i++) {
+        require(LONG_RANGE_OOK_REGISTERS[i].address == expected[i].address,
+                "Momentum AM270 register order/address mismatch");
+        require(LONG_RANGE_OOK_REGISTERS[i].value == expected[i].value,
+                "Momentum AM270 register value mismatch");
+        for(size_t j = i + 1; j < LONG_RANGE_OOK_REGISTER_COUNT; j++) {
+            require(LONG_RANGE_OOK_REGISTERS[i].address != LONG_RANGE_OOK_REGISTERS[j].address,
+                    "Momentum AM270 must not contain duplicate register addresses");
+        }
+    }
+    require(longRangeOokRegisterValue(0x02) == 0x0D, "IOCFG0 must expose async DATA");
+    require(longRangeOokRegisterValue(0x03) == 0x47,
+            "long-range OOK must retain the ADC with the narrow-band FIFO threshold");
+    require(longRangeOokRegisterValue(0x08) == 0x32, "PKTCTRL0 must use async continuous mode");
+    require(longRangeOokRegisterValue(0x10) == 0x67,
+            "long-range OOK must select Momentum's 270 kHz RX bandwidth");
+    require(longRangeOokRegisterValue(0x11) == 0x32, "MDMCFG3 must select 3.79372 kBaud");
+    require(longRangeOokRegisterValue(0x12) == 0x30, "MDMCFG2 must select ASK/OOK without sync");
+    require(longRangeOokRegisterValue(0x1B) == 0x03,
+            "Momentum AM270 must use its 24 dB magnitude target");
+    require(longRangeOokRegisterValue(0x1D) == 0x40,
+            "Momentum AM270 must use its low-hysteresis AGC");
+    require(LONG_RANGE_OOK_BIT_RATE_KBPS > 3.79f && LONG_RANGE_OOK_BIT_RATE_KBPS < 3.80f,
             "public bitrate must match register preset");
-    require(MOMENTUM_AM650_RX_BANDWIDTH_KHZ == 650.0f,
+    require(LONG_RANGE_OOK_RX_BANDWIDTH_KHZ > 270.8f &&
+                LONG_RANGE_OOK_RX_BANDWIDTH_KHZ < 270.9f,
             "public bandwidth must match register preset");
-    require(MOMENTUM_AM650_FREQ_DEVIATION_KHZ == 5.2f,
-            "public deviation must remain the fixed AM650 API value");
-    require(momentumAm650SettingsMatch(3.79372f, 5.2f, 650.0f),
-            "exact AM650 values must be accepted");
-    require(!momentumAm650SettingsMatch(20.0f, 5.2f, 650.0f),
+    require(LONG_RANGE_OOK_FREQ_DEVIATION_KHZ == 5.2f,
+            "public deviation must remain the fixed OOK API value");
+    require(longRangeOokSettingsMatch(3.79372f, 5.2f, 270.833333f),
+            "exact long-range OOK values must be accepted");
+    require(!longRangeOokSettingsMatch(20.0f, 5.2f, 650.0f),
             "mutable bitrate must not be accepted");
-    require(!momentumAm650SettingsMatch(3.79372f, 5.2f, 58.0f),
+    require(!longRangeOokSettingsMatch(3.79372f, 5.2f, 650.0f),
             "mutable RX bandwidth must not be accepted");
 }
 
@@ -409,7 +434,7 @@ int main(int argc, char** argv) {
     else if(std::strcmp(argv[1], "rf_command_debounce") == 0) testRfCommandDebouncer();
     else if(std::strcmp(argv[1], "pulse_decode_integrity") == 0) testPulseDecodeIntegrityRejectsCandidateAfterOverrun();
     else if(std::strcmp(argv[1], "decoded_frame_publication") == 0) testDecodedFramesReachCommandDebouncer();
-    else if(std::strcmp(argv[1], "am650") == 0) testMomentumAm650Preset();
+    else if(std::strcmp(argv[1], "long_range_ook") == 0) testLongRangeOokPreset();
     else if(std::strcmp(argv[1], "came") == 0) testCameFd852b();
     else if(std::strcmp(argv[1], "came_truncated") == 0) testCameRejectsTruncatedFrame();
     else if(std::strcmp(argv[1], "came_reversed") == 0) testCameRejectsReversedPairs();

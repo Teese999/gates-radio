@@ -36,7 +36,14 @@ class RfPipelineHostTests(unittest.TestCase):
         cls._tempdir.cleanup()
 
     def run_case(self, name):
-        subprocess.run([str(self.binary), name], check=True, cwd=ROOT)
+        result = subprocess.run(
+            [str(self.binary), name],
+            check=False,
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
 
     def test_momentum_filter_glues_short_spike(self):
         self.run_case("filter")
@@ -53,8 +60,8 @@ class RfPipelineHostTests(unittest.TestCase):
     def test_decoded_frames_reach_command_debouncer(self):
         self.run_case("decoded_frame_publication")
 
-    def test_am650_registers_match_momentum(self):
-        self.run_case("am650")
+    def test_long_range_ook_uses_complete_momentum_am270_profile(self):
+        self.run_case("long_range_ook")
 
     def test_came_fd852b_matches_momentum_waveform(self):
         self.run_case("came")
