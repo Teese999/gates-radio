@@ -69,12 +69,27 @@ try{
  await mouse('mouseWheel',x,y,{deltaX:0,deltaY:-80});await click('#reset');await metrics(390,844);await settle();
  assert.ok(await js('document.documentElement.scrollWidth <= innerWidth'));await shot('mobile');
  assert.deepEqual(errors,[]);assert.ok(loads.every(u=>u===url||u.startsWith('data:')),'Внешний ресурс '+loads.join(', '));
+ await metrics(1360,850);await click('[data-view=bottom]');
+ const layouts=await js("Array.from(document.querySelector('#layout').options,o=>o.value)");assert.equal(layouts.length,4);
+ for(const id of ['omron','afe','original','hongfa']){
+  await js(`(()=>{const s=document.querySelector('#layout');s.value=${JSON.stringify(id)};s.dispatchEvent(new Event('change'));return true})()`);
+  await until(`document.body?.dataset.ready==='3d' && document.body.dataset.layout===${JSON.stringify(id)} && location.search.includes('layout=${id}')`);await settle();
+  assert.equal(await js("document.querySelector('[data-view=bottom]').getAttribute('aria-pressed')"),'true');
+  assert.match(await js("document.querySelector('#wire-note').textContent"),/57/);assert.equal(await js("document.querySelector('#fit-note').hidden"),id!=='afe');
+  await click('[data-tab=parts]');await click('[data-item=K1]');assert.match(await js("document.querySelector('#selection').innerText"),id==='hongfa'?/HFD3\/5/:id==='afe'?/BPM2-SS-205L/:/G5V-2-H1/);
+  await click('[data-tab=nets]');await click('[data-item=ALLOW_UP]');await click('details summary');assert.ok(await js("document.querySelector('details').innerText.includes('→')"));
+  await click('#reset');await click('[data-view=top]');await shot(id+'-top');await click('[data-view=bottom]');await shot(id+'-wires');
+ }
+ assert.deepEqual(errors,[]);assert.ok(loads.every(u=>u.split('?')[0]===url||u.startsWith('data:')),'Внешний ресурс '+loads.join(', '));
  await cmd('Page.addScriptToEvaluateOnNewDocument',{source:"const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type.includes('webgl')?null:orig.call(this,type,...args)}"});
  await cmd('Page.reload',{ignoreCache:true});await until('document.body?.dataset.ready==="fallback"');await click('[data-item=J2]');assert.match(await js("document.querySelector('#selection').innerText"),/LIGHT/);
  assert.deepEqual(errors,[]);
  await click('header a');await until("document.querySelector('.view3d img')?.naturalWidth>0");await shot('entry');
  await click('.view3d');await until('document.body?.dataset.ready==="fallback"');assert.equal(await js('location.href'),url);
- console.log('OK · переход со схемы, локальный WebGL, выбор мышью, 24 детали, 24 цепи, обе стороны, слои, сборка, мобильный экран и режим без WebGL.');
+ await metrics(1080,704);await cmd('Page.navigate',{url:new URL('comparison.svg',url).href});
+ await until("document.documentElement.localName==='svg' && document.querySelectorAll('polyline').length===228");
+ await shot('comparison');assert.deepEqual(errors,[]);
+ console.log('OK · сводный чертёж, переход со схемы, локальный WebGL, выбор мышью, 24 детали, 24 цепи, 4 раскладки, длины проводов, обе стороны, слои, сборка, мобильный экран и режим без WebGL.');
 }finally{
  const exit=new Promise(r=>{if(child.exitCode!==null||child.signalCode!==null)r();else child.once('close',r)});
  if(child.pid&&child.exitCode===null&&child.signalCode===null){try{await send('Browser.close')}catch{child.kill()}}

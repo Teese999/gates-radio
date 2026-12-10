@@ -2,16 +2,23 @@
 import json
 from pathlib import Path
 from layout import model
+from footprints import RELAYS
 
 HERE = Path(__file__).resolve().parent
 
 
-def render():
+def bundle():
+    variants={key:model(key) for key in (*RELAYS,'original')}
+    winner=min(('omron','hongfa'),key=lambda k:variants[k]['metrics']['total_mm'])
+    return dict(default=winner,variants=variants)
+
+
+def render(models=None):
     text = (HERE / 'viewer.html').read_text(encoding='utf-8')
     three = (HERE.parent/'legacy-main/board/vendor/three.min.js').read_text(encoding='utf-8')
     license_text = (HERE/'three.LICENSE.txt').read_text(encoding='utf-8')
     content = {'/* @STYLE@ */': (HERE/'viewer.css').read_text(encoding='utf-8'),
-               '@MODEL@': json.dumps(model(), ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c'),
+               '@MODEL@': json.dumps(models or bundle(), ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c'),
                '/* @THREE@ */': '/*\n' + license_text + '*/\n' + three,
                '/* @JS@ */': (HERE/'viewer.js').read_text(encoding='utf-8')}
     for key, value in content.items():
@@ -21,4 +28,7 @@ def render():
 
 
 if __name__ == '__main__':
-    (HERE/'index.html').write_text(render(), encoding='utf-8')
+    from report import write_reports
+    models=bundle()
+    (HERE/'index.html').write_text(render(models), encoding='utf-8')
+    write_reports(models, HERE)

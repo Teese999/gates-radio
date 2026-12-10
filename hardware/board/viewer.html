@@ -12,8 +12,10 @@
 <div class="bar"><button id="layers" aria-expanded="false" aria-controls="layer-panel">☷ &nbsp; Слои</button><label><input id="xray" type="checkbox"> Просветить плату</label><span class="hint">Поверните плату или выберите деталь</span></div>
 <div id="layer-panel" hidden><b>Показывать</b><div id="toggles"></div></div>
 </section>
-<aside aria-label="Инспектор платы"><div class="intro"><small>МАКЕТНАЯ ПЛАТА</small><h2>Компоновка</h2><p>22 детали и 2 пустых посадочных места. Размещение и перемычки предложены для стенда.</p></div>
+<aside aria-label="Инспектор платы"><div class="intro"><small>МАКЕТНАЯ ПЛАТА · 100 × 70 ММ</small><h2><label for="layout">Компоновка</label></h2>
+<select id="layout"></select><div class="numbers"><div><strong id="wire-total"></strong><span>провода всего</span></div><div><strong id="wire-max"></strong><span>самая длинная</span></div></div>
+<p id="wire-note"></p><p id="fit-note" hidden>AFE требует другого рисунка отверстий. Показана катушка 5 В.</p></div>
 <div id="tabs" role="group" aria-label="Разделы"><button data-tab="parts" aria-pressed="true">Детали</button><button data-tab="nets" aria-pressed="false">Цепи</button><button data-tab="steps" aria-pressed="false">Сборка</button></div>
 <div id="inspector"><div id="selection" hidden></div><div id="choices"></div></div></aside></main>
-<footer><span><i></i> ESP32 DevKit · CC1101 · 2 реле</span><a href="../connections.md">Клеммы и распиновка ↗</a></footer>
+<footer><span><i></i> ESP32 DevKit · CC1101 · 2 реле</span><a href="comparison.svg">Сравнить раскладки ↗</a></footer>
 <script id="model" type="application/json">@MODEL@</script><script>/* @THREE@ */</script><script>/* @JS@ */</script></body></html>

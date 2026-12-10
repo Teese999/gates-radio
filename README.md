@@ -6,7 +6,7 @@
 
 [![ESP32, CC1101, два реле и клеммы на макетной плате 5 В](hardware/board/preview.webp)](hardware/board/index.html)
 
-3D-модель открывается без интернета. На GitHub скачайте [готовый HTML-файл](https://raw.githubusercontent.com/Teese999/gates-radio/codex/new-gates/hardware/board/index.html) и откройте его в браузере. Вариант размещения рассчитан на макетную плату 100 × 70 мм. [Как пользоваться моделью](hardware/board/README.md).
+3D-модель открывается без интернета. На GitHub скачайте [готовый HTML-файл](https://raw.githubusercontent.com/Teese999/gates-radio/codex/new-gates/hardware/board/index.html) и откройте его в браузере. В модели можно сравнить Hongfa, Omron и пятивольтовый AFE на плате 100 × 70 мм. Для AFE предусмотрена отдельная сверловка. [Таблица длин и вид со стороны пайки](hardware/board/comparison.md). [Как пользоваться моделью](hardware/board/README.md).
 
 ### Поведение стенда
 

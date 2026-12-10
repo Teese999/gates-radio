@@ -13,8 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 HW = ROOT / 'hardware'
 VIEW = HW / 'board'
 sys.path.insert(0, str(VIEW))
-from build_viewer import render
-from layout import mm, model
+from build_viewer import bundle, render
+from report import comparison, cutlist, drawings
+from layout import mm, model, length_mm
 
 
 class EmbeddedModel(HTMLParser):
@@ -43,14 +44,31 @@ class EmbeddedModel(HTMLParser):
 
 
 class BoardView5V(unittest.TestCase):
+    variant='omron'
+    # По чертежам производителей. Для AFE номера в паспорте отсутствуют.
+    geometry={
+        'original':([0,3,5,7],3,'1 4 6 8 16 13 11 9'),
+        'omron':([0,3,5,7],3,'1 4 6 8 16 13 11 9'),
+        'hongfa':([0,2,3,4],2,'1 3 4 5 12 10 9 8'),
+        'afe':([0,6,8,10],3,'A1 NC_A COM_A NO_A A2 NC_B COM_B NO_B'),
+    }
+    relays={
+        'original':('1','16',[('4','6','8'),('13','11','9')]),
+        'omron':('1','16',[('4','6','8'),('13','11','9')]),
+        'hongfa':('1','12',[('4','3','5'),('9','10','8')]),
+        'afe':('A1','A2',[('COM_A','NC_A','NO_A'),('COM_B','NC_B','NO_B')]),
+    }
     @classmethod
     def setUpClass(cls):
-        cls.model = model()
+        cls.model = model(cls.variant)
         cls.parts = {c['ref']: c for c in cls.model['components']}
         cls.pads = {(c['ref'], p['id']): tuple(p['hole']) for c in cls.parts.values() for p in c['pins']}
         cls.nets = cls.model['nets']
         with (HW / 'wiring.csv').open(encoding='utf-8') as f:
-            cls.wiring = {(r['ref'], r['pin']): (r['net'], r['function']) for r in csv.DictReader(f)}
+            rows=list(csv.DictReader(f))
+        plus,minus,contacts=cls.relays[cls.variant];c,n,o=contacts[0];C,N,O=contacts[1]
+        remap=dict(zip(('1','16','4','6','8','13','11','9'),(plus,minus,c,n,o,C,N,O)))
+        cls.wiring = {(r['ref'],remap[r['pin']] if r['ref'] in ('K1','K2') else r['pin']): (r['net'],r['function']) for r in rows}
 
     def test_schematic_and_population(self):
         actual = {(c['ref'], p['id']): (p['net'], p['name'])
@@ -73,21 +91,44 @@ class BoardView5V(unittest.TestCase):
             self.assertTrue(1 <= col <= board['cols'] and 1 <= row <= board['rows'])
             self.assertGreater(min(math.dist(mm(pad), m) for m in board['mounts']), 2.78)
         for a, b in itertools.combinations(self.parts.values(), 2):
-            gaps = [abs(u-v) - (a['size'][i] + b['size'][i])/2
+            gaps = [abs(u-v) - (a.get('bounds',a['size'])[i] + b.get('bounds',b['size'])[i])/2
                     for i, (u, v) in enumerate(zip(a['center'], b['center']))]
             self.assertGreaterEqual(max(gaps), 0, (a['ref'], b['ref']))
-        for ref in ['K1', 'K2']:
-            p1 = self.pads[ref, '1']
-            for index, (high, low) in zip([0, 3, 5, 7], [('1','16'), ('4','13'), ('6','11'), ('8','9')]):
-                self.assertEqual(self.pads[ref, high], (p1[0]+index, p1[1]))
-                self.assertEqual(self.pads[ref, low], (p1[0]+index, p1[1]-3))
-            self.assertNotIn((ref, '6'), self.wiring)
-            self.assertNotIn((ref, '9'), self.wiring)
+        for c in self.parts.values():
+            x,y=c['center'];w,h=c.get('bounds',c['size'])[:2]
+            self.assertTrue(0<=x-w/2<=x+w/2<=board['width'] and 0<=y-h/2<=y+h/2<=board['depth'])
+        for ref in ('K1','K2'):
+            dxs, height, pins=self.geometry[self.variant]; pins=pins.split(); comp=self.parts[ref]; q=comp.get('turn',0)
+            pad={p['id']:p for p in comp['pins']}
+            def physical(p): return [v+o for v,o in zip(mm(p['hole']),p.get('drillOffset',[0,0]))]
+            x0,y0=physical(pad[pins[0]])
+            for i,num in enumerate(pins):
+                x,y=physical(pad[num]);u,v=[(x-x0,y-y0),(y-y0,x0-x),(x0-x,y0-y),(y0-y,x-x0)][q]
+                self.assertAlmostEqual(u,([0,15.2,20.2,25.2] if self.variant=='afe' else [n*2.54 for n in dxs])[i%4],places=4)
+                self.assertAlmostEqual(v,-(7.6 if self.variant=='afe' else height*2.54)*(i//4),places=4)
+
+    def test_contact_interlock(self):
+        plus,minus,poles=self.relays[self.variant]
+        for ref,dir in [('K1','UP'),('K2','DOWN')]:
+            self.assertEqual(self.wiring[ref,plus],('+5V','COIL+'))
+            self.assertEqual(self.wiring[ref,minus],('COIL_'+dir,'COIL−'))
+        for up,down in itertools.product((False,True),repeat=2):
+            edges=[]
+            for ref,on in [('K1',up),('K2',down)]:
+                for common,nc,no in poles:
+                    edges.append([self.wiring.get((ref,p),(None,None))[0] for p in (common,no if on else nc)])
+            live={'GND'}
+            for _ in edges:
+                for a,b in edges:
+                    if a and b and (a in live or b in live): live.update([a,b])
+            self.assertEqual([x in live for x in ('UP','DOWN','+5V')],[up and not down,down and not up,False])
 
     def test_connected_routes_and_clearances(self):
         board = self.model['board']
         pads = {tuple(2*(i-1) for i in pos): end for end,pos in self.pads.items()}
         used = {}
+        occupied_wires=set()
+        lengths=[]
         self.assertEqual(set(self.nets), {net for net, _ in self.wiring.values()})
         for name, net in self.nets.items():
             ends = {tuple(v) for v in net['ends']}
@@ -99,6 +140,11 @@ class BoardView5V(unittest.TestCase):
                 neighbors[a].add(b)
                 neighbors[b].add(a)
                 points = path['points']
+                pts=set()
+                def xyz(p):return (p[0]*1.27,p[1]*1.27,-1.-p[2]*1.35)
+                real=[xyz(p) for p in points]; length=sum(math.dist(u,v) for u,v in zip(real,real[1:]))
+                length+=sum(-q[2]-.08 for q in (real[0],real[-1]))+sum(math.hypot(*v) for v in path.get('offsets',[]))
+                self.assertAlmostEqual(length,length_mm(path),places=6);lengths.append(length)
                 self.assertEqual(pads[tuple(points[0][:2])], a)
                 self.assertEqual(pads[tuple(points[-1][:2])], b)
                 for start, finish in zip(points, points[1:]):
@@ -108,8 +154,10 @@ class BoardView5V(unittest.TestCase):
                         x,y,z = (x + step*((d>0)-(d<0)) for x,d in zip(start, delta))
                         self.assertTrue(0<=x<=2*(board['cols']-1) and 0<=y<=2*(board['rows']-1) and 0<=z<3)
                         if (x,y) in pads: self.assertIn(pads[x,y], {a,b})
+                        else:pts.add((x,y,z))
                         self.assertEqual(used.setdefault((x,y,z),name),name)
                         self.assertGreater(min(math.dist(mm((1+x/2,1+y/2)), m) for m in board['mounts']), 3.2)
+                self.assertFalse(pts & occupied_wires,(name,a,b));occupied_wires.update(pts)
             reached=set()
             stack=[next(iter(ends))]
             while stack:
@@ -120,11 +168,33 @@ class BoardView5V(unittest.TestCase):
             self.assertEqual(reached, ends)
         self.assertEqual(sum(len(n['paths']) for n in self.nets.values()),57)
 
+        stats=self.model['metrics']
+        self.assertAlmostEqual(sum(lengths),stats['total_mm'],places=3)
+        self.assertAlmostEqual(max(lengths),stats['max_mm'],places=3)
+        self.assertEqual(sum(v>50 for v in lengths),stats['over50'])
+
+
+class HongfaBoard(BoardView5V): variant='hongfa'
+class AfeBoard(BoardView5V): variant='afe'
+class ReferenceBoard(BoardView5V): variant='original'
+
+
+class PublishedLayouts(unittest.TestCase):
     def test_published_view_is_current_and_offline(self):
         html=(VIEW/'index.html').read_text(encoding='utf-8')
         self.assertEqual(html, render())
         page=EmbeddedModel()
         page.feed(html)
         self.assertEqual(page.dependencies, [])
-        self.assertEqual(json.loads(''.join(page.payload)), json.loads(json.dumps(self.model)))
+        models=bundle()
+        self.assertEqual(json.loads(''.join(page.payload)),json.loads(json.dumps(models)))
+        for k,m in models['variants'].items():
+            if k!='original':self.assertLess(m['metrics']['total_mm'],models['variants']['original']['metrics']['total_mm'])
+        for path,fn in [('jumpers.csv',cutlist),('comparison.md',comparison),('comparison.svg',drawings)]:
+            self.assertEqual((VIEW/path).read_text(),fn(models))
+        rows=list(csv.DictReader(cutlist(models).splitlines()))
+        for k,m in models['variants'].items():
+            wires=[r for r in rows if r['layout']==k];self.assertEqual(len(wires),57)
+            self.assertAlmostEqual(sum(float(r['length_mm']) for r in wires),m['metrics']['total_mm'],delta=.01)
+            self.assertEqual(sum(int(r['adjacent_bridge']) for r in wires),m['metrics']['adjacent'])
         self.assertIn('href="hardware/board/index.html"', (ROOT/'index.html').read_text(encoding='utf-8'))

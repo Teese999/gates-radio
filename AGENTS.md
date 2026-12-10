@@ -16,7 +16,7 @@
 
 ## Ветка нового привода 5 В
 
-Интерактивная [3D-модель платы](hardware/board/index.html) собирается скриптом `python3 hardware/board/build_viewer.py` из геометрии и цепей. Компоновка 100 × 70 мм предложена для стенда. Подробности в [описании модели](hardware/board/README.md).
+Интерактивная [3D-модель платы](hardware/board/index.html) собирается скриптом `python3 hardware/board/build_viewer.py` из геометрии и цепей. Модель сравнивает Omron, Hongfa, AFE на 5 В и исходную компоновку на плате 100 × 70 мм. У реле разные распиновки. [Сравнение разводки](hardware/board/comparison.md) и CSV создаются из тех же маршрутов. Подробности в [описании модели](hardware/board/README.md).
 
 Актуальная схема и назначение клемм в [hardware/connections.md](hardware/connections.md). Источник пинов прошивки в `include/BoardPins.h`. Питание +5 В и GND поступает с внешней платы, CC1101 получает 3,3 В от DevKit. Два реле с катушками 5 В замыкают UP и DOWN на общий минус. Q3 отдельно замыкает LIGHT на минус на 60 с от начала каждого движения.
 

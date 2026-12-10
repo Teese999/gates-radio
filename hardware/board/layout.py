@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import heapq
+import math
+import json
 import sys
 from itertools import count
 from pathlib import Path
@@ -98,14 +100,19 @@ def topology(components):
     # Изолированные перемычки под платой. Разные высоты на пересечениях.
     nets = {}
     pads = {}
+    offsets = {}
     for c in components:
         for p in c['pins']:
             pos=tuple(2*(i-1) for i in p['hole'])
             if pos in pads: raise ValueError(f"Дублирование площадки {pos}")
             pads[pos]=p['net']
+            if 'drillOffset' in p: offsets[pos]=p['drillOffset']
             if p['net']: nets.setdefault(p['net'],[]).append((c['ref'],p['id'],pos))
     board_edge=(2*(BOARD['cols']-1),2*(BOARD['rows']-1))
     occupied={}
+    # Крепёж и шайба свободны со стороны пайки при любом положении компонентов.
+    blocked={(x,y) for x in range(board_edge[0]+1) for y in range(board_edge[1]+1)
+             if min(math.dist(mm((1+x/2,1+y/2)),m) for m in BOARD['mounts'])<=3.2}
     def path(a,b,net):
         seq=count(); todo=[]; prev={}; score={}
         for layer in range(3):
@@ -122,7 +129,8 @@ def topology(components):
                 t=(x+dx,z+dz,k+dk);u,v,l=t
                 if not (0<=u<=board_edge[0] and 0<=v<=board_edge[1] and 0<=l<3):continue
                 if (u,v) in pads and (u,v) not in (a,b):continue
-                if occupied.get(t,net)!=net:continue
+                if (u,v) in blocked:continue
+                if t in occupied and not ((u,v) in (a,b) and occupied[t]==net):continue
                 cost=score[s]+(5 if dk else (1 if (dx and k==0 or dz and k==1) else 1.18))+(0.10 if k==2 else 0)
                 if cost>=score.get(t,1e99):continue
                 score[t]=cost;prev[t]=s
@@ -138,12 +146,41 @@ def topology(components):
             reduced=[route[0]]
             for p,q,r in zip(route,route[1:],route[2:]):
                 if tuple(q[i]-p[i] for i in range(3))!=tuple(r[i]-q[i] for i in range(3)):reduced.append(q)
-            reduced.append(route[-1]);paths.append(dict(ends=[list(a[:2]),list(b[:2])],points=reduced))
+            reduced.append(route[-1]); wire=dict(ends=[list(a[:2]),list(b[:2])],points=reduced)
+            if a[2] in offsets or b[2] in offsets: wire['offsets']=[offsets.get(t,[0,0]) for t in (a[2],b[2])]
+            paths.append(wire)
             linked.append(b);free.remove(b)
         result[net]=dict(group=category(net),ends=[list(e[:2]) for e in ends],paths=paths)
     return result
 
 
-def model():
-    comp=placement()
-    return dict(board=BOARD, components=comp, nets=topology(comp), groups=GROUPS, stages=STAGES)
+def length_mm(wire):
+    p=wire['points']; pitch=BOARD['pitch']/2
+    return (sum(pitch*(abs(x-u)+abs(y-v))+1.35*abs(z-w) for (x,y,z),(u,v,w) in zip(p,p[1:]))
+            + 2*.92 + 1.35*(p[0][2]+p[-1][2]) + sum(math.hypot(*v) for v in wire.get('offsets',[])))
+
+
+def adjacent_bridge(wire):
+    p=wire['points']
+    return len(p)==2 and p[0][2]==p[1][2]==0 and sum(abs(a-b) for a,b in zip(*p))==2 and not wire.get('offsets')
+
+
+def measurements(nets):
+    wires=[length_mm(w) for n in nets.values() for w in n['paths']]
+    return dict(count=len(wires),total_mm=round(sum(wires),3),max_mm=round(max(wires),3),over50=sum(v>50 for v in wires),
+                adjacent=sum(adjacent_bridge(w) for n in nets.values() for w in n['paths']))
+
+
+def model(variant='omron'):
+    from footprints import RELAYS, assemble, templates
+    if variant=='original':
+        comp=placement(); name='Исходная · Omron'; trials=None
+    else:
+        trials=json.loads(Path(__file__).with_name('placements.json').read_text())[variant]
+        comp=assemble(templates(variant),trials['poses']); name=RELAYS[variant][0]
+    nets=topology(comp)
+    for n in nets.values():
+        for wire in n['paths']:wire['length_mm']=round(length_mm(wire),3)
+    return dict(board=BOARD, components=comp, nets=nets, groups=GROUPS, stages=STAGES,
+                variant=variant,title=name,metrics=measurements(nets),trials=trials and trials['routed'],
+                seeds=trials and trials['seeds'])

@@ -1,6 +1,9 @@
 (() => {
 'use strict';
-const data=JSON.parse(document.getElementById('model').textContent), B=data.board, T=THREE;
+const models=JSON.parse(document.getElementById('model').textContent), query=new URLSearchParams(location.search);
+const layoutId=Object.hasOwn(models.variants,query.get('layout'))?query.get('layout'):models.default;
+const data=models.variants[layoutId], B=data.board, T=THREE;
+const drilled=new Map(data.components.flatMap(c=>c.pins.filter(p=>p.drillOffset).map(p=>[p.hole.join(','),p])));
 T.ColorManagement.legacyMode=false;
 const $=id=>document.getElementById(id), stage=$('stage'), parts=new Map(data.components.map(c=>[c.ref,c]));
 const state={view:'iso',tab:'parts',focus:null,layers:{parts:true,labels:true,...Object.fromEntries(Object.keys(data.groups).map(k=>[k,true]))},xray:false};
@@ -32,9 +35,10 @@ function inscription(g,x,y,z,w,d,lines,fg='#edf4ee'){return graphic(g,x,y,z,w,d,
  ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';const lineH=H/(lines.length+.35);
  lines.forEach((s,i)=>{ctx.font='600 '+Math.floor(lineH*.77)+'px monospace';ctx.fillText(s,W/2,H/2+(i-(lines.length-1)/2)*lineH,W*.96)});
 }))}
-function pinLocal(c,p){const a=mm(p.hole);return [a[0]-c.center[0]+B.width/2,a[1]-c.center[1]+B.depth/2]}
+function pinWorld(p){const [x,z]=mm(p.hole),[dx,dz]=p.drillOffset||[0,0];return [x+dx,z+dz]}
+function pinLocal(c,p){const a=pinWorld(p),x=a[0]-c.center[0]+B.width/2,z=a[1]-c.center[1]+B.depth/2;return [[x,z],[z,-x],[-x,-z],[-z,x]][c.turn||0]}
 function coords(c,id){return pinLocal(c,c.pins.find(p=>p.id===id))}
-function addLegs(c,g,height=.28){for(const p of c.pins){const [x,z]=pinLocal(c,p);if(!c.populated)continue;const lead=c.kind==='esp'||c.kind==='radio'||c.kind==='header'?mats.gold:mats.lead;box(g,x,(height-2.25)/2,z,.49,height+2.25,.49,lead)}}
+function addLegs(c,g,height=.28){for(const p of c.pins){const [x,z]=pinLocal(c,p);if(!c.populated)continue;const lead=c.kind==='esp'||c.kind==='radio'||c.kind==='header'?mats.gold:mats.lead;const contact=p.drillOffset&&!p.name.startsWith('COIL');box(g,x,(height-2.25)/2,z,contact ? .3 : p.drillOffset ? .55 : .49,height+2.25,contact ? 1 : p.drillOffset ? .55 : .49,lead)}}
 function socket(g,x,z,w,d,h=4){plate(g,x,.08,z,w,d,h,mats.dark,.35)}
 function tiny(g,x,y,z,w,d,mat){box(g,x,y+.16,z,w,.32,d,mat);for(const s of [-1,1])box(g,x+s*w*.42,y+.16,z,w*.17,.34,d+.04,mats.silver)}
 function esp(c,g){
@@ -76,8 +80,8 @@ function radio(c,g){
 }
 function relay(c,g){
  const [w,d,h]=c.size;plate(g,0,.24,0,w-.35,d-.25,.8,mats.dark,.5);plate(g,0,1,0,w-.22,d-.22,h-1.25,material(0xe5dcd0,.025,.40),.7);
- inscription(g,0,h-.08,0,w-2.1,d-1.25,['OMRON','G5V-2-H1','DC 5V'],'#39413e');
- const [x,z]=coords(c,'1');cylinder(g,x,h-.02,z,.47,.12,mats.dark);
+ inscription(g,0,h-.08,0,w-2.1,d-1.25,c.marking||['OMRON','G5V-2-H1','DC 5V'],'#39413e');
+ const [x,z]=coords(c,c.anchorPin||'1');cylinder(g,x,h-.02,z,.47,.12,mats.dark);
 }
 function terminal(c,g){
  const [w,d,h]=c.size;plate(g,0,.1,0,w-.08,d-.08,h-.9,mats.green,.55);
@@ -104,7 +108,7 @@ function cap(c,g){if(c.kind==='electro'){const [w,,h]=c.size;cylinder(g,0,.32,0,
  for(const a of [-.8,.8]){const cut=box(g,0,h+.15,0,3.5,.06,.12,mats.dark);cut.rotation.y=a}
  const stripe=mesh(g,new T.CylinderGeometry(w/2+.02,w/2+.02,h-.8,24,1,true,1.0,.95),mats.steel,0,h/2+.3,0);stripe.castShadow=false;
  }else{const [w,d,h]=c.size;plate(g,0,1.25,0,w,d,h-1.3,material(0xb78a58),.7);for(const p of c.pins){const [x,z]=pinLocal(c,p);rod(g,V(x,0,z),V(x,1.9,z),.19,mats.lead)}}}
-function buildPart(c){const g=group();g.userData.ref=c.ref;g.position.set(c.center[0]-B.width/2,0,c.center[1]-B.depth/2);partsRoot.add(g);partMesh.set(c.ref,g);
+function buildPart(c){const g=group();g.userData.ref=c.ref;g.rotation.y=-(c.turn||0)*Math.PI/2;g.position.set(c.center[0]-B.width/2,0,c.center[1]-B.depth/2);partsRoot.add(g);partMesh.set(c.ref,g);
  if(c.populated){const fn={esp,radio,relay,terminal,header,mos,diode:axial,res:axial,electro:cap,ceramic:cap}[c.kind];fn(c,g);addLegs(c,g,['esp','radio'].includes(c.kind)?5.5:c.kind==='mos'?2:.6)}
  else{for(const p of c.pins){const [x,z]=pinLocal(c,p);const o=mesh(g,new T.RingGeometry(.48,.96,20),mats.gold,x,.07,z);o.rotation.x=-Math.PI/2}
  const proxy=box(g,0,.15,0,c.size[0],.4,2.4,new T.MeshBasicMaterial({visible:false}));proxy.castShadow=false}
@@ -114,20 +118,21 @@ function substrate(){
  for(const [x,z] of B.mounts)hole(shape,x-B.width/2,z-B.depth/2,1.58);
  for(let c=1;c<=B.cols;c++)for(let r=1;r<=B.rows;r++){
   const [x,z]=mm([c,r]);if(B.mounts.some(([u,v])=>Math.hypot(u-x-B.width/2,v-z-B.depth/2)<2.78))continue;
-  perf.push([x,z]);hole(shape,x,z,.49);
+  const p=drilled.get(c+','+r);const [px,pz]=p?pinWorld(p):[x,z],wide=p&&!p.name.startsWith('COIL');perf.push([px,pz,wide]);hole(shape,px,pz,wide ? .65 : .49);
  }
  boardFace=material(0x235c50,.08,.54);boardEdge=material(0x7d7248,.18,.61);
  pcb=extrude(scene,shape,[boardFace,boardEdge],0,-B.thickness,0,B.thickness);
  padRoot=group();scene.add(padRoot);
  const ink=material(0xbfa268,.57,.45),ring=new T.RingGeometry(.48,.84,12),trans=new T.Object3D();
- const padMesh=new T.InstancedMesh(ring,ink,perf.length*2);let i=0;
- for(const [x,z] of perf){for(const s of [-1,1]){trans.position.set(x,s<0?.035:-B.thickness-.035,z);trans.rotation.x=s*Math.PI/2;trans.updateMatrix();padMesh.setMatrixAt(i++,trans.matrix)}}
- padRoot.add(padMesh);
+ for(const wide of [false,true]){const rows=perf.filter(p=>Boolean(p[2])===wide);if(!rows.length)continue;
+ const padMesh=new T.InstancedMesh(wide?new T.RingGeometry(.65,.97,16):ring,ink,rows.length*2);let i=0;
+ for(const [x,z] of rows){for(const s of [-1,1]){trans.position.set(x,s<0?.035:-B.thickness-.035,z);trans.rotation.x=s*Math.PI/2;trans.updateMatrix();padMesh.setMatrixAt(i++,trans.matrix)}}
+ padRoot.add(padMesh)}
  for(const [x,z] of B.mounts){for(const s of [-1,1]){const r=mesh(padRoot,new T.RingGeometry(1.59,2.38,30),ink,x-B.width/2,s<0?.045:-B.thickness-.045,z-B.depth/2);r.rotation.x=s*Math.PI/2;r.castShadow=false}}
  const fx=20, print=tex(B.width*fx,B.depth*fx,(ct)=>{
    ct.scale(fx,fx);ct.lineWidth=.15;ct.strokeStyle='#c8e5ce';ct.fillStyle='#e3f0d9';ct.font='bold 1.65px monospace';ct.textAlign='left';ct.textBaseline='middle';
    ct.fillText('GATE  /  5V',9,2.28);ct.font='1.38px monospace';ct.fillText('DEVKIT 38   ·   RX',33,2.28);
-   for(const c of data.components){const [x,z]=c.center,[w,d]=c.size;
+   for(const c of data.components){const [x,z]=c.center,[w,d]=c.bounds||c.size;
     ct.setLineDash(c.populated?[]:[.7,.45]);ct.lineWidth=.12;ct.strokeRect(x-w/2-.25,z-d/2-.25,w+.5,d+.5);
     ct.setLineDash([]);ct.font='bold 1.55px monospace';ct.textAlign='center';
     let where=z-d/2-1.10;if(c.kind==='diode')where=z+.10;if(c.kind==='res'||c.kind==='empty')where=z-.02;
@@ -146,6 +151,7 @@ function wireGroup(name,n){
  for(const p of n.paths){
   const line=p.points.map(([i,j,k])=>[(i-(B.cols-1))*B.pitch/2,depth(k),(j-(B.rows-1))*B.pitch/2]);
   const first=line[0],last=line[line.length-1];line.unshift([first[0],-B.thickness-.08,first[2]]);line.push([last[0],-B.thickness-.08,last[2]]);
+  if(p.offsets){const [a,b]=p.offsets;line.unshift([first[0]+a[0],-B.thickness-.08,first[2]+a[1]]);line.push([last[0]+b[0],-B.thickness-.08,last[2]+b[1]])}
   for(let i=1;i<line.length;i++)addSegment(line[i-1],line[i]);
  }
  const g=group();g.userData.net=name;wireRoot.add(g);wireMesh.set(name,g);wireMaterials.set(name,m);
@@ -155,7 +161,7 @@ function wireGroup(name,n){
  function iReset(){let i=0;o.quaternion.identity();o.scale.setScalar(r);for(const a of balls.values()){o.position.set(...a);o.updateMatrix();caps.setMatrixAt(i++,o.matrix)}}g.add(caps);
  // Капля припоя у каждого смонтированного вывода, пустые места R7/R8 остаются площадками.
  if(n.ends.length){const ends=n.ends.filter(([ref])=>parts.get(ref).populated);const solder=new T.InstancedMesh(ballGeo,mats.lead,ends.length);
- ends.forEach((e,i)=>{const [x,z]=mm(pins.get(e.join('/')).hole);o.position.set(x,-B.thickness-.17,z);o.scale.set(.76,.44,.76);o.updateMatrix();solder.setMatrixAt(i,o.matrix)});g.add(solder)}
+ ends.forEach((e,i)=>{const [x,z]=pinWorld(pins.get(e.join('/')));o.position.set(x,-B.thickness-.17,z);o.scale.set(.76,.44,.76);o.updateMatrix();solder.setMatrixAt(i,o.matrix)});g.add(solder)}
 }
 function lighting(){
  const studio=new T.Scene();studio.background=new T.Color(0x87929b);
@@ -173,7 +179,7 @@ function direction(){return V(Math.sin(form.phi)*Math.sin(form.theta),Math.cos(f
 function setCamera(){
  const n=direction();camera.position.copy(form.target).addScaledVector(n,180);camera.lookAt(form.target);camera.updateMatrixWorld();
  const right=V().setFromMatrixColumn(camera.matrixWorld,0),up=V().setFromMatrixColumn(camera.matrixWorld,1),t=Math.tan(camera.fov*Math.PI/360);
- let fit=0;for(const x of [-52,55])for(const y of [-6.5,13])for(const z of [-35,35]){
+ let fit=0;for(const x of [-52,55])for(const y of [-6.5,layoutId==='afe'?20.5:13])for(const z of [-35,35]){
  const v=V(x,y-3.8,z);fit=Math.max(fit,v.dot(n)+Math.max(Math.abs(v.dot(right))/(t*camera.aspect),Math.abs(v.dot(up))/t)*1.025)}
  camera.position.copy(form.target).addScaledVector(n,fit/form.zoom);camera.lookAt(form.target);camera.updateMatrixWorld();
 }
@@ -224,6 +230,7 @@ const mk=(tag,cls,txt)=>{const a=document.createElement(tag);if(cls)a.className=
 const button=(txt,fn,cls)=>{const e=mk('button',cls,txt);e.type='button';e.addEventListener('click',fn);return e};
 const swatch=color=>{const e=mk('span','dot');e.style.setProperty('--swatch',color);return e};
 const fmtPin=p=>p.id===p.name?p.id:p.id+' · '+p.name;
+const numeric=(v,n)=>v.toLocaleString('ru-RU',{minimumFractionDigits:n,maximumFractionDigits:n});
 const layerNames={parts:'Детали',labels:'Надписи на плате',...Object.fromEntries(Object.entries(data.groups).map(([k,v])=>[k,v[0]]))};
 function tab(t){
  state.tab=t;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.tab===t)));
@@ -247,7 +254,8 @@ function showCard(){
  function item(txt,action,label){const li=mk('li');li.append(mk('span','',txt));if(action)li.append(button(label,action));list.append(li)}
  if(f.type==='parts'){
   const c=parts.get(f.id);heading.textContent=c.ref+' · '+c.title;wrap.append(mk('small','',c.populated?c.value:'НЕ УСТАНАВЛИВАТЬ · '+c.value));note(c.about);
-  for(const p of c.pins){if(p.net)item(fmtPin(p),()=>choose('nets',p.net),p.net);else item(fmtPin(p)+' · свободен')}
+  note('В скобках указаны столбец и ряд со стороны компонентов.');
+  for(const p of c.pins){const label=fmtPin(p)+' ('+p.hole.join(', ')+')';if(p.net)item(label,()=>choose('nets',p.net),p.net);else item(label+' · свободен')}
  }else if(f.type==='nets'){
   const n=data.nets[f.id];heading.textContent=f.id;wrap.append(mk('small','',data.groups[n.group][0]));note('Выводов по схеме — '+n.ends.length+'. Перемычек в модели — '+n.paths.length+'.');
   for(const [ref,id] of n.ends){const p=pins.get(ref+'/'+id);item(ref+' · '+fmtPin(p),()=>choose('parts',ref),ref)}
@@ -256,6 +264,8 @@ function showCard(){
   for(const ref of refs)item(parts.get(ref).title,()=>choose('parts',ref),ref);
  }
  wrap.append(list);
+ if(f.type==='nets'){const n=data.nets[f.id],detail=mk('details','wire-detail');detail.append(mk('summary','','Длины перемычек · мм'));
+ for(const w of n.paths)detail.append(mk('p','',w.ends.map(e=>e.join('.')).join(' → ')+' · '+numeric(w.length_mm,1)));wrap.append(detail)}
 }
 function choose(type,id){
  state.focus=type?{type,id}:null;
@@ -277,16 +287,16 @@ const pinRing=new T.RingGeometry(.89,1.21,22);
 const ringMat=new T.MeshBasicMaterial({color:0xc9ffdb,side:T.DoubleSide,depthTest:false,depthWrite:false,toneMapped:false});
 function clearMarks(){if(!marks)return;for(const m of [...marks.children]){if(m.isLine)m.geometry.dispose();marks.remove(m)}}
 function outline(c){
- const [x,z]=[c.center[0]-B.width/2,c.center[1]-B.depth/2],[w,d,h]=c.size;
+ const [x,z]=[c.center[0]-B.width/2,c.center[1]-B.depth/2],[w,d,h]=c.bounds||c.size;
  const o=new T.LineLoop(new T.BufferGeometry().setFromPoints([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>V(x+u*(w/2+.5),h+.25,z+v*(d/2+.5)))),lineMat);o.renderOrder=10;marks.add(o);
 }
-function markPin(p){const [x,z]=mm(p.hole),o=new T.Mesh(pinRing,ringMat);o.position.set(x,-B.thickness-.5,z);o.rotation.x=Math.PI/2;o.renderOrder=11;marks.add(o)}
+function markPin(p){const [x,z]=pinWorld(p),o=new T.Mesh(pinRing,ringMat);o.position.set(x,-B.thickness-.5,z);o.rotation.x=Math.PI/2;o.renderOrder=11;marks.add(o)}
 function refreshScene(){
  document.querySelectorAll('[data-layer]').forEach(x=>x.checked=state.layers[x.dataset.layer]);$('xray').checked=state.xray;
  if(!pcb)return;clearMarks();for(const t of tags)t.element.remove();tags.length=0;
  const f=state.focus,refs=f?.type==='parts'?[f.id]:f?.type==='steps'?data.stages[Number(f.id)][1]:[],selected=new Set();
  if(f?.type==='nets'){selected.add(f.id);if(state.layers[data.nets[f.id].group])for(const end of data.nets[f.id].ends){
-  const p=pins.get(end.join('/'));markPin(p);if(data.nets[f.id].ends.length<=5){const [x,z]=mm(p.hole);tag(end[0]+' · '+p.id,V(x,-B.thickness-.85,z))}
+  const p=pins.get(end.join('/'));markPin(p);if(data.nets[f.id].ends.length<=5){const [x,z]=pinWorld(p);tag(end[0]+' · '+p.id,V(x,-B.thickness-.85,z))}
  }}
  for(const ref of refs){const c=parts.get(ref);if(state.layers.parts){outline(c);tag(ref,V(c.center[0]-B.width/2,c.size[2]+.55,c.center[1]-B.depth/2))}for(const p of c.pins)if(p.net)selected.add(p.net)}
  for(const g of partMesh.values())g.visible=state.layers.parts;
@@ -299,6 +309,12 @@ function refreshScene(){
  pcb.castShadow=!state.xray;padRoot.visible=!state.xray;silk.visible=state.layers.labels;invalidate();
 }
 function initUI(){
+ const select=$('layout');for(const [id,m] of Object.entries(models.variants)){const op=new Option(m.title+(id==='afe'?' · своя сверловка':''),id);select.add(op)}select.value=layoutId;
+ document.body.dataset.layout=layoutId;
+ select.onchange=()=>{const url=new URL(location.href);url.searchParams.set('layout',select.value);url.searchParams.set('view',state.view==='free'?'iso':state.view);location.assign(url.href)};
+ const m=data.metrics;
+ $('wire-total').textContent=numeric(m.total_mm/1000,2)+' м';$('wire-max').textContent=numeric(m.max_mm/10,1)+' см';
+ $('wire-note').textContent=m.count+' перемычек · длиннее 5 см — '+m.over50+'. Без запаса на пайку.';$('fit-note').hidden=layoutId!=='afe';
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(state.focus&&state.focus.type!==b.dataset.tab){state.focus=null;document.body.dataset.focus='';refreshScene()}tab(b.dataset.tab);$('inspector').scrollTop=0});
  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
  $('plus').onclick=()=>zoom(1.22);$('minus').onclick=()=>zoom(1/1.22);
@@ -309,7 +325,7 @@ function initUI(){
  for(const [k,name] of Object.entries(layerNames)){const label=mk('label'),input=mk('input');input.type='checkbox';input.dataset.layer=k;input.checked=state.layers[k];input.onchange=()=>{state.layers[k]=input.checked;refreshScene()};label.append(input,document.createTextNode(name));$('toggles').append(label)}
  $('xray').onchange=e=>{state.xray=e.target.checked;refreshScene()};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('layer-panel').hidden)closeLayers();else if(state.focus)choose(null)}});
- tab('parts');view('iso',false);
+ tab('parts');view(['iso','top','bottom'].includes(query.get('view'))?query.get('view'):'iso',false);
 }
 initUI();init3d();refreshScene();
 })();
