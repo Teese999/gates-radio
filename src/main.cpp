@@ -1412,7 +1412,7 @@ void setup() {
   bootId = esp_random();
   Serial.println("=================================");
   Serial.println("Проект: Умные Ворота (Web + React)");
-  Serial.println("ESP32 DevKit 38 pin");
+  Serial.println("ESP32 DevKit V1 30 pin (2x15)");
   Serial.println("=================================");
   Serial.println("Запуск системы...");
 

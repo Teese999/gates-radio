@@ -54,7 +54,9 @@ try{
   const x=stage.x+stage.width*u,y=stage.y+stage.height*v;await mouse('mousePressed',x,y,{button:'left',clickCount:1});await mouse('mouseReleased',x,y,{button:'left',clickCount:1});
   if(await js('document.body.dataset.focus==="parts/U1"')){hit=true;break}
  }
- assert.ok(hit,'Попадание мышью в U1');await click('#reset');await click('[data-view=bottom]');await settle();await shot('bottom');
+ assert.ok(hit,'Попадание мышью в U1');assert.equal(await js("document.querySelectorAll('#selection .pin-list li').length"),30);
+ for(const [a,net] of [['A1 · VIN','+5V'],['B1 · 3V3','+3V3'],['A2 · GND','GND'],['B2 · GND','GND']]){assert.ok(await js(`Array.from(document.querySelectorAll('#selection li')).some(el=>el.textContent.startsWith(${JSON.stringify(a+' (')})&&el.querySelector('button')?.textContent===${JSON.stringify(net)})`))}
+ await shot('devkit30');await click('#reset');await click('[data-view=bottom]');await settle();await shot('bottom');
  await click('[data-tab=nets]');assert.equal(await js("document.querySelectorAll('#choices [data-item]').length"),24);
  await click('[data-item=LIGHT]');assert.equal(await js("document.querySelectorAll('.model-tag').length"),2);assert.match(await js("document.querySelector('#selection').innerText"),/Q3/);
  assert.equal(await js("document.querySelector('[data-view=bottom]').getAttribute('aria-pressed')"),'true');await shot('light');
@@ -75,7 +77,7 @@ try{
   await js(`(()=>{const s=document.querySelector('#layout');s.value=${JSON.stringify(id)};s.dispatchEvent(new Event('change'));return true})()`);
   await until(`document.body?.dataset.ready==='3d' && document.body.dataset.layout===${JSON.stringify(id)} && location.search.includes('layout=${id}')`);await settle();
   assert.equal(await js("document.querySelector('[data-view=bottom]').getAttribute('aria-pressed')"),'true');
-  assert.match(await js("document.querySelector('#wire-note').textContent"),/57/);assert.equal(await js("document.querySelector('#fit-note').hidden"),id!=='afe');
+  assert.match(await js("document.querySelector('#wire-note').textContent"),/56/);assert.equal(await js("document.querySelector('#fit-note').hidden"),id!=='afe');
   await click('[data-tab=parts]');await click('[data-item=K1]');assert.match(await js("document.querySelector('#selection').innerText"),id==='hongfa'?/HFD3\/5/:id==='afe'?/BPM2-SS-205L/:/G5V-2-H1/);
   await click('[data-tab=nets]');await click('[data-item=ALLOW_UP]');await click('details summary');assert.ok(await js("document.querySelector('details').innerText.includes('→')"));
   await click('#reset');await click('[data-view=top]');await shot(id+'-top');await click('[data-view=bottom]');await shot(id+'-wires');
@@ -87,8 +89,10 @@ try{
  await click('header a');await until("document.querySelector('.view3d img')?.naturalWidth>0");await shot('entry');
  await click('.view3d');await until('document.body?.dataset.ready==="fallback"');assert.equal(await js('location.href'),url);
  await metrics(1080,704);await cmd('Page.navigate',{url:new URL('comparison.svg',url).href});
- await until("document.documentElement.localName==='svg' && document.querySelectorAll('polyline').length===228");
+ await until("document.documentElement.localName==='svg' && document.querySelectorAll('polyline').length===224");
  await shot('comparison');assert.deepEqual(errors,[]);
+ await metrics(1060,394);await cmd('Page.navigate',{url:new URL('esp32-30pin.svg',url).href});
+ await until("document.documentElement.localName==='svg' && document.querySelectorAll('text.pin').length===30");await shot('pinout');
  console.log('OK · сводный чертёж, переход со схемы, локальный WebGL, выбор мышью, 24 детали, 24 цепи, 4 раскладки, длины проводов, обе стороны, слои, сборка, мобильный экран и режим без WebGL.');
 }finally{
  const exit=new Promise(r=>{if(child.exitCode!==null||child.signalCode!==null)r();else child.once('close',r)});

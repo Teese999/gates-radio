@@ -1,10 +1,14 @@
 """Схема соединений и таблица цепей платы 5 В. Запуск из любой директории."""
 import csv
 import json
+import sys
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import esp32_devkit30 as devkit
+
 PROJECT = "gate-5v"
 # Номер вывода, обозначение на символе, имя электрической цепи.
 # Координаты центров заданы на сетке 1,27 мм. Без посадочных мест.
@@ -16,14 +20,7 @@ def part(ref, value, x, y, pins):
 
 
 part("J1", "Питание 5 В", 26, 23, [("1", "+5V", "+5V"), ("2", "0V", "GND")])
-part("U1", "ESP32-DevKitC 38P", 26, 72, [
-    ("J2.19", "5V", "+5V"), ("J2.1", "3V3", "+3V3"), ("J2.14", "GND", "GND"),
-    ("J3.1", "GND", "GND"), ("J3.7", "GND", "GND"),
-    ("J2.9", "IO25", "UP_EN"), ("J2.10", "IO26", "DOWN_EN"), ("J2.11", "IO27", "LIGHT_EN"),
-    ("J2.7", "IO32", "FB_A"), ("J2.8", "IO33", "FB_B"),
-    ("J3.6", "IO21", "RF_CSN"), ("J3.8", "IO19", "RF_GDO0"), ("J3.2", "IO23", "RF_GDO2"),
-    ("J3.9", "IO18", "RF_SCK"), ("J3.10", "IO5", "RF_MISO"), ("J3.3", "IO22", "RF_MOSI"),
-])
+part("U1", devkit.NAME, 34, 72, devkit.PINS)
 part("U2", "CC1101 3V3", 26, 136, [
     (name, name, net) for name, net in [
         ("VCC", "+3V3"), ("GND", "GND"), ("CSN", "RF_CSN"), ("GDO0", "RF_GDO0"),
@@ -79,20 +76,27 @@ def generate(destination=HERE):
     font = '(effects (font (size 1.27 1.27)))'
     stroke = '(stroke (width 0.254) (type default))'
     for ref, (value, x, y, pins) in parts.items():
-        h = len(pins) + 1
+        h = 16 if ref == "U1" else len(pins) + 1
         lib = f"Gate5V:{ref}"
         ref_prefix = ref.rstrip("0123456789")
         outline = f'(rectangle (start {xy(-10,h)}) (end {xy(10,-h)}) {stroke} (fill (type background)))'
         libpins, instancepins = [], []
         for j, (number, name, net) in enumerate(pins):
-            dy = len(pins) - 1 - 2*j
-            libpins.append(f'(pin passive line (at {xy(14,dy)} 180) (length 5.08) (name {q(name)} {font}) (number {q(number)} {font}))')
+            if ref == "U1":
+                # USB внизу символа, контакт 1 каждого ряда внизу. Слева A, справа B.
+                dx = -14 if number.startswith("A") else 14
+                dy = 2*(int(number[1:])-8)
+            else:
+                dx, dy = 14, len(pins)-1-2*j
+            angle = 0 if dx < 0 else 180
+            libpins.append(f'(pin passive line (at {xy(dx,dy)} {angle}) (length 5.08) (name {q(name)} {font}) (number {q(number)} {font}))')
             instancepins.append(f'(pin {q(number)} (uuid "{uid(ref+number)}"))')
-            pos = xy(x+14, y-dy)
+            pos = xy(x+dx, y-dy)
             if net is None:
                 body.append(f'(no_connect (at {pos}) (uuid "{uid(ref+number+"/nc")}"))')
             else:
-                body.append(f'(label {q(net)} (at {pos} 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "{uid(ref+number+"/label")}"))')
+                la, justify = (180, "right") if dx < 0 else (0, "left")
+                body.append(f'(label {q(net)} (at {pos} {la}) (effects (font (size 1.27 1.27)) (justify {justify} bottom)) (uuid "{uid(ref+number+"/label")}"))')
         libs.append(f'''(symbol "{lib}" (pin_names (offset 0.762)) (in_bom yes) (on_board yes)
   (property "Reference" "{ref_prefix}" (at 0 {mm(h+2)} 0) {font})
   (property "Value" {q(value)} (at 0 {mm(-h-2)} 0) {font})
@@ -110,7 +114,7 @@ def generate(destination=HERE):
     (destination / f"{PROJECT}.kicad_sch").write_text(
         f'''(kicad_sch (version 20230121) (generator eeschema)
   (uuid "{root}") (paper "A3")
-  (title_block (title "Контроллер ворот · 5 В") (rev "A") (comment 1 "Схема соединений. J2 замыкается на GND. Площадка датчика пока свободна."))
+  (title_block (title "Контроллер ворот · 5 В") (rev "B-30P") (comment 1 "Схема соединений. J2 замыкается на GND. Площадка датчика пока свободна."))
   (lib_symbols\n''' + "\n".join(libs) + ")\n" + "\n".join(body)
         + '\n  (sheet_instances (path "/" (page "1")))\n)\n', encoding="utf-8")
     with (destination / "wiring.csv").open("w", newline="", encoding="utf-8") as file:

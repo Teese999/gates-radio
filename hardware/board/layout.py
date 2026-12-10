@@ -9,6 +9,7 @@ from itertools import count
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import esp32_devkit30 as devkit
 from export_schematic import parts as schematic  # электрическая схема новой ревизии
 
 BOARD = dict(width=100, depth=70, thickness=1.6, pitch=2.54, cols=37, rows=25,
@@ -53,15 +54,15 @@ def placement():
             pads.append(dict(id=number, name=f, net=net, hole=list(hole)))
         result.append(dict(ref=ref, kind=kind, center=mm(center), size=size, pins=pads, title=title,
                            value=value, about=about, populated=ref not in ('R7', 'R8')))
-    h, free = {}, {}
-    for header, row, names in [
-        (2, 3, '3V3 EN VP VN IO34 IO35 IO32 IO33 IO25 IO26 IO27 IO14 IO12 GND IO13 D2 D3 CMD 5V'),
-        (3, 13, 'GND IO23 IO22 TX RX IO21 GND IO19 IO18 IO5 IO17 IO16 IO4 IO0 IO2 IO15 D1 D0 CLK'),
-    ]:
-        for i, name in enumerate(names.split(), 1):
-            pin = f'J{header}.{i}'
-            h[pin], free[pin] = (21-i, row), name
-    add('U1', 'esp', (11,8), [55,27,12], h, 'ESP32 DevKit', 'Контроллер на двух гнёздах 1×19. USB слева, печатная антенна справа. Между рядами 25,4 мм.', free)
+    row_gap = round(devkit.ROW_SPAN_MM / BOARD['pitch'])
+    if not math.isclose(devkit.PIN_PITCH_MM, BOARD['pitch']) or not math.isclose(row_gap*BOARD['pitch'],devkit.ROW_SPAN_MM):
+        raise ValueError('Гребёнки ESP32 не попадают в выбранную сетку платы')
+    holes={f'{row}{i}':(i+2,3+(row=='B')*row_gap) for row,marks in devkit.ROWS.items() for i in range(1,len(marks)+1)}
+    add('U1','esp',(10,3+row_gap/2),[*devkit.BODY_MM,12],holes,'ESP32 DevKit V1 · 30 выводов',
+        'Два гнезда 1×15, CP2102, USB-C слева. A1 (VIN) и B1 (3V3) у USB. A2 и B2 — GND. '
+        'Шаг 2,54 мм. Для модели между центрами рядов принято 25,4 мм, проверьте на своём экземпляре.')
+    for pad in result[-1]['pins']:
+        pin=pad['id'];pad['mark']=devkit.ROWS[pin[0]][int(pin[1:])-1]
     radio = {key:(26+i%2,5+i//2) for i,key in enumerate(('GND','VCC','GDO0','CSN','SCK','MOSI','MISO','GDO2'))}
     add('U2','radio',(30.3,6.5),[26.5,14,9],radio,'Приёмник CC1101','Гнездо 2×4 и SMA справа. Порядок выводов взят из модели модуля исходного проекта. Сверить маркировку своего CC1101.')
     for i,c in enumerate((3,13),1):

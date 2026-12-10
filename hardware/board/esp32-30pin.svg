@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="394" viewBox="0 0 1060 394" role="img" aria-labelledby="title desc">
+<title id="title">ESP32 DevKit V1 · 30 выводов</title><desc id="desc">Вид со стороны компонентов. USB-C слева, антенна справа. Ряд A сверху от VIN до EN, ряд B снизу от 3V3 до D23. У каждого вывода подписана цепь проекта.</desc>
+<style>text{font-family:system-ui,sans-serif;fill:#173b35}.pin,.net,.id{text-anchor:middle;font-family:ui-monospace,monospace}.pin{font-size:15px;font-weight:700}.net,.id{font-size:10px}.id{fill:#63776f} .white{fill:#e2eee7;font-weight:600}.sub{fill:#4b675c;font-size:15px}</style>
+<rect width="1060" height="394" rx="12" fill="#eff5f1"/><text x="28" y="39" font-size="26" font-weight="680">ESP32 DevKit V1 · 30 выводов</text><text x="28" y="66" class="sub">Вид сверху. Отсчёт в каждом ряду — от USB-C к антенне. Под надписью вывода указана цепь блока ворот.</text>
+<rect x="55" y="142" width="953" height="101" rx="12" fill="#325d50"/><rect x="35" y="173" width="69" height="41" rx="13" fill="#c0ced0"/><rect x="36" y="181" width="9" height="25" rx="4" fill="#25434a"/>
+<text x="115" y="200" class="white">USB-C</text><rect x="256" y="170" width="90" height="47" rx="4" fill="#283b3c"/><text x="271" y="199" class="white">CP2102</text>
+<rect x="566" y="158" width="214" height="68" rx="5" fill="#abc0b9"/><text x="606" y="198" font-size="17" font-weight="650">ESP-WROOM-32</text>
+<path d="M811 175h14v34h16v-34h15v34h16v-34h16v34h16v-34h18" fill="none" stroke="#d8ac5a" stroke-width="4"/><text x="935" y="198" class="white" font-size="12">ANT</text>
+<text x="28" y="115" font-size="18" font-weight="700">A</text>
+<rect x="40.0" y="83" width="56" height="47" rx="5" fill="#edc169"/>
+<text class="id" x="68.0" y="94">A1</text><text class="pin" x="68.0" y="111">VIN</text><text class="net" x="68.0" y="124">+5V</text>
+<circle cx="68.0" cy="152" r="4" fill="#e2ac5d"/>
+<rect x="105.8" y="83" width="56" height="47" rx="5" fill="#a7b6ba"/>
+<text class="id" x="133.8" y="94">A2</text><text class="pin" x="133.8" y="111">GND</text><text class="net" x="133.8" y="124">GND</text>
+<circle cx="133.8" cy="152" r="4" fill="#e2ac5d"/>
+<rect x="171.6" y="83" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="199.6" y="94">A3</text><text class="pin" x="199.6" y="111">D13</text><text class="net" x="199.6" y="124">—</text>
+<circle cx="199.6" cy="152" r="4" fill="#e2ac5d"/>
+<rect x="237.4" y="83" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="265.4" y="94">A4</text><text class="pin" x="265.4" y="111">D12</text><text class="net" x="265.4" y="124">—</text>
+<circle cx="265.4" cy="152" r="4" fill="#e2ac5d"/>
+<rect x="303.2" y="83" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="331.2" y="94">A5</text><text class="pin" x="331.2" y="111">D14</text><text class="net" x="331.2" y="124">—</text>
+<circle cx="331.2" cy="152" r="4" fill="#e2ac5d"/>
+<rect x="369.0" y="83" width="56" height="47" rx="5" fill="#a8cfb4"/>
+<text class="id" x="397.0" y="94">A6</text><text class="pin" x="397.0" y="111">D27</text><text class="net" x="397.0" y="124">LIGHT_EN</text>
+<circle cx="397.0" cy="152" r="4" fill="#e2ac5d"/>
+<rect x="434.8" y="83" width="56" height="47" rx="5" fill="#a8cfb4"/>
+<text class="id" x="462.8" y="94">A7</text><text class="pin" x="462.8" y="111">D26</text><text class="net" x="462.8" y="124">DOWN_EN</text>
+<circle cx="462.8" cy="152" r="4" fill="#e2ac5d"/>
+<rect x="500.6" y="83" width="56" height="47" rx="5" fill="#a8cfb4"/>
+<text class="id" x="528.6" y="94">A8</text><text class="pin" x="528.6" y="111">D25</text><text class="net" x="528.6" y="124">UP_EN</text>
+<circle cx="528.6" cy="152" r="4" fill="#e2ac5d"/>
+<rect x="566.4" y="83" width="56" height="47" rx="5" fill="#dac8e8"/>
+<text class="id" x="594.4" y="94">A9</text><text class="pin" x="594.4" y="111">D33</text><text class="net" x="594.4" y="124">FB_B</text>
+<circle cx="594.4" cy="152" r="4" fill="#e2ac5d"/>
+<rect x="632.2" y="83" width="56" height="47" rx="5" fill="#dac8e8"/>
+<text class="id" x="660.2" y="94">A10</text><text class="pin" x="660.2" y="111">D32</text><text class="net" x="660.2" y="124">FB_A</text>
+<circle cx="660.2" cy="152" r="4" fill="#e2ac5d"/>
+<rect x="698.0" y="83" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="726.0" y="94">A11</text><text class="pin" x="726.0" y="111">D35</text><text class="net" x="726.0" y="124">—</text>
+<circle cx="726.0" cy="152" r="4" fill="#e2ac5d"/>
+<rect x="763.8" y="83" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="791.8" y="94">A12</text><text class="pin" x="791.8" y="111">D34</text><text class="net" x="791.8" y="124">—</text>
+<circle cx="791.8" cy="152" r="4" fill="#e2ac5d"/>
+<rect x="829.6" y="83" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="857.6" y="94">A13</text><text class="pin" x="857.6" y="111">VN</text><text class="net" x="857.6" y="124">—</text>
+<circle cx="857.6" cy="152" r="4" fill="#e2ac5d"/>
+<rect x="895.4" y="83" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="923.4" y="94">A14</text><text class="pin" x="923.4" y="111">VP</text><text class="net" x="923.4" y="124">—</text>
+<circle cx="923.4" cy="152" r="4" fill="#e2ac5d"/>
+<rect x="961.2" y="83" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="989.2" y="94">A15</text><text class="pin" x="989.2" y="111">EN</text><text class="net" x="989.2" y="124">—</text>
+<circle cx="989.2" cy="152" r="4" fill="#e2ac5d"/>
+<text x="28" y="288" font-size="18" font-weight="700">B</text>
+<rect x="40.0" y="256" width="56" height="47" rx="5" fill="#c2da9a"/>
+<text class="id" x="68.0" y="267">B1</text><text class="pin" x="68.0" y="284">3V3</text><text class="net" x="68.0" y="297">+3V3</text>
+<circle cx="68.0" cy="234" r="4" fill="#e2ac5d"/>
+<rect x="105.8" y="256" width="56" height="47" rx="5" fill="#a7b6ba"/>
+<text class="id" x="133.8" y="267">B2</text><text class="pin" x="133.8" y="284">GND</text><text class="net" x="133.8" y="297">GND</text>
+<circle cx="133.8" cy="234" r="4" fill="#e2ac5d"/>
+<rect x="171.6" y="256" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="199.6" y="267">B3</text><text class="pin" x="199.6" y="284">D15</text><text class="net" x="199.6" y="297">—</text>
+<circle cx="199.6" cy="234" r="4" fill="#e2ac5d"/>
+<rect x="237.4" y="256" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="265.4" y="267">B4</text><text class="pin" x="265.4" y="284">D2</text><text class="net" x="265.4" y="297">—</text>
+<circle cx="265.4" cy="234" r="4" fill="#e2ac5d"/>
+<rect x="303.2" y="256" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="331.2" y="267">B5</text><text class="pin" x="331.2" y="284">D4</text><text class="net" x="331.2" y="297">—</text>
+<circle cx="331.2" cy="234" r="4" fill="#e2ac5d"/>
+<rect x="369.0" y="256" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="397.0" y="267">B6</text><text class="pin" x="397.0" y="284">RX2</text><text class="net" x="397.0" y="297">—</text>
+<circle cx="397.0" cy="234" r="4" fill="#e2ac5d"/>
+<rect x="434.8" y="256" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="462.8" y="267">B7</text><text class="pin" x="462.8" y="284">TX2</text><text class="net" x="462.8" y="297">—</text>
+<circle cx="462.8" cy="234" r="4" fill="#e2ac5d"/>
+<rect x="500.6" y="256" width="56" height="47" rx="5" fill="#afd4e1"/>
+<text class="id" x="528.6" y="267">B8</text><text class="pin" x="528.6" y="284">D5</text><text class="net" x="528.6" y="297">RF_MISO</text>
+<circle cx="528.6" cy="234" r="4" fill="#e2ac5d"/>
+<rect x="566.4" y="256" width="56" height="47" rx="5" fill="#afd4e1"/>
+<text class="id" x="594.4" y="267">B9</text><text class="pin" x="594.4" y="284">D18</text><text class="net" x="594.4" y="297">RF_SCK</text>
+<circle cx="594.4" cy="234" r="4" fill="#e2ac5d"/>
+<rect x="632.2" y="256" width="56" height="47" rx="5" fill="#afd4e1"/>
+<text class="id" x="660.2" y="267">B10</text><text class="pin" x="660.2" y="284">D19</text><text class="net" x="660.2" y="297">RF_GDO0</text>
+<circle cx="660.2" cy="234" r="4" fill="#e2ac5d"/>
+<rect x="698.0" y="256" width="56" height="47" rx="5" fill="#afd4e1"/>
+<text class="id" x="726.0" y="267">B11</text><text class="pin" x="726.0" y="284">D21</text><text class="net" x="726.0" y="297">RF_CSN</text>
+<circle cx="726.0" cy="234" r="4" fill="#e2ac5d"/>
+<rect x="763.8" y="256" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="791.8" y="267">B12</text><text class="pin" x="791.8" y="284">RX0</text><text class="net" x="791.8" y="297">—</text>
+<circle cx="791.8" cy="234" r="4" fill="#e2ac5d"/>
+<rect x="829.6" y="256" width="56" height="47" rx="5" fill="#dfe9e3"/>
+<text class="id" x="857.6" y="267">B13</text><text class="pin" x="857.6" y="284">TX0</text><text class="net" x="857.6" y="297">—</text>
+<circle cx="857.6" cy="234" r="4" fill="#e2ac5d"/>
+<rect x="895.4" y="256" width="56" height="47" rx="5" fill="#afd4e1"/>
+<text class="id" x="923.4" y="267">B14</text><text class="pin" x="923.4" y="284">D22</text><text class="net" x="923.4" y="297">RF_MOSI</text>
+<circle cx="923.4" cy="234" r="4" fill="#e2ac5d"/>
+<rect x="961.2" y="256" width="56" height="47" rx="5" fill="#afd4e1"/>
+<text class="id" x="989.2" y="267">B15</text><text class="pin" x="989.2" y="284">D23</text><text class="net" x="989.2" y="297">RF_GDO2</text>
+<circle cx="989.2" cy="234" r="4" fill="#e2ac5d"/>
+<text x="28" y="341" font-size="15" font-weight="650">A1 (VIN) — вход +5 В. B1 (3V3) — выход питания CC1101. A2 и B2 — общий минус.</text>
+<text x="28" y="368" class="sub">Шаг 2,54 мм. Между осями рядов в модели 25,4 мм. До пайки примерьте свой модуль. Рисунок без масштаба.</text></svg>

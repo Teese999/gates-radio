@@ -22,11 +22,11 @@ a{color:#005a77;text-underline-offset:.18em}.links{display:flex;flex-wrap:wrap;g
 @media(max-width:620px){.view3d{gap:10px;padding-right:10px}.view3d img{width:78px;height:85px}.view3d em{font-size:.77rem}main{padding:18px 10px 28px}.intro,.bottom{grid-template-columns:1fr}.panel,.card{padding:13px}.diagram svg{min-width:540px}.scroll{overflow-x:auto}}
 @media print{body{background:white}main{padding:0}.panel,.card{break-inside:avoid}.controls,.links{display:none}}
 </style></head><body><main>
-<header><div class="kicker">ESP32 DEVKIT · CC1101 · РЕВИЗИЯ 5 В</div>
+<header><div class="kicker">ESP32 DEVKIT V1 · 30 PIN · CC1101 · РЕВИЗИЯ 5 В</div>
 <h1>Блок управления воротами</h1><p class="lead">Отдельная плата уже питает привод и лампу. Этот блок удерживает нужный управляющий провод на общем минусе. Размыкание контакта останавливает движение.</p>
 <a class="view3d" href="hardware/board/index.html"><img src="hardware/board/preview.webp" alt=""><span><strong>Открыть плату в 3D</strong><em>Четыре раскладки, провода со стороны пайки и длины перемычек</em></span><b aria-hidden="true">↗</b></a></header>
 <div class="intro">
-<section class="card"><small>J1 · ВХОД</small><h2>Питание от готовой платы</h2><div class="ports"><span class="port">1 &nbsp;+5 В</span><span class="port">2 &nbsp;GND</span></div><p>+5 В идут на вывод 5V DevKit и катушки K1/K2. От вывода 3V3 DevKit питается CC1101.</p></section>
+<section class="card"><small>J1 · ВХОД</small><h2>Питание от готовой платы</h2><div class="ports"><span class="port">1 &nbsp;+5 В</span><span class="port">2 &nbsp;GND</span></div><p>+5 В идут на VIN (U1.A1) 30-контактного DevKit и катушки K1/K2. От вывода 3V3 (U1.B1) питается CC1101.</p></section>
 <section class="card"><small>J2 · ВЫХОДЫ</small><h2>Три провода управления</h2><div class="ports"><span class="port">1 &nbsp;Вверх</span><span class="port">2 &nbsp;Вниз</span><span class="port">3 &nbsp;Свет</span></div><p>У всех трёх возврат через J1.2. При отпущенном выходе контроллер не подаёт на провод напряжение.</p></section>
 </div>
 <section class="panel diagram"><small>КОНТАКТЫ · ЛОКАЛЬНАЯ МОДЕЛЬ</small><h2>Путь от каждого провода до минуса</h2>

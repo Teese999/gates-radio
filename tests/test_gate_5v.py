@@ -80,6 +80,20 @@ class Controller5V(unittest.TestCase):
         self.assertEqual(self.nets["U2", "VCC"], "+3V3")
         self.assertEqual(self.nets["U2", "GND"], "GND")
 
+    def test_30pin_symbol_connects_labels_at_real_pin_endpoints(self):
+        # Независимая проверка координат в сохранённой схеме (символ двухсторонний).
+        source=(HW/'gate-5v.kicad_sch').read_text()
+        pins=source.split('(symbol "U1_1_1"',1)[1].split('(symbol "Gate5V:U2"',1)[0]
+        at=re.search(r'\(symbol \(lib_id "Gate5V:U1"\) \(at ([\d.]+) ([\d.]+) 0\)',source)
+        cx,cy=map(float,at.groups());found=set()
+        for dx,dy,angle,num in re.findall(r'\(pin passive line \(at ([-\d.]+) ([-\d.]+) (0|180)\).*?\(number "([AB]\d+)"',pins):
+            found.add(num);left=num[0]=='A';x,y=cx+float(dx),cy-float(dy)
+            self.assertEqual(int(angle),0 if left else 180);self.assertEqual(float(dx)<0,left)
+            net=self.nets.get(('U1',num));entry=f'(at {x:.2f} {y:.2f}'
+            if net:self.assertIn(f'(label "{net}" {entry} {180 if left else 0})',source)
+            else:self.assertIn(f'(no_connect {entry})',source)
+        self.assertEqual(found,{f'{r}{i}' for r in 'AB' for i in range(1,16)})
+
     def test_exports_match_source(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location("gate_schematic", HW / "export_schematic.py")

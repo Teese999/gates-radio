@@ -14,6 +14,7 @@ HW = ROOT / 'hardware'
 VIEW = HW / 'board'
 sys.path.insert(0, str(VIEW))
 from build_viewer import bundle, render
+from devkit_drawing import pinout_svg
 from report import comparison, cutlist, drawings
 from layout import mm, model, length_mm
 
@@ -74,14 +75,31 @@ class BoardView5V(unittest.TestCase):
         actual = {(c['ref'], p['id']): (p['net'], p['name'])
                   for c in self.parts.values() for p in c['pins'] if p['net']}
         self.assertEqual(self.wiring, actual)
-        self.assertEqual(len(actual), 81)
+        self.assertEqual(len(actual), 80)
         self.assertEqual({ref for ref, pin in actual}, set(self.parts))
         self.assertEqual(len(self.parts), 24)
         self.assertEqual({c['ref'] for c in self.parts.values() if not c['populated']}, {'R7', 'R8'})
         stages = [ref for _, refs, _ in self.model['stages'] for ref in refs]
         self.assertEqual(Counter(stages), Counter(self.parts.keys()))
-        self.assertEqual(len(self.parts['U1']['pins']), 38)
+        self.assertEqual(len(self.parts['U1']['pins']), 30)
         self.assertEqual(len(self.parts['U2']['pins']), 8)
+
+    def test_devkit_30pin_headers_from_usb(self):
+        c=self.parts['U1']; pins={p['id']:p for p in c['pins']}
+        labels={'A':'VIN GND D13 D12 D14 D27 D26 D25 D33 D32 D35 D34 VN VP EN',
+                'B':'3V3 GND D15 D2 D4 RX2 TX2 D5 D18 D19 D21 RX0 TX0 D22 D23'}
+        nets={'A1':'+5V','B1':'+3V3','A2':'GND','B2':'GND','A8':'UP_EN','A7':'DOWN_EN','A6':'LIGHT_EN',
+              'A10':'FB_A','A9':'FB_B','B11':'RF_CSN','B10':'RF_GDO0','B15':'RF_GDO2',
+              'B9':'RF_SCK','B8':'RF_MISO','B14':'RF_MOSI'}
+        self.assertIn('USB-C',c['value']);self.assertIn('CP2102',c['value'])
+        self.assertEqual(len(pins),30)
+        for row,marks in labels.items():
+            ordered=[pins[row+str(i)] for i in range(1,16)];self.assertEqual([p['mark'] for p in ordered],marks.split())
+            x,y=ordered[0]['hole'];self.assertEqual([p['hole'] for p in ordered],[[x+i,y] for i in range(15)])
+            for p in ordered:self.assertEqual(p['net'],nets.get(p['id']))
+        self.assertEqual(pins['A1']['hole'][0],pins['B1']['hole'][0]);self.assertEqual(pins['B1']['hole'][1]-pins['A1']['hole'][1],10)
+        self.assertAlmostEqual(math.dist(mm(pins['A1']['hole']),mm(pins['A15']['hole'])),35.56)
+        self.assertEqual(c['size'][:2],[51.0,28.0])
 
     def test_holes_and_bodies(self):
         board = self.model['board']
@@ -166,7 +184,7 @@ class BoardView5V(unittest.TestCase):
                 reached.add(e)
                 stack.extend(neighbors[e]-reached)
             self.assertEqual(reached, ends)
-        self.assertEqual(sum(len(n['paths']) for n in self.nets.values()),57)
+        self.assertEqual(sum(len(n['paths']) for n in self.nets.values()),56)
 
         stats=self.model['metrics']
         self.assertAlmostEqual(sum(lengths),stats['total_mm'],places=3)
@@ -192,9 +210,10 @@ class PublishedLayouts(unittest.TestCase):
             if k!='original':self.assertLess(m['metrics']['total_mm'],models['variants']['original']['metrics']['total_mm'])
         for path,fn in [('jumpers.csv',cutlist),('comparison.md',comparison),('comparison.svg',drawings)]:
             self.assertEqual((VIEW/path).read_text(),fn(models))
+        self.assertEqual((VIEW/'esp32-30pin.svg').read_text(),pinout_svg())
         rows=list(csv.DictReader(cutlist(models).splitlines()))
         for k,m in models['variants'].items():
-            wires=[r for r in rows if r['layout']==k];self.assertEqual(len(wires),57)
+            wires=[r for r in rows if r['layout']==k];self.assertEqual(len(wires),56)
             self.assertAlmostEqual(sum(float(r['length_mm']) for r in wires),m['metrics']['total_mm'],delta=.01)
             self.assertEqual(sum(int(r['adjacent_bridge']) for r in wires),m['metrics']['adjacent'])
         self.assertIn('href="hardware/board/index.html"', (ROOT/'index.html').read_text(encoding='utf-8'))

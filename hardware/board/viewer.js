@@ -42,8 +42,10 @@ function addLegs(c,g,height=.28){for(const p of c.pins){const [x,z]=pinLocal(c,p
 function socket(g,x,z,w,d,h=4){plate(g,x,.08,z,w,d,h,mats.dark,.35)}
 function tiny(g,x,y,z,w,d,mat){box(g,x,y+.16,z,w,.32,d,mat);for(const s of [-1,1])box(g,x+s*w*.42,y+.16,z,w*.17,.34,d+.04,mats.silver)}
 function esp(c,g){
- const [w,d]=c.size, y=4.25;for(const z of [-12.7,12.7])socket(g,0,z,48.2,2.4,4);
- const outline=roundedPath(w,d,1.3);for(const x of [-25.5,25.5])for(const z of [-11.2,11.2])hole(outline,x,z,.95);
+ const [w,d]=c.size,y=4.25;for(const row of ['A','B']){
+  const [a,z]=coords(c,row+'1'),[b]=coords(c,row+'15');socket(g,(a+b)/2,z,Math.abs(b-a)+B.pitch,2.4,4);
+ }
+ const outline=roundedPath(w,d,1.3);for(const x of [-w/2+2.35,w/2-2.35])for(const z of [-d/2+2.35,d/2-2.35])hole(outline,x,z,1.3);
  extrude(g,outline,[mats.pcb,material(0x605940)],0,y,0,1.35);const top=y+1.35;
  // Гребёнки и металлизированные отверстия DevKit.
  for(const p of c.pins){const [x,z]=pinLocal(c,p);cylinder(g,x,top+.035,z,.8,.07,mats.gold);box(g,x,top+.15,z,.48,.30,.48,mats.silver)}
@@ -54,13 +56,20 @@ function esp(c,g){
  graphic(g,19.5,top+.96,0,7.1,14.6,tex(128,256,(ct,W,H)=>{
    ct.fillStyle='#28322c';ct.fillRect(0,0,W,H);ct.strokeStyle='#d2a449';ct.lineWidth=7;ct.beginPath();ct.moveTo(5,15);
    for(let z=18,i=0;z<H-14;z+=26,i++){ct.lineTo(i%2?20:95,z);ct.lineTo(i%2?20:95,z+20)}ct.stroke()}));
- const portX=-25.5;
- plate(g,portX,top,0,8.5,8.4,2.7,mats.silver,.58);
- box(g,portX-4.32,top+1.4,0,.13,1.92,6.65,mats.dark);box(g,portX-4.42,top+1.32,0,.17,.4,4.8,mats.ins);
- for(const z of [-6.9,6.9]){plate(g,-20.4,top,z,4.05,3.55,.88,mats.silver);box(g,-20.4,top+1.2,z,2.3,.65,1.8,mats.ic)}
- plate(g,-11.5,top+.13,-2,4.7,4.7,.95,mats.ic);for(const side of [-1,1])for(let i=0;i<6;i++)box(g,-13.1+i*.65,top+.28,-2+side*2.7,.3,.28,.8,mats.silver);
+ // USB-C с симметричным металлическим устьем и центральным язычком. Выход налево.
+ const face=-w/2-1.6,usbY=top+1.65;
+ const shell=roundedPath(8.9,3.2,1.45),cutout=roundedPath(7.85,2.35,1.12);
+ const inner=new T.Path();inner.curves=cutout.curves;shell.holes.push(inner);
+ const shellGeo=new T.ExtrudeGeometry(shell,{depth:7.15,bevelEnabled:false,curveSegments:8});
+ shellGeo.rotateY(Math.PI/2);mesh(g,shellGeo,mats.silver,face,usbY,0);
+ box(g,face+6.9,usbY,0,.2,2.38,7.9,mats.ins);box(g,face+3.65,usbY,0,5.75,.52,6.1,mats.ic);
+ for(let k=0;k<8;k++)box(g,face+1.5,usbY+.27,(k-3.5)*.62,1.1,.04,.22,mats.gold);
+ for(const z of [-7.3,7.3]){plate(g,-w/2+4.4,top,z,4.05,3.55,.88,mats.silver);box(g,-w/2+4.4,top+1.2,z,2.3,.65,1.8,mats.ic)}
+ plate(g,-11.1,top+.13,-2,5,5,.95,mats.ic);
+ for(const side of [-1,1])for(let i=0;i<7;i++){box(g,-12.6+i*.50,top+.28,-2+side*2.52,.26,.26,.62,mats.silver);box(g,-11.1+side*2.52,top+.28,-3.5+i*.50,.62,.26,.26,mats.silver)}
+ inscription(g,-11.1,top+1.28,-2,4,1.25,['CP2102']);
  for(let i=0;i<9;i++)tiny(g,-15+(i%5)*2.25,top,4.3+Math.floor(i/5)*2.3,1.5,.74,i%3===0?mats.ic:mats.ceramic);
- graphic(g,0,top+.10,0,w,d,tex(1100,540,(ct,W,H)=>{ct.fillStyle='#cbdbd7';ct.font='bold 14px monospace';ct.textAlign='center';for(const p of c.pins){const [x,z]=pinLocal(c,p);ct.fillText(p.name.replace('IO',''),(x/w+.5)*W,(z>0?.89:.14)*H,46)}ct.font='bold 21px monospace';ct.fillText('ESP32 DEVKIT',W*.48,H*.81)}));
+ graphic(g,0,top+.10,0,w,d,tex(1100,540,(ct,W,H)=>{ct.fillStyle='#cbdbd7';ct.font='bold 14px monospace';ct.textAlign='center';for(const p of c.pins){const [x,z]=pinLocal(c,p);ct.fillText(p.mark||p.name,(x/w+.5)*W,(z>0?.89:.14)*H,46)}ct.font='bold 21px monospace';ct.fillText('DEVKIT V1  ·  30P',W*.45,H*.80)}));
 }
 function radio(c,g){
  const [w,d]=c.size, t=5.5; const [p0x,p0z]=coords(c,'GND'),[p1x,p1z]=coords(c,'GDO2');
@@ -131,7 +140,7 @@ function substrate(){
  for(const [x,z] of B.mounts){for(const s of [-1,1]){const r=mesh(padRoot,new T.RingGeometry(1.59,2.38,30),ink,x-B.width/2,s<0?.045:-B.thickness-.045,z-B.depth/2);r.rotation.x=s*Math.PI/2;r.castShadow=false}}
  const fx=20, print=tex(B.width*fx,B.depth*fx,(ct)=>{
    ct.scale(fx,fx);ct.lineWidth=.15;ct.strokeStyle='#c8e5ce';ct.fillStyle='#e3f0d9';ct.font='bold 1.65px monospace';ct.textAlign='left';ct.textBaseline='middle';
-   ct.fillText('GATE  /  5V',9,2.28);ct.font='1.38px monospace';ct.fillText('DEVKIT 38   ·   RX',33,2.28);
+   ct.fillText('GATE  /  5V',9,2.28);ct.font='1.38px monospace';ct.fillText('DEVKIT 30   ·   RX',33,2.28);
    for(const c of data.components){const [x,z]=c.center,[w,d]=c.bounds||c.size;
     ct.setLineDash(c.populated?[]:[.7,.45]);ct.lineWidth=.12;ct.strokeRect(x-w/2-.25,z-d/2-.25,w+.5,d+.5);
     ct.setLineDash([]);ct.font='bold 1.55px monospace';ct.textAlign='center';
@@ -229,7 +238,7 @@ function bindPointer(){
 const mk=(tag,cls,txt)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(txt!=null)a.textContent=txt;return a};
 const button=(txt,fn,cls)=>{const e=mk('button',cls,txt);e.type='button';e.addEventListener('click',fn);return e};
 const swatch=color=>{const e=mk('span','dot');e.style.setProperty('--swatch',color);return e};
-const fmtPin=p=>p.id===p.name?p.id:p.id+' · '+p.name;
+const fmtPin=p=>p.id===p.name?p.id:p.id+' · '+(p.mark||p.name)+(p.mark&&p.mark!==p.name?' / '+p.name:'');
 const numeric=(v,n)=>v.toLocaleString('ru-RU',{minimumFractionDigits:n,maximumFractionDigits:n});
 const layerNames={parts:'Детали',labels:'Надписи на плате',...Object.fromEntries(Object.entries(data.groups).map(([k,v])=>[k,v[0]]))};
 function tab(t){
