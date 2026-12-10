@@ -1,0 +1,24 @@
+"""Сборка автономного HTML без CDN и запросов file:// к данным."""
+import json
+from pathlib import Path
+from layout import model
+
+HERE = Path(__file__).resolve().parent
+
+
+def render():
+    text = (HERE / 'viewer.html').read_text(encoding='utf-8')
+    three = (HERE.parent/'legacy-main/board/vendor/three.min.js').read_text(encoding='utf-8')
+    license_text = (HERE/'three.LICENSE.txt').read_text(encoding='utf-8')
+    content = {'/* @STYLE@ */': (HERE/'viewer.css').read_text(encoding='utf-8'),
+               '@MODEL@': json.dumps(model(), ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c'),
+               '/* @THREE@ */': '/*\n' + license_text + '*/\n' + three,
+               '/* @JS@ */': (HERE/'viewer.js').read_text(encoding='utf-8')}
+    for key, value in content.items():
+        assert text.count(key) == 1
+        text = text.replace(key, value)
+    return text
+
+
+if __name__ == '__main__':
+    (HERE/'index.html').write_text(render(), encoding='utf-8')

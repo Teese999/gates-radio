@@ -47,12 +47,13 @@ ROOT = Path('.').resolve()
 def noise(sf):
     sf = sf or ''
     return ('data/static/' in sf or '/build/' in sf or 'graphify-out/' in sf
+            or Path(sf).as_posix().endswith('hardware/board/index.html')
             or '.claude' in sf or sf.endswith('.min.js')
             or (sf.endswith('.js') and 'main.' in Path(sf).name))
 
 # 1. detect + filter
 det = detect(ROOT)
-def keep(p): return 'graphify-out/' not in p and '.claude' not in p
+def keep(p): return not noise(str(p))
 for k in list(det['files']): det['files'][k] = [p for p in det['files'][k] if keep(p)]
 det['total_files'] = sum(len(v) for v in det['files'].values())
 

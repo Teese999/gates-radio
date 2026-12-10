@@ -1,0 +1,149 @@
+"""Предложенная расстановка на макетной плате. Координаты отверстий от 1, вид сверху."""
+from __future__ import annotations
+
+import heapq
+import sys
+from itertools import count
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from export_schematic import parts as schematic  # электрическая схема новой ревизии
+
+BOARD = dict(width=100, depth=70, thickness=1.6, pitch=2.54, cols=37, rows=25,
+             mounts=[[3.3, 3.3], [96.7, 3.3], [96.7, 66.7], [3.3, 66.7]])
+GROUPS = {
+    'power': ['Питание', '#f1a94d'], 'return': ['Общий минус', '#9cabb8'],
+    'radio': ['Радиомодуль', '#5bc3ef'], 'drive': ['Управление', '#e795a8'],
+    'sense': ['Обратная связь', '#b69bef'],
+}
+STAGES = [
+    ('Ввод питания', ['J1', 'C1', 'C2'], 'J1 принимает стабилизированные 5 В и общий минус от внешней платы.'),
+    ('Контроллер и радио', ['U1', 'U2', 'C3', 'C4'], 'Две гребёнки держат ESP32. Радиомодуль получает 3,3 В. Разъём SMA обращён к краю платы.'),
+    ('Ключи выходов', ['Q1', 'Q2', 'Q3', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6'], 'Q1 и Q2 управляют катушками. Q3 отдельно замыкает провод света на минус.'),
+    ('Реле движения', ['K1', 'K2', 'D1', 'D2'], 'Два реле с катушками 5 В и двумя группами контактов удерживают направление. У каждой катушки свой защитный диод.'),
+    ('Внешние провода', ['J2', 'J3', 'R7', 'R8'], 'На J2 выходят три команды. J3 оставлен для будущего датчика. На R7 и R8 показаны только пустые площадки.'),
+]
+
+
+def category(net):
+    if net.startswith('+'): return 'power'
+    if net == 'GND': return 'return'
+    if net.startswith('RF_'): return 'radio'
+    if net.startswith('FB_'): return 'sense'
+    return 'drive'
+
+
+def mm(hole):
+    return [round((BOARD[w] - (BOARD[n] - 1) * BOARD['pitch']) / 2 + (v - 1) * BOARD['pitch'], 3)
+            for w, n, v in zip(('width', 'depth'), ('cols', 'rows'), hole)]
+
+
+def placement():
+    result = []
+    def add(ref, kind, center, size, holes, title, about, extra=None):
+        value, _, _, pins = schematic[ref]
+        functions = {str(n): (f, net) for n, f, net in pins}
+        if not functions.keys() <= holes.keys():
+            raise ValueError(f'{ref}: нет места для выводов {functions.keys() - holes.keys()}')
+        pads = []
+        for number, hole in holes.items():
+            f, net = functions.get(number, ((extra or {}).get(number, number), None))
+            pads.append(dict(id=number, name=f, net=net, hole=list(hole)))
+        result.append(dict(ref=ref, kind=kind, center=mm(center), size=size, pins=pads, title=title,
+                           value=value, about=about, populated=ref not in ('R7', 'R8')))
+    h, free = {}, {}
+    for header, row, names in [
+        (2, 3, '3V3 EN VP VN IO34 IO35 IO32 IO33 IO25 IO26 IO27 IO14 IO12 GND IO13 D2 D3 CMD 5V'),
+        (3, 13, 'GND IO23 IO22 TX RX IO21 GND IO19 IO18 IO5 IO17 IO16 IO4 IO0 IO2 IO15 D1 D0 CLK'),
+    ]:
+        for i, name in enumerate(names.split(), 1):
+            pin = f'J{header}.{i}'
+            h[pin], free[pin] = (21-i, row), name
+    add('U1', 'esp', (11,8), [55,27,12], h, 'ESP32 DevKit', 'Контроллер на двух гнёздах 1×19. USB слева, печатная антенна справа. Между рядами 25,4 мм.', free)
+    radio = {key:(26+i%2,5+i//2) for i,key in enumerate(('GND','VCC','GDO0','CSN','SCK','MOSI','MISO','GDO2'))}
+    add('U2','radio',(30.3,6.5),[26.5,14,9],radio,'Приёмник CC1101','Гнездо 2×4 и SMA справа. Порядок выводов взят из модели модуля исходного проекта. Сверить маркировку своего CC1101.')
+    for i,c in enumerate((3,13),1):
+        # Вид сверху. В паспорте G5V-2 выводы изображены со стороны пайки.
+        pins={str(n):(c+dx,row) for dx,a,b in [(0,1,16),(3,4,13),(5,6,11),(7,8,9)] for n,row in [(a,20),(b,17)]}
+        direction='вверх' if i==1 else 'вниз'
+        add(f'K{i}','relay',(c+3.5,18.5),[20.5,10.1,11.5],pins,'Реле '+direction,
+            f'Удерживает команду «{direction}» на общем минусе. Вторая группа контактов блокирует противоположное направление.')
+        add(f'D{i}','diode',(c+3.5,15),[10.16,2.7,3.8],{'1':(c+1,15),'2':(c+6,15)},
+            'Диод катушки','Полоса у катода. Катод подключён к +5 В, анод к стоку ключа катушки.')
+    for i,c in enumerate((24,29,34),1):
+        role=('ключ реле вверх','ключ реле вниз','ключ света')[i-1]
+        add(f'Q{i}','mos',(c,14),[8.0,7.5,4.0],{'1':(c-1,15),'2':(c,15),'3':(c+1,15)},
+            role.capitalize(),'AO3400A в корпусе SOT-23 на предложенном переходнике G/S/D с шагом 2,54 мм. Разводку переходника сверить перед монтажом.')
+        a=c-1
+        for ri,row,desc in ((i,18,'Резистор затвора'),(i+3,20,'Подтяжка затвора')):
+            add(f'R{ri}','res',(a+1.5,row),[7.62,2.15,2.6],{'1':(a,row),'2':(a+3,row)},desc,
+                'Последовательно между GPIO и затвором.' if ri<=3 else 'Соединяет затвор с GND при сбросе ESP32.')
+    for i,row in ((7,23),(8,25)):
+        add(f'R{i}','empty',(33.5,row),[7.62,2.15,0],{'1':(32,row),'2':(35,row)},
+            'Место под подтяжку','Оставлено пустым до выбора датчика. Предусмотрена подтяжка входа к 3,3 В.')
+    for i,(cx,row,kind,size) in enumerate([(8.5,23,'electro',[6.3,6.3,9]),(10.5,25,'ceramic',[4.2,2,4.4]),
+                                            (25.5,3,'ceramic',[4.2,2,4.4]),(29.5,3,'ceramic',[4.5,2.4,5.5])],1):
+        add(f'C{i}',kind,(cx,row),size,{'1':(int(cx),row),'2':(int(cx)+1,row)},'Фильтр питания' if i<=2 else 'Развязка радио',
+            'У входа питания 5 В.' if i<=2 else 'У гребёнки CC1101, между 3,3 В и общим минусом.')
+    for ref,kind,cols,sz,title,about in [
+        ('J1','terminal',[3,5],[10.16,8.5,9.3],'Питание 5 В','Вход от готовой платы. Контакт 1 принимает +5 В, контакт 2 — общий минус.'),
+        ('J2','terminal',[13,15,17],[15.24,8.5,9.3],'Команды привода','1 — вверх, 2 — вниз, 3 — свет. Все три провода управляются замыканием на минус.'),
+        ('J3','header',[26,27,28],[7.62,2.54,6.0],'Резерв датчика','1 — GND, 2 — FB_A (IO32), 3 — FB_B (IO33). Датчик и его полярность пока не выбраны.')]:
+        add(ref,kind,(sum(cols)/len(cols),24),sz,{str(i):(c,24) for i,c in enumerate(cols,1)},title,about)
+    assert {c['ref'] for c in result} == set(schematic)
+    return result
+
+
+def topology(components):
+    # Изолированные перемычки под платой. Разные высоты на пересечениях.
+    nets = {}
+    pads = {}
+    for c in components:
+        for p in c['pins']:
+            pos=tuple(2*(i-1) for i in p['hole'])
+            if pos in pads: raise ValueError(f"Дублирование площадки {pos}")
+            pads[pos]=p['net']
+            if p['net']: nets.setdefault(p['net'],[]).append((c['ref'],p['id'],pos))
+    board_edge=(2*(BOARD['cols']-1),2*(BOARD['rows']-1))
+    occupied={}
+    def path(a,b,net):
+        seq=count(); todo=[]; prev={}; score={}
+        for layer in range(3):
+            s=(*a,layer);score[s]=layer;prev[s]=None
+            heapq.heappush(todo,(0,next(seq),s))
+        while todo:
+            _,_,s=heapq.heappop(todo);x,z,k=s
+            if (x,z)==b:
+                route=[]
+                while s is not None:
+                    route.append(s);s=prev[s]
+                return route[::-1]
+            for dx,dz,dk in ((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)):
+                t=(x+dx,z+dz,k+dk);u,v,l=t
+                if not (0<=u<=board_edge[0] and 0<=v<=board_edge[1] and 0<=l<3):continue
+                if (u,v) in pads and (u,v) not in (a,b):continue
+                if occupied.get(t,net)!=net:continue
+                cost=score[s]+(5 if dk else (1 if (dx and k==0 or dz and k==1) else 1.18))+(0.10 if k==2 else 0)
+                if cost>=score.get(t,1e99):continue
+                score[t]=cost;prev[t]=s
+                heapq.heappush(todo,(cost+abs(u-b[0])+abs(v-b[1]),next(seq),t))
+        raise ValueError(f'Нет пути {net} {a} {b}')
+    result={}
+    for net,ends in sorted(nets.items(),key=lambda item:(len(item[1]),item[0])):
+        ends=sorted(ends);linked=[ends[0]];free=ends[1:];paths=[]
+        while free:
+            _,a,b=min((abs(a[2][0]-b[2][0])+abs(a[2][1]-b[2][1]),a,b) for a in linked for b in free)
+            route=path(a[2],b[2],net)
+            for s in route:occupied[s]=net
+            reduced=[route[0]]
+            for p,q,r in zip(route,route[1:],route[2:]):
+                if tuple(q[i]-p[i] for i in range(3))!=tuple(r[i]-q[i] for i in range(3)):reduced.append(q)
+            reduced.append(route[-1]);paths.append(dict(ends=[list(a[:2]),list(b[:2])],points=reduced))
+            linked.append(b);free.remove(b)
+        result[net]=dict(group=category(net),ends=[list(e[:2]) for e in ends],paths=paths)
+    return result
+
+
+def model():
+    comp=placement()
+    return dict(board=BOARD, components=comp, nets=topology(comp), groups=GROUPS, stages=STAGES)

@@ -1,0 +1,83 @@
+// Проверка реального WebGL в отдельном временном профиле Chromium через DevTools pipe.
+import {spawn} from 'node:child_process';
+import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+const url=pathToFileURL(fileURLToPath(new URL('../hardware/board/index.html',import.meta.url))).href;
+const out=process.argv[2]&&resolve(process.argv[2]);
+if(out)await mkdir(out,{recursive:true});
+const profile=await mkdtemp(join(tmpdir(),'gate5v-chrome-'));
+const chrome=process.env.BROWSER_PATH||(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'chromium');
+const child=spawn(chrome,['--remote-debugging-pipe','--headless=new','--use-angle=swiftshader','--enable-unsafe-swiftshader',
+ '--disable-background-networking','--disable-extensions','--disable-sync','--no-default-browser-check','--no-first-run','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe']});
+const pending=new Map(),errors=[],loads=[];
+let id=0,raw=Buffer.alloc(0),session,logs='';
+child.stderr.on('data',chunk=>{logs=(logs+chunk).slice(-1800)});
+child.stdio[4].on('data',chunk=>{
+ raw=Buffer.concat([raw,chunk]);let idx;
+ while((idx=raw.indexOf(0))>=0){
+  const msg=JSON.parse(raw.subarray(0,idx).toString());raw=raw.subarray(idx+1);
+  if(pending.has(msg.id)){const {ok,fail,t}=pending.get(msg.id);pending.delete(msg.id);clearTimeout(t);if(msg.error)fail(Error(JSON.stringify(msg.error)));else ok(msg.result)}
+  if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description||msg.params.exceptionDetails.text);
+  if(msg.method==='Network.requestWillBeSent'&&msg.sessionId===session)loads.push(msg.params.request.url);
+ }
+});
+function broken(e){for(const {fail,t} of pending.values()){clearTimeout(t);fail(e)}pending.clear()}
+child.on('error',broken);child.on('exit',code=>broken(Error('Chrome exit '+code+' '+logs)));
+function send(method,params={},sessionId){
+ return new Promise((ok,fail)=>{const seq=++id,t=setTimeout(()=>{pending.delete(seq);fail(Error('Timeout '+method+' '+logs))},60000);
+ pending.set(seq,{ok,fail,t});child.stdio[3].write(JSON.stringify({id:seq,method,params,sessionId})+'\0')});
+}
+const cmd=(name,p={})=>send(name,p,session);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function js(expression){const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value}
+async function until(expr){for(let i=0;i<80;i++){if(await js(expr))return;if(errors.length)throw Error(errors.join('\n'));await sleep(125)}throw Error('Не выполнено условие '+expr)}
+async function click(selector){await js('document.querySelector('+JSON.stringify(selector)+').click()')}
+async function metrics(width,height){await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false})}
+async function settle(){await js('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')}
+async function shot(name,clip){if(!out)return;await settle();const p={format:'png',fromSurface:true};if(clip)p.clip={...clip,scale:1};const r=await cmd('Page.captureScreenshot',p);await writeFile(join(out,name+'.png'),Buffer.from(r.data,'base64'))}
+async function rect(sel){return js('(()=>{const {x,y,width,height}=document.querySelector('+JSON.stringify(sel)+').getBoundingClientRect();return {x,y,width,height}})()')}
+async function mouse(type,x,y,extra={}){await cmd('Input.dispatchMouseEvent',{type,x,y,...extra})}
+try{
+ const {targetId}=await send('Target.createTarget',{url:'about:blank'});
+ session=(await send('Target.attachToTarget',{targetId,flatten:true})).sessionId;
+ await Promise.all(['Page.enable','Runtime.enable','Network.enable'].map(m=>cmd(m)));
+ await metrics(1360,850);await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ await cmd('Page.navigate',{url});await until('document.body?.dataset.ready==="3d"');await settle();
+ assert.equal(await js("document.querySelectorAll('#choices [data-item]').length"),24);await shot('desktop');
+ const stage=await rect('#stage');await js("document.querySelector('.caption').hidden=true");await shot('preview',{x:Math.round(stage.x+stage.width*.1),y:Math.round(stage.y+stage.height*.17),width:Math.round(stage.width*.77),height:Math.round(stage.height*.82)});await js("document.querySelector('.caption').hidden=false");
+ await click('[data-view=top]');await settle();await shot('top');
+ // Щелчок по объёмной детали. Точки в левой верхней области платы попадают на DevKit.
+ let hit=false;for(const [u,v] of [[.35,.35],[.32,.42],[.4,.4],[.44,.38]]){
+  const x=stage.x+stage.width*u,y=stage.y+stage.height*v;await mouse('mousePressed',x,y,{button:'left',clickCount:1});await mouse('mouseReleased',x,y,{button:'left',clickCount:1});
+  if(await js('document.body.dataset.focus==="parts/U1"')){hit=true;break}
+ }
+ assert.ok(hit,'Попадание мышью в U1');await click('#reset');await click('[data-view=bottom]');await settle();await shot('bottom');
+ await click('[data-tab=nets]');assert.equal(await js("document.querySelectorAll('#choices [data-item]').length"),24);
+ await click('[data-item=LIGHT]');assert.equal(await js("document.querySelectorAll('.model-tag').length"),2);assert.match(await js("document.querySelector('#selection').innerText"),/Q3/);
+ assert.equal(await js("document.querySelector('[data-view=bottom]').getAttribute('aria-pressed')"),'true');await shot('light');
+ await click('#layers');await click('[data-layer=drive]');assert.equal(await js("document.querySelector('[data-layer=drive]').checked"),false);await click('#layers');
+ await click('#xray');await shot('xray');assert.equal(await js("document.querySelector('#xray').checked"),true);
+ await click('[data-tab=parts]');await click('[data-item=R7]');assert.match(await js("document.querySelector('#selection').innerText"),/НЕ УСТАНАВЛИВАТЬ/);
+ await click('[data-tab=steps]');await click('[data-item="3"]');assert.match(await js("document.querySelector('#selection').innerText"),/K2/);
+ await click('#reset');await click('#plus');await click('#minus');await click('#theme');assert.equal(await js('document.documentElement.dataset.theme'),'light');
+ const x=stage.x+stage.width*.55,y=stage.y+stage.height*.58;
+ await mouse('mousePressed',x,y,{button:'left',buttons:1,clickCount:1});await mouse('mouseMoved',x+55,y+20,{buttons:1});await mouse('mouseReleased',x+55,y+20,{button:'left',clickCount:1});
+ assert.match(await js("document.querySelector('#viewname').textContent"),/Свободный/);
+ await mouse('mouseWheel',x,y,{deltaX:0,deltaY:-80});await click('#reset');await metrics(390,844);await settle();
+ assert.ok(await js('document.documentElement.scrollWidth <= innerWidth'));await shot('mobile');
+ assert.deepEqual(errors,[]);assert.ok(loads.every(u=>u===url||u.startsWith('data:')),'Внешний ресурс '+loads.join(', '));
+ await cmd('Page.addScriptToEvaluateOnNewDocument',{source:"const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type.includes('webgl')?null:orig.call(this,type,...args)}"});
+ await cmd('Page.reload',{ignoreCache:true});await until('document.body?.dataset.ready==="fallback"');await click('[data-item=J2]');assert.match(await js("document.querySelector('#selection').innerText"),/LIGHT/);
+ assert.deepEqual(errors,[]);
+ await click('header a');await until("document.querySelector('.view3d img')?.naturalWidth>0");await shot('entry');
+ await click('.view3d');await until('document.body?.dataset.ready==="fallback"');assert.equal(await js('location.href'),url);
+ console.log('OK · переход со схемы, локальный WebGL, выбор мышью, 24 детали, 24 цепи, обе стороны, слои, сборка, мобильный экран и режим без WebGL.');
+}finally{
+ const exit=new Promise(r=>{if(child.exitCode!==null||child.signalCode!==null)r();else child.once('close',r)});
+ if(child.pid&&child.exitCode===null&&child.signalCode===null){try{await send('Browser.close')}catch{child.kill()}}
+ await Promise.race([exit,sleep(800)]);if(child.pid&&child.exitCode===null&&child.signalCode===null){child.kill();await exit}
+ await rm(profile,{recursive:true,force:true,maxRetries:3});
+}

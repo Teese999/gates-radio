@@ -2,7 +2,11 @@
 
 Ветка `codex/new-gates` для привода с тремя управляющими проводами. Блок питается от внешних **+5 В и GND**. Два реле замыкают на общий минус «вверх» и «вниз». Движение длится, пока контакт замкнут. Третий провод света замыкает транзистор. На плате только низковольтные цепи, ESP32 и приёмник CC1101. GSM отсутствует.
 
-**[Наглядная схема](index.html)** · **[Клеммы, детали и проверка на столе](hardware/connections.md)** · **[Схема в KiCad](hardware/gate-5v.kicad_sch)** · [Таблица цепей](hardware/wiring.csv) · [Образы для стенда](firmware/bench-5v/).
+**[Наглядная схема](index.html)** · **[Плата в 3D](hardware/board/index.html)** · **[Клеммы, детали и проверка на столе](hardware/connections.md)** · **[Схема в KiCad](hardware/gate-5v.kicad_sch)** · [Таблица цепей](hardware/wiring.csv) · [Образы для стенда](firmware/bench-5v/).
+
+[![ESP32, CC1101, два реле и клеммы на макетной плате 5 В](hardware/board/preview.webp)](hardware/board/index.html)
+
+3D-модель открывается без интернета. На GitHub скачайте [готовый HTML-файл](https://raw.githubusercontent.com/Teese999/gates-radio/codex/new-gates/hardware/board/index.html) и откройте его в браузере. Вариант размещения рассчитан на макетную плату 100 × 70 мм. [Как пользоваться моделью](hardware/board/README.md).
 
 ### Поведение стенда
 

@@ -1,0 +1,19 @@
+<!doctype html><html lang="ru" data-theme="dark"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light"><title>Контроллер ворот 5 В · Плата в 3D</title><style>/* @STYLE@ */</style></head>
+<body><header><div class="brand"><span class="mark" aria-hidden="true">▦</span><div><small>КОНТРОЛЛЕР ВОРОТ</small><h1>Плата в 3D <span>5 В</span></h1></div></div>
+<nav><a href="../../index.html">← Схема</a><button type="button" id="theme" title="Переключить тему">Светлая тема</button></nav></header>
+<main><section class="work" aria-label="Интерактивная модель платы">
+<div class="tools"><div class="seg" role="group" aria-label="Вид платы"><button data-view="iso" aria-pressed="true">Изометрия</button><button data-view="top" aria-pressed="false">Сверху</button><button data-view="bottom" aria-pressed="false">Снизу</button></div>
+<div class="tools-right"><button id="minus" aria-label="Отдалить" title="Отдалить">−</button><button id="plus" aria-label="Приблизить" title="Приблизить">+</button><button id="reset" title="Сбросить вид и выбор">Сброс</button></div></div>
+<div id="stage" tabindex="0" aria-label="Плата 5 В. Вращение мышью или стрелками, масштаб колёсиком. Клавиши 1, 2, 3 переключают вид.">
+<div id="no-webgl" hidden><b>3D-графика недоступна</b><p>Для вращения платы включите WebGL в браузере. Список деталей и цепей доступен ниже.</p></div>
+<div class="badge" id="viewname">Общий вид</div><div class="caption"><span>100 × 70 мм</span><span>Шаг 2,54 мм</span></div></div>
+<div class="bar"><button id="layers" aria-expanded="false" aria-controls="layer-panel">☷ &nbsp; Слои</button><label><input id="xray" type="checkbox"> Просветить плату</label><span class="hint">Поверните плату или выберите деталь</span></div>
+<div id="layer-panel" hidden><b>Показывать</b><div id="toggles"></div></div>
+</section>
+<aside aria-label="Инспектор платы"><div class="intro"><small>МАКЕТНАЯ ПЛАТА</small><h2>Компоновка</h2><p>22 детали и 2 пустых посадочных места. Размещение и перемычки предложены для стенда.</p></div>
+<div id="tabs" role="group" aria-label="Разделы"><button data-tab="parts" aria-pressed="true">Детали</button><button data-tab="nets" aria-pressed="false">Цепи</button><button data-tab="steps" aria-pressed="false">Сборка</button></div>
+<div id="inspector"><div id="selection" hidden></div><div id="choices"></div></div></aside></main>
+<footer><span><i></i> ESP32 DevKit · CC1101 · 2 реле</span><a href="../connections.md">Клеммы и распиновка ↗</a></footer>
+<script id="model" type="application/json">@MODEL@</script><script>/* @THREE@ */</script><script>/* @JS@ */</script></body></html>
