@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useCallback, useRef, createContext, useContext } from 'react';
 import './App.css';
 import WiFiPage from './pages/WiFiPage';
-import PhonePage from './pages/PhonePage';
 import KeyPage from './pages/KeyPage';
 import SettingsPage from './pages/SettingsPage';
 import {
-  IconHome, IconKey, IconWifi, IconPhone, IconSettings, IconGate, IconChevronLeft,
+  IconHome, IconKey, IconWifi, IconSettings, IconGate, IconChevronLeft,
   IconChevronRight, IconCpu, IconClock, IconActivity, IconZap, IconTerminal, IconTrash,
   IconInfo, IconCheckCircle, IconXCircle, IconAlert,
 } from './Icons';
@@ -24,7 +23,7 @@ export interface WifiInfo {
   ip: string;
 }
 
-type Page = 'home' | 'wifi' | 'phones' | 'keys' | 'settings';
+type Page = 'home' | 'wifi' | 'keys' | 'settings';
 
 type WsEventHandler = (data: any) => void;
 
@@ -32,7 +31,6 @@ type ToastType = 'success' | 'error' | 'info';
 
 interface GateTimings {
   openDuration: number;
-  stayOpen: number;
   closeDuration: number;
 }
 
@@ -46,21 +44,20 @@ interface SystemInfo {
 }
 
 const PAGE_TITLES: Record<Page, string> = {
-  home: 'SmartGate',
+  home: 'Ворота · 5 В',
   keys: 'Ключи',
   wifi: 'WiFi',
-  phones: 'Телефоны',
   settings: 'Настройки',
 };
 
-const GATE_TIMINGS_KEY = 'smartgate_timings';
+const GATE_TIMINGS_KEY = 'smartgate_5v_limits';
 
 const loadGateTimings = (): GateTimings => {
   try {
     const saved = localStorage.getItem(GATE_TIMINGS_KEY);
     if (saved) return JSON.parse(saved);
   } catch {}
-  return { openDuration: 3, stayOpen: 15, closeDuration: 3 };
+  return { openDuration: 3, closeDuration: 3 };
 };
 
 const saveGateTimings = (t: GateTimings) => {
@@ -72,7 +69,7 @@ export interface AppContextValue {
   addLog: (message: string, type?: LogEntry['type']) => void;
   subscribe: (event: string, handler: WsEventHandler) => () => void;
   connected: boolean;
-  gateStatus: 'closed' | 'opening' | 'open' | 'closing' | 'stopped';
+  gateStatus: 'opening' | 'closing' | 'stopped';
   gateTimings: GateTimings;
   setGateTimings: (t: GateTimings) => void;
   systemInfo: SystemInfo;
@@ -80,7 +77,6 @@ export interface AppContextValue {
   wifiStatus: 'connected' | 'disconnected';
   // Обновление счётчиков главной из реального состояния (после add/delete).
   refreshKeyCount: () => void;
-  refreshPhoneCount: () => void;
 }
 
 // --- Context ---
@@ -89,14 +85,13 @@ export const AppContext = createContext<AppContextValue>({
   addLog: () => {},
   subscribe: () => () => {},
   connected: false,
-  gateStatus: 'closed',
-  gateTimings: { openDuration: 3, stayOpen: 15, closeDuration: 3 },
+  gateStatus: 'stopped',
+  gateTimings: { openDuration: 3, closeDuration: 3 },
   setGateTimings: () => {},
   systemInfo: { uptime: 0, freeHeap: 0, totalHeap: 0, rssi: 0, firmware: '', openCount: 0 },
   wifiInfo: null,
   wifiStatus: 'disconnected',
   refreshKeyCount: () => {},
-  refreshPhoneCount: () => {},
 });
 
 export const useApp = () => useContext(AppContext);
@@ -150,12 +145,10 @@ const TOAST_ICONS: Record<ToastType, React.ReactNode> = {
   info: <IconInfo size={16} />,
 };
 
-const GATE_STATUS_TEXT: Record<'closed' | 'opening' | 'open' | 'closing' | 'stopped', string> = {
-  closed: 'Закрыто',
-  opening: 'Открытие...',
-  open: 'Открыто',
-  closing: 'Закрытие...',
-  stopped: 'Остановлено',
+const GATE_STATUS_TEXT: Record<'opening' | 'closing' | 'stopped', string> = {
+  opening: 'Команда вверх',
+  closing: 'Команда вниз',
+  stopped: 'Реле отпущены',
 };
 
 // --- App ---
@@ -163,15 +156,14 @@ function App() {
   const [connected, setConnected] = useState(false);
   const [wifiStatus, setWifiStatus] = useState<'connected' | 'disconnected'>('disconnected');
   const [wifiInfo, setWifiInfo] = useState<WifiInfo | null>(null);
-  const [phoneCount, setPhoneCount] = useState(0);
   const [keyCount, setKeyCount] = useState(0);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [currentPage, setCurrentPage] = useState<Page>('home');
   const [notification, setNotification] = useState<{ msg: string; type: ToastType } | null>(null);
   const [gateTriggering, setGateTriggering] = useState(false);
-  const [gateStatus, setGateStatus] = useState<'closed' | 'opening' | 'open' | 'closing' | 'stopped'>('closed');
-  const [gateNext, setGateNext] = useState<'open' | 'close'>('open');
-  const [gatePos, setGatePos] = useState(0); // позиция створки 0..1 с прошивки
+  const [gateStatus, setGateStatus] = useState<'opening' | 'closing' | 'stopped'>('stopped');
+  const [lightOn, setLightOn] = useState(false);
+  const [gateReady, setGateReady] = useState(false);
   const [gateTimings, setGateTimingsState] = useState<GateTimings>(loadGateTimings);
   const [lastOpenTime, setLastOpenTime] = useState(0);
   const [sessionOpenCount, setSessionOpenCount] = useState(0);
@@ -190,9 +182,9 @@ function App() {
 
   // Реальная фаза цикла приходит с прошивки (WS gate_status / GET /api/gate/status),
   // локальной симуляции по таймерам больше нет.
-  const applyGateStatus = useCallback((data: { phase?: string; next?: string; position?: number }) => {
+  const applyGateStatus = useCallback((data: { phase?: string; next?: string; light?: boolean; ready?: boolean }) => {
     const phase = data?.phase;
-    if (phase === 'closed' || phase === 'opening' || phase === 'open' ||
+    if (phase === 'opening' ||
         phase === 'closing' || phase === 'stopped') {
       setGateStatus(prev => {
         if (phase === 'opening' && prev !== 'opening') {
@@ -202,8 +194,8 @@ function App() {
         return phase;
       });
     }
-    if (data?.next === 'open' || data?.next === 'close') setGateNext(data.next);
-    if (typeof data?.position === 'number') setGatePos(Math.min(1, Math.max(0, data.position)));
+    setLightOn(data?.light === true);
+    setGateReady(data?.ready === true);
   }, []);
 
   // --- Notification ---
@@ -250,13 +242,6 @@ function App() {
     } catch {}
   }, [apiCall]);
 
-  const refreshPhoneCount = useCallback(async () => {
-    try {
-      const phones = await apiCall('/api/phones');
-      setPhoneCount(Array.isArray(phones) ? phones.length : 0);
-    } catch {}
-  }, [apiCall]);
-
   // --- PubSub ---
   const subscribe = useCallback((event: string, handler: WsEventHandler) => {
     if (!subscribersRef.current.has(event)) {
@@ -289,6 +274,7 @@ function App() {
 
       ws.onclose = () => {
         setConnected(false);
+        setGateReady(false);
         wsRef.current = null;
         if (alive) reconnectTimer = setTimeout(connect, 3000);
       };
@@ -341,9 +327,8 @@ function App() {
 
   // --- Load initial stats ---
   useEffect(() => {
-    refreshPhoneCount();
     refreshKeyCount();
-  }, [refreshPhoneCount, refreshKeyCount]);
+  }, [refreshKeyCount]);
 
   // --- Тайминги ворот: источник правды — прошивка (localStorage лишь кэш до ответа) ---
   useEffect(() => {
@@ -351,7 +336,7 @@ function App() {
       try {
         const cfg = await apiCall('/api/gate/config');
         if (cfg && typeof cfg.openDuration === 'number') {
-          const t = { openDuration: cfg.openDuration, stayOpen: cfg.stayOpen, closeDuration: cfg.closeDuration };
+          const t = { openDuration: cfg.openDuration, closeDuration: cfg.closeDuration };
           setGateTimingsState(t);
           saveGateTimings(t);
         }
@@ -373,11 +358,11 @@ function App() {
   }, [apiCall]);
 
   // --- Gate trigger ---
-  const triggerGate = async () => {
-    if (gateTriggering) return;
+  const triggerGate = async (command: 'up' | 'down' | 'stop') => {
+    if (gateTriggering && command !== 'stop') return;
     setGateTriggering(true);
     try {
-      await apiCall('/api/gate/trigger', 'POST');
+      await apiCall('/api/gate/trigger', 'POST', { command });
       showNotification('Сигнал отправлен', 'success');
       addLog('Сигнал на ворота отправлен', 'success');
     } catch {
@@ -392,7 +377,7 @@ function App() {
   // --- Context ---
   const ctx: AppContextValue = {
     apiCall, addLog, subscribe, connected, gateStatus, gateTimings, setGateTimings, systemInfo,
-    wifiInfo, wifiStatus, refreshKeyCount, refreshPhoneCount,
+    wifiInfo, wifiStatus, refreshKeyCount,
   };
 
   // --- Nav ---
@@ -400,36 +385,17 @@ function App() {
     { page: 'home', label: 'Главная', icon: <IconHome size={21} /> },
     { page: 'keys', label: 'Ключи', icon: <IconKey size={21} /> },
     { page: 'wifi', label: 'WiFi', icon: <IconWifi size={21} /> },
-    { page: 'phones', label: 'Телефоны', icon: <IconPhone size={21} /> },
     { page: 'settings', label: 'Настройки', icon: <IconSettings size={21} /> },
   ];
 
   const renderPage = () => {
     switch (currentPage) {
       case 'wifi': return <WiFiPage />;
-      case 'phones': return <PhonePage />;
       case 'keys': return <KeyPage />;
       case 'settings': return <SettingsPage />;
       default: return renderHome();
     }
   };
-
-  // Створка едет по реальным таймингам, движение из стопа — остаток пути.
-  const leafOpen = gateStatus === 'opening' || gateStatus === 'open';
-  const leafDuration = gateStatus === 'opening'
-    ? Math.max(0.3, (1 - gatePos) * gateTimings.openDuration)
-    : gateStatus === 'closing' ? Math.max(0.3, gatePos * gateTimings.closeDuration) : 0.3;
-  const leafStyle: React.CSSProperties = { transitionDuration: `${leafDuration}s` };
-  // В стопе створка встаёт в реальную позицию (97% хода = полностью открыто)
-  if (gateStatus === 'stopped') leafStyle.transform = `translateX(-${Math.round(gatePos * 97)}%)`;
-
-  // Текст кнопки = что сделает следующая команда (пошаговая логика привода)
-  const gateBtnText = gateTriggering ? 'Отправка...'
-    : gateStatus === 'opening' || gateStatus === 'closing' ? 'Стоп'
-    : gateStatus === 'open' ? 'Закрыть ворота'
-    : gateStatus === 'stopped'
-      ? (gateNext === 'close' ? 'Закрыть ворота' : 'Открыть ворота')
-      : 'Открыть ворота';
 
   const renderHome = () => (
     <div className="home">
@@ -443,35 +409,26 @@ function App() {
             </div>
             <div className={`gate-pill gate-pill--${gateStatus}`}>
               <span className="gate-pill-dot" />
-              {GATE_STATUS_TEXT[gateStatus]}
+              {connected && gateReady ? GATE_STATUS_TEXT[gateStatus] : 'Нет данных'}
             </div>
           </div>
 
-          <div className="gate-visual" aria-hidden="true">
-            <div className="gate-scene">
-              <div
-                className={`gate-leaf ${leafOpen ? 'gate-leaf--open' : ''}`}
-                style={leafStyle}
-              >
-                {Array.from({ length: 7 }).map((_, i) => <span key={i} className="gate-bar" />)}
-              </div>
-            </div>
-            <div className="gate-ground" />
-            <div className="gate-post gate-post--l"><span className="gate-post-lamp" /></div>
-            <div className="gate-post gate-post--r"><span className="gate-post-lamp" /></div>
+          <div className="gate-stats" aria-live="polite">
+            <span>Свет <b>{connected && gateReady ? (lightOn ? 'включён' : 'выключен') : '—'}</b></span>
+            <span>Положение <b>нет датчика</b></span>
           </div>
 
-          <button
-            className={`gate-btn ${gateTriggering ? 'gate-btn--active' : ''}`}
-            onClick={triggerGate}
-            disabled={gateTriggering}
-          >
-            {gateTriggering ? <span className="gate-btn-spinner" /> : <IconZap size={18} />}
-            {gateBtnText}
-          </button>
+          <div className="gate-commands" aria-label="Управление движением">
+            {(['up', 'stop', 'down'] as const).map(command => (
+              <button key={command} className="gate-btn" onClick={() => triggerGate(command)}
+                disabled={!gateReady || !connected || (command !== 'stop' && (gateTriggering || gateStatus !== 'stopped'))}>
+                {command === 'up' ? 'Вверх' : command === 'down' ? 'Вниз' : 'Стоп'}
+              </button>
+            ))}
+          </div>
 
           <div className="gate-stats">
-            <span>Посл. открытие: <b>{timeAgo(lastOpenTime)}</b></span>
+            <span>Посл. команда вверх: <b>{timeAgo(lastOpenTime)}</b></span>
             <span>За сессию: <b>{sessionOpenCount}</b></span>
           </div>
         </div>
@@ -493,10 +450,10 @@ function App() {
             <span className="sys-chip-value">{systemInfo.rssi ? `${systemInfo.rssi} dBm` : '—'}</span>
             <span className="sys-chip-label">RSSI</span>
           </div>
-          <div className="sys-chip" title="Всего открытий">
+          <div className="sys-chip" title="Принятые команды движения и остановки">
             <IconZap size={14} />
             <span className="sys-chip-value">{systemInfo.openCount}</span>
-            <span className="sys-chip-label">Открытий</span>
+            <span className="sys-chip-label">Команд</span>
           </div>
         </div>
       </div>
@@ -524,14 +481,6 @@ function App() {
             <span className="stat-chevron"><IconChevronRight size={18} /></span>
           </button>
 
-          <button className="stat-card" onClick={() => setCurrentPage('phones')}>
-            <span className="stat-icon"><IconPhone size={20} /></span>
-            <span className="stat-body">
-              <span className="stat-value">{phoneCount}</span>
-              <div className="stat-label">Телефонов</div>
-            </span>
-            <span className="stat-chevron"><IconChevronRight size={18} /></span>
-          </button>
         </div>
 
         {/* Журнал */}

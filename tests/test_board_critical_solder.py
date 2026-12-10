@@ -8,14 +8,14 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SHEETS = ROOT / "hardware" / "board" / "assembly-sheets.html"
+SHEETS = ROOT / "hardware" / "legacy-main" / "board" / "assembly-sheets.html"
 
 
 class CriticalSolderRenderingTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         subprocess.run(
-            [sys.executable, "hardware/board/gen_sheets.py"],
+            [sys.executable, str(SHEETS.with_name("gen_sheets.py"))],
             cwd=ROOT,
             check=True,
             capture_output=True,

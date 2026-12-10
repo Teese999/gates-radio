@@ -158,76 +158,24 @@ Content-Type: application/json
 
 ---
 
-## 🚪 Управление воротами
+## Управление приводом 5 В
 
-### Активировать ворота
-```
-POST /api/gate/trigger
-```
+| Запрос | Действие |
+|---|---|
+| `POST /api/gate/trigger` | Веб-панель передаёт JSON с полем `command`, значения `up`, `down` и `stop`. Пустое тело сохраняет пошаговую команду брелока |
+| `GET /api/gate/status` | Состояние двух реле и ключа света. Такое же сообщение приходит в событии WebSocket `gate_status` |
+| `GET /api/gate/config` | Поля `openDuration`, `closeDuration` и фиксированное `lightSeconds` (60) |
+| `POST /api/gate/config` | Сохраняет пределы удержания `openDuration` и `closeDuration` в секундах от 1 до 60 |
 
-**Ответ:**
+Пример статуса после сброса с работающим таймером
+
 ```json
-{
-  "success": true
-}
+{"phase":"stopped","next":"open","position":null,"light":false,"ready":true,"stopReason":"boot"}
 ```
 
----
+`opening` и `closing` означают активный выход. При отпущенных реле поле `stopReason` принимает `boot`, `command` или `timeout`. Положение остаётся `null` до появления обратной связи.
 
-## 📱 Управление телефонами
-
-### Получить список телефонов
-```
-GET /api/phones
-```
-
-**Ответ:**
-```json
-[
-  {
-    "id": "+79991234567",
-    "number": "+79991234567",
-    "smsEnabled": true,
-    "callEnabled": true
-  }
-]
-```
-
-### Добавить телефон
-```
-POST /api/phones
-Content-Type: application/json
-
-{
-  "number": "+79991234567",
-  "smsEnabled": true,
-  "callEnabled": true
-}
-```
-
-### Обновить телефон
-```
-PUT /api/phones/update
-Content-Type: application/json
-
-{
-  "id": "+79991234567",
-  "smsEnabled": true,
-  "callEnabled": false
-}
-```
-
-### Удалить телефон
-```
-POST /api/phones/delete
-Content-Type: application/json
-
-{
-  "id": "+79991234567"
-}
-```
-
----
+`stop` идемпотентен. Повтор той же команды направления не продлевает движение или свет. Попытка реверса без остановки, запуск во время защитной паузы и недоступность таймера возвращают HTTP 409. Неверное тело команды возвращает 400. Автозакрытия и телефонных маршрутов в этой версии нет.
 
 ## 📡 WiFi
 

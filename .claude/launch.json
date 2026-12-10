@@ -11,7 +11,7 @@
     {
       "name": "board-viewer",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8321", "--directory", "hardware/board"],
+      "runtimeArgs": ["-m", "http.server", "8321", "--bind", "127.0.0.1", "--directory", "."],
       "port": 8321
     }
   ]

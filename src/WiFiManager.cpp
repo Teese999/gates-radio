@@ -29,7 +29,7 @@ namespace WiFiManager {
       
       // Создание точки доступа для настройки
       WiFi.mode(WIFI_AP);
-      WiFi.softAP("SmartGate-Config", "12345678");
+      WiFi.softAP("SmartGate-5V", "12345678");
       
       IPAddress IP = WiFi.softAPIP();
       Logger::info("[WiFiManager] IP точки доступа: " + IP.toString());
@@ -56,7 +56,7 @@ namespace WiFiManager {
       Logger::info("[WiFiManager] Создание точки доступа...");
       
       WiFi.mode(WIFI_AP);
-      WiFi.softAP("SmartGate-Config", "12345678");
+      WiFi.softAP("SmartGate-5V", "12345678");
       
       IPAddress IP = WiFi.softAPIP();
       Logger::info("[WiFiManager] IP точки доступа: " + IP.toString());

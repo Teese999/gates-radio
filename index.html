@@ -1,68 +1,67 @@
 <!doctype html>
-<html lang="ru">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark light">
-<title>Умные Ворота — документация железа</title>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Контроллер ворот 5 В · схема подключения</title>
 <style>
-  :root {
-    --bg: #0b0e13; --panel: #151a22; --line: #2a313c; --text: #e8ecf2;
-    --mute: #93a0b0; --accent: #4c9be8;
-  }
-  @media (prefers-color-scheme: light) {
-    :root { --bg: #eef1f5; --panel: #ffffff; --line: #d5dbe3; --text: #1a2028; --mute: #5c6a7a; }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; padding: 28px 16px 60px; background: var(--bg); color: var(--text);
-    font: 16px/1.55 -apple-system, "Segoe UI", Roboto, sans-serif;
-    display: flex; flex-direction: column; align-items: center;
-  }
-  main { width: 100%; max-width: 640px; }
-  h1 { font-size: 26px; margin: 8px 0 4px; }
-  p.sub { color: var(--mute); margin: 0 0 26px; font-size: 14.5px; }
-  a.card {
-    display: block; text-decoration: none; color: var(--text);
-    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
-    padding: 18px 20px; margin: 12px 0; transition: border-color .15s, transform .1s;
-  }
-  a.card:active { transform: scale(.99); }
-  a.card:hover { border-color: var(--accent); }
-  a.card b { font-size: 17px; display: flex; align-items: center; gap: 10px; }
-  a.card span { color: var(--mute); font-size: 14px; display: block; margin-top: 4px; }
-  .em { font-size: 22px; }
-  footer { color: var(--mute); font-size: 12.5px; margin-top: 26px; }
-  footer a { color: var(--accent); }
-</style>
-<main>
-  <h1>Умные Ворота</h1>
-  <p class="sub">ESP32 + CC1101 + SIM800L: приём RF-брелоков 300–928 МГц и открытие ворот
-  по звонку или SMS. Документация монтажа платы.</p>
-
-  <a class="card" href="hardware/board/index.html">
-    <b><span class="em">🧭</span> 3D-вьюер монтажной платы</b>
-    <span>Протоплата 100×150 со всеми модулями, однослойной разводкой по цветам,
-    шагами сборки и чек-листом монтажа. Работает на телефоне: панели-шторки,
-    пинч-зум, вращение пальцем.</span>
-  </a>
-
-  <a class="card" href="hardware/board/assembly-sheets.html">
-    <b><span class="em">🖨️</span> Печатные листы сборки</b>
-    <span>Нарезка проводов с длинами, зеркальный чертёж низа платы для пайки
-    и полный лист прозвонки. Распечатать — и к паяльнику.</span>
-  </a>
-
-  <a class="card" href="https://github.com/Teese999/gates-radio/blob/main/hardware/connections.md">
-    <b><span class="em">🔌</span> Электрическая схема и BOM</b>
-    <span>connections.md: дерево питания, цоколёвки, меры для 220 В на плате.</span>
-  </a>
-
-  <a class="card" href="https://github.com/Teese999/gates-radio">
-    <b><span class="em">📦</span> Репозиторий</b>
-    <span>Прошивка, веб-интерфейс, модель платы (board.json) и корпус под 3D-печать.</span>
-  </a>
-
-  <footer>Страница обновляется автоматически при каждом пуше в
-  <a href="https://github.com/Teese999/gates-radio">main</a>.</footer>
-</main>
-</html>
+:root{color-scheme:light;--ink:#172e3c;--mute:#435e6c;--paper:#f5f7f5;--line:#cbd8d4;--green:#00694f}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.53 system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:38px 22px 50px}header{border-top:5px solid var(--ink);padding:26px 0 16px}
+small,.kicker{color:var(--mute);font:700 .77rem/1.5 ui-monospace,monospace;letter-spacing:.07em}
+h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.04;letter-spacing:-.055em;margin:8px 0 14px}h2{font-size:1.2rem;margin:0 0 .4em}
+p{margin:.25em 0 .85em}.lead{max-width:750px;font-size:1.1rem}.panel,.card{border:1px solid var(--line);border-radius:12px;background:white;padding:18px 22px}
+.intro,.bottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.card p,.note{color:var(--mute);font-size:.94rem}.card p:last-child{margin-bottom:0}
+.ports{display:flex;flex-wrap:wrap;gap:8px;margin:.7em 0}.port{border:1px solid #c5d3d0;background:#f3f7f5;border-radius:4px;padding:.18em .55em;font:650 .9rem/1.5 ui-monospace,monospace}
+.diagram{margin:12px 0}.diagram svg{width:100%;height:auto;display:block;margin:10px 0;border:1px solid #e2e8e5;border-radius:8px;background:#fbfcfa}
+svg text{font:600 16px system-ui,sans-serif;fill:var(--ink)}svg .code{font:600 14px ui-monospace,monospace;fill:var(--mute)}svg .wire,svg .blade{fill:none;stroke:#738a94;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}svg .terminal{fill:white;stroke:#738a94;stroke-width:2}
+svg .active .wire,svg .active .blade,svg .active .terminal{stroke:var(--green)}svg .state{fill:var(--mute)}svg .active .state{fill:var(--green);font-weight:750}
+fieldset{border:0;margin:0;padding:0;display:flex;gap:8px 15px;flex-wrap:wrap}legend{font-weight:700;margin-bottom:6px;padding:0}label{cursor:pointer}input{accent-color:var(--green)}
+.status{border-left:3px solid #2a7b65;padding-left:12px;margin:14px 0 0;min-height:1.5em}
+a{color:#005a77;text-underline-offset:.18em}.links{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:18px}
+@media(max-width:620px){main{padding:18px 10px 28px}.intro,.bottom{grid-template-columns:1fr}.panel,.card{padding:13px}.diagram svg{min-width:540px}.scroll{overflow-x:auto}}
+@media print{body{background:white}main{padding:0}.panel,.card{break-inside:avoid}.controls,.links{display:none}}
+</style></head><body><main>
+<header><div class="kicker">ESP32 DEVKIT · CC1101 · РЕВИЗИЯ 5 В</div>
+<h1>Блок управления воротами</h1><p class="lead">Отдельная плата уже питает привод и лампу. Этот блок удерживает нужный управляющий провод на общем минусе. Размыкание контакта останавливает движение.</p></header>
+<div class="intro">
+<section class="card"><small>J1 · ВХОД</small><h2>Питание от готовой платы</h2><div class="ports"><span class="port">1 &nbsp;+5 В</span><span class="port">2 &nbsp;GND</span></div><p>+5 В идут на вывод 5V DevKit и катушки K1/K2. От вывода 3V3 DevKit питается CC1101.</p></section>
+<section class="card"><small>J2 · ВЫХОДЫ</small><h2>Три провода управления</h2><div class="ports"><span class="port">1 &nbsp;Вверх</span><span class="port">2 &nbsp;Вниз</span><span class="port">3 &nbsp;Свет</span></div><p>У всех трёх возврат через J1.2. При отпущенном выходе контроллер не подаёт на провод напряжение.</p></section>
+</div>
+<section class="panel diagram"><small>КОНТАКТЫ · ЛОКАЛЬНАЯ МОДЕЛЬ</small><h2>Путь от каждого провода до минуса</h2>
+<p class="note">NO замыкается при включении реле, NC размыкается. Выберите положение катушек. Переключатели ниже меняют только рисунок.</p>
+<div class="scroll"><svg viewBox="0 0 730 278" role="img" aria-labelledby="dt dd">
+<title id="dt">Контакты двух реле и ключ света</title><desc id="dd">Вверх проходит через NO реле K1 и NC реле K2. Вниз проходит через NO K2 и NC K1. Свет имеет отдельный транзисторный ключ на минус.</desc>
+<g id="up" transform="translate(0 63)"><text x="16" y="-12">Вверх</text><text x="16" y="12" class="code">J2.1</text>
+<path class="wire" d="M92 0H178 M225 0H362 M409 0H508"/><path id="upNO" class="blade" d="M178 0l44 -15"/><path id="upNC" class="blade" d="M362 0h47"/>
+<g class="terminal"><circle cx="92" cy="0" r="4"/><circle cx="178" cy="0" r="3"/><circle cx="225" cy="0" r="3"/><circle cx="362" cy="0" r="3"/><circle cx="409" cy="0" r="3"/></g>
+<text x="164" y="-24" class="code">K1 · NO</text><text x="348" y="-24" class="code">K2 · NC</text><text x="535" y="5" class="state">Разомкнут</text></g>
+<g id="down" transform="translate(0 146)"><text x="16" y="-12">Вниз</text><text x="16" y="12" class="code">J2.2</text>
+<path class="wire" d="M92 0H178 M225 0H362 M409 0H508"/><path id="downNO" class="blade" d="M178 0l44 -15"/><path id="downNC" class="blade" d="M362 0h47"/>
+<g class="terminal"><circle cx="92" cy="0" r="4"/><circle cx="178" cy="0" r="3"/><circle cx="225" cy="0" r="3"/><circle cx="362" cy="0" r="3"/><circle cx="409" cy="0" r="3"/></g>
+<text x="164" y="-24" class="code">K2 · NO</text><text x="348" y="-24" class="code">K1 · NC</text><text x="535" y="5" class="state">Разомкнут</text></g>
+<g id="lamp" transform="translate(0 229)"><text x="16" y="-12">Свет</text><text x="16" y="12" class="code">J2.3</text>
+<path class="wire" d="M92 0H265 M312 0H508"/><path id="lampSwitch" class="blade" d="M265 0l44 -15"/>
+<g class="terminal"><circle cx="92" cy="0" r="4"/><circle cx="265" cy="0" r="3"/><circle cx="312" cy="0" r="3"/></g>
+<text x="227" y="-24" class="code">Q3 · D ↔ S</text><text x="535" y="5" class="state">Разомкнут</text></g>
+<path class="wire" d="M508 63V251m-10 0h20m-16 5h12m-9 5h6"/><text x="535" y="262" class="code">GND · J1.2</text></svg></div>
+<div class="controls"><fieldset id="coils"><legend>Положение реле</legend>
+<label><input type="radio" name="coil" value="0" checked> Оба отпущены</label>
+<label><input type="radio" name="coil" value="1"> Только K1</label>
+<label><input type="radio" name="coil" value="2"> Только K2</label>
+<label><input type="radio" name="coil" value="3"> Оба включены</label></fieldset>
+<label><input type="checkbox" id="light"> Замкнуть ключ света на рисунке</label></div>
+<p class="status" id="summary" aria-live="polite">Оба направления отпущены. Свет выключен.</p>
+</section>
+<div class="bottom"><section class="card"><small>СВЕТ · IO27</small><h2>Минута от старта</h2><p>При начале движения вверх или вниз Q3 замыкает провод света на 60 секунд. Стоп не продлевает свет. Новый старт начинает минуту заново.</p></section>
+<section class="card"><small>J3 · GND / IO32 / IO33</small><h2>Резерв для конца хода</h2><p>Тип датчика ещё не выбран. Входы пока свободны. По истечении лимита прошивка отпускает реле. Положение ворот остаётся неизвестным.</p></section></div>
+<footer class="links"><a href="hardware/connections.md">Распиновка, детали и проверка</a><a href="hardware/gate-5v.kicad_sch" download>Схема KiCad</a><a href="hardware/wiring.csv" download>Таблица цепей CSV</a></footer>
+</main><script>
+const byId=id=>document.getElementById(id);
+function blade(id,x,closed){byId(id).setAttribute('d',closed?'M'+x+' 0h47':'M'+x+' 0l44 -15')}
+function row(id,closed){const el=byId(id);el.classList.toggle('active',closed);el.querySelector('.state').textContent=closed?'Замкнут на GND':'Разомкнут'}
+function draw(){const value=Number(document.querySelector('[name=coil]:checked').value), a=!!(value&1), b=!!(value&2), light=byId('light').checked;
+  blade('upNO',178,a);blade('upNC',362,!b);blade('downNO',178,b);blade('downNC',362,!a);blade('lampSwitch',265,light);
+  row('up',a&&!b);row('down',b&&!a);row('lamp',light);
+  byId('summary').textContent=['Оба направления отпущены.','Провод «вверх» замкнут на минус.','Провод «вниз» замкнут на минус.','Обе катушки включены. Контакты NC разорвали оба направления.'][value]+(light?' Свет включён.':' Свет выключен.')}
+document.querySelectorAll('input').forEach(el=>el.addEventListener('change',draw));draw();
+</script></body></html>

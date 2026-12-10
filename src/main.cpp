@@ -17,46 +17,18 @@
 // Подключение кастомных модулей
 #include "CC1101Manager.h"
 #include "GateControl.h"
-#include "GSMManager.h"
+#include "BoardPins.h"
 #include "LongRangeOokPreset.h"
 #include "RfCommandDebouncer.h"
 #include "infrastructure/Logger.h"
 
 // --- Константы пинов ---
-// Пины для CC1101 (SPI + управляющие).
-// Раскладка подобрана под РАЗВОДКУ ПЛАТЫ (hardware/board/board.json): порядок
-// выводов ESP32 повторяет порядок контактов разъёма CC1101, поэтому шина идёт
-// параллельными дорожками без единого перекрёстка сигнал-по-сигналу.
-// Заодно GDO2 ушёл с GPIO2 — это strapping-пин, и модуль, поднимая его в момент
-// сброса, мог сорвать загрузку.
-#define CC1101_CS   21 // GPIO21 - Chip Select (CSN)
-#define CC1101_GDO0 19 // GPIO19 - Data Output (основной)
-#define CC1101_GDO2 23 // GPIO23 - Преамбула (для нестандартных брелков)
-// SPI пины — не дефолтные для VSPI, назначаются явно через SPI.begin():
-#define CC1101_SCK  18 // GPIO18
-#define CC1101_MISO 5  // GPIO5
-#define CC1101_MOSI 22 // GPIO22
-
-// Пины управления воротами: два реле HF46F-G через NPN-ключи (BC337 + 1 кОм + 1N4007)
-#define GATE_OPEN_PIN  12 // GPIO12 - ключ реле K1: канал «открыть»
-#define GATE_CLOSE_PIN 13 // GPIO13 - ключ реле K2: канал «закрыть»
-
-// Пины для GSM SIM800L (UART2)
-#define GSM_RX_PIN  16 // GPIO16 - RX пин для UART2 (подключается к TX GSM модуля)
-#define GSM_TX_PIN  17 // GPIO17 - TX пин для UART2 (подключается к RX GSM модуля)
-
 // --- Глобальные объекты ---
 Preferences preferences; // Для сохранения данных в NVS
 WebServer server(80); // Веб-сервер на порту 80
 WebSocketsServer webSocket(81); // WebSocket сервер на порту 81
 
 // --- Структуры данных ---
-struct PhoneEntry {
-  String number;
-  bool smsEnabled;
-  bool callEnabled;
-};
-
 struct KeyEntry {
   uint32_t code;              // Младшие 32 бита кода (для совместимости)
   String name;                // Имя ключа
@@ -99,7 +71,6 @@ struct KeyRecognition {
 
 // Единая структура состояния системы
 struct SystemState {
-  std::vector<PhoneEntry> phones;
   std::vector<KeyEntry> keys433;
   String wifiSSID;
   String wifiPassword;
@@ -112,9 +83,8 @@ struct SystemState {
   int outputPower;
   uint32_t gateOpenCount;
 
-  // Тайминги цикла ворот, сек (NeoRelay2: открытие → открыто → закрытие)
+  // Максимальное удержание реле, с. При истечении оба контакта размыкаются.
   int gateOpenSec = 3;
-  int gateStaySec = 15;
   int gateCloseSec = 3;
 
   // Временное хранилище для верификации сигналов
@@ -463,15 +433,6 @@ String loadFromUserData(const char* key) {
 bool saveSystemState() {
   JsonDocument doc;
 
-  // Сохраняем телефоны
-  JsonArray phonesArray = doc["phones"].to<JsonArray>();
-  for (const auto& phone : systemState.phones) {
-    JsonObject phoneObj = phonesArray.add<JsonObject>();
-    phoneObj["number"] = phone.number;
-    phoneObj["smsEnabled"] = phone.smsEnabled;
-    phoneObj["callEnabled"] = phone.callEnabled;
-  }
-
   // Сохраняем ключи
   JsonArray keysArray = doc["keys"].to<JsonArray>();
   for (const auto& key : systemState.keys433) {
@@ -512,13 +473,12 @@ bool saveSystemState() {
 
   // Тайминги цикла ворот
   doc["gateTimings"]["open"] = systemState.gateOpenSec;
-  doc["gateTimings"]["stay"] = systemState.gateStaySec;
   doc["gateTimings"]["close"] = systemState.gateCloseSec;
 
   // Защита от потери данных: при нехватке heap ArduinoJson молча пропускает
   // добавление элементов и serializeJson выдаёт синтаксически валидный, но
   // НЕПОЛНЫЙ JSON. Записать его поверх единственной копии состояния = потерять
-  // часть ключей/телефонов навсегда. Поэтому при переполнении не пишем.
+  // часть ключей навсегда. Поэтому при переполнении не пишем.
   if (doc.overflowed()) {
     Serial.println("[NVS] ОШИБКА: JSON состояния переполнен (нехватка памяти) — запись отменена, чтобы не потерять данные!");
     sendLog("❌ Недостаточно памяти для сохранения — данные НЕ перезаписаны", "error");
@@ -537,7 +497,7 @@ bool saveSystemState() {
   }
 }
 
-// Троттлинг записи счётчика открытий: полный blob состояния (все ключи/телефоны)
+// Троттлинг записи счётчика открытий: полный blob состояния (все ключи)
 // писать в NVS на КАЖДОЕ открытие ворот — это износ флеша и блокировка приёмного
 // цикла на время nvs_commit. Инкремент держим в RAM, во флеш сбрасываем не чаще
 // раза в 5 минут (см. также периодический flush в loop()).
@@ -556,27 +516,33 @@ void persistGateCountThrottled() {
   }
 }
 
-// Запуск полного цикла ворот с таймингами из настроек (страница «Настройки»)
-void startGateCycle() {
-  GateControl::startCycle((unsigned long)systemState.gateOpenSec * 1000UL,
-                          (unsigned long)systemState.gateStaySec * 1000UL,
-                          (unsigned long)systemState.gateCloseSec * 1000UL);
+// Общая команда брелока и веб-панели. Положение без датчика неизвестно.
+bool commandGate(GateControl::Command cmd) {
+  return GateControl::command(cmd, systemState.gateOpenSec * 1000UL, systemState.gateCloseSec * 1000UL);
 }
 
-// Текущая фаза цикла ворот в JSON (для события gate_status и /api/gate/status)
-String gateStatusJson() {
-  return String("{\"phase\":\"") + GateControl::phaseName() +
-         "\",\"next\":\"" + GateControl::nextDirName() +
-         "\",\"position\":" + String(GateControl::positionNow(), 2) + "}";
+String gateStatusJson(const GateControl::Status& s) {
+  using namespace GateControl;
+  JsonDocument doc;
+  doc["phase"] = s.drive == Direction::Up ? "opening" : s.drive == Direction::Down ? "closing" : "stopped";
+  doc["next"] = s.next == Direction::Up ? "open" : "close";
+  doc["position"] = nullptr;
+  doc["light"] = s.light;
+  doc["ready"] = s.ready;
+  if (s.drive == Direction::Off) {
+    doc["stopReason"] = s.reason == StopReason::Boot ? "boot" : s.reason == StopReason::Command ? "command" : "timeout";
+  }
+  String json;
+  serializeJson(doc, json);
+  return json;
 }
 
-// Рассылка реальной фазы ворот в UI при каждой её смене (вызывается из loop)
 void broadcastGateStatus() {
-  static const char* lastPhase = nullptr;
-  const char* current = GateControl::phaseName(); // строковые литералы — сравнение по указателю корректно
-  if (current != lastPhase) {
-    lastPhase = current;
-    sendWebSocketEvent("gate_status", gateStatusJson().c_str());
+  static GateControl::Status last;
+  const auto current = GateControl::status();
+  if (!(current == last)) {
+    last = current;
+    sendWebSocketEvent("gate_status", gateStatusJson(current).c_str());
   }
 }
 
@@ -899,20 +865,7 @@ void loadSystemState() {
   }
 
   // Очищаем текущее состояние
-  systemState.phones.clear();
   systemState.keys433.clear();
-  
-  // Загружаем телефоны
-  if (doc["phones"].is<JsonArray>()) {
-    JsonArray phonesArray = doc["phones"];
-    for (JsonObject phoneObj : phonesArray) {
-      PhoneEntry phone;
-      phone.number = phoneObj["number"].as<String>();
-      phone.smsEnabled = phoneObj["smsEnabled"].as<bool>();
-      phone.callEnabled = phoneObj["callEnabled"].as<bool>();
-      systemState.phones.push_back(phone);
-    }
-  }
   
   // Загружаем ключи
   if (doc["keys"].is<JsonArray>()) {
@@ -980,123 +933,18 @@ void loadSystemState() {
 
   // Тайминги цикла ворот (дефолты совпадают с фронтендом)
   systemState.gateOpenSec = doc["gateTimings"]["open"] | 3;
-  systemState.gateStaySec = doc["gateTimings"]["stay"] | 15;
+  if (systemState.gateOpenSec < 1 || systemState.gateOpenSec > 60) systemState.gateOpenSec = 3;
   systemState.gateCloseSec = doc["gateTimings"]["close"] | 3;
+  if (systemState.gateCloseSec < 1 || systemState.gateCloseSec > 60) systemState.gateCloseSec = 3;
   
   // Принудительно сбрасываем режим обучения при загрузке
   systemState.learningMode = false;
   
-  Serial.println("[NVS] Состояние системы загружено: " + String(systemState.phones.size()) + " телефонов, " + String(systemState.keys433.size()) + " ключей");
+  Serial.println("[NVS] Состояние системы загружено: " + String(systemState.keys433.size()) + " ключей");
   Serial.println("[NVS] Частота: " + String(systemState.currentFrequency) + " МГц");
 }
 
 
-
-// Обработка списка телефонов
-void handlePhonesAPI() {
-  if (server.method() == HTTP_GET) {
-    JsonDocument doc;
-    JsonArray phonesArray = doc.to<JsonArray>();
-    
-    for (const auto& phone : systemState.phones) {
-      JsonObject obj = phonesArray.add<JsonObject>();
-      obj["id"] = phone.number; // Используем номер как ID
-      obj["number"] = phone.number;
-      obj["smsEnabled"] = phone.smsEnabled;
-      obj["callEnabled"] = phone.callEnabled;
-    }
-    
-    String response;
-    serializeJson(doc, response);
-    server.send(200, "application/json", response);
-  } 
-  else if (server.method() == HTTP_POST) {
-    JsonDocument doc;
-    deserializeJson(doc, server.arg("plain"));
-    
-    PhoneEntry phone;
-    phone.number = doc["number"].as<String>();
-    phone.smsEnabled = doc["smsEnabled"].as<bool>();
-    phone.callEnabled = doc["callEnabled"].as<bool>();
-    systemState.phones.push_back(phone);
-    
-    // Сохраняем состояние
-    saveSystemState();
-    
-    Serial.println("[API] Добавлен телефон: " + phone.number);
-    sendLog("📱 Добавлен телефон: " + phone.number, "success");
-    
-    // Возвращаем созданный объект с ID (номером)
-    JsonDocument responseDoc;
-    responseDoc["id"] = phone.number;
-    responseDoc["number"] = phone.number;
-    responseDoc["smsEnabled"] = phone.smsEnabled;
-    responseDoc["callEnabled"] = phone.callEnabled;
-    
-    String response;
-    serializeJson(responseDoc, response);
-    server.send(200, "application/json", response);
-  }
-}
-
-// Обработка обновления настроек телефона
-void handlePhoneUpdate() {
-  JsonDocument doc;
-  deserializeJson(doc, server.arg("plain"));
-  
-  String phoneNumber = doc["id"].as<String>();
-  
-  if (phoneNumber.length() == 0) {
-    server.send(400, "application/json", "{\"error\":\"Invalid phone number\"}");
-    return;
-  }
-  
-  for (auto& phone : systemState.phones) {
-    if (phone.number == phoneNumber) {
-      if (doc["smsEnabled"].is<bool>()) {
-        phone.smsEnabled = doc["smsEnabled"].as<bool>();
-      }
-      if (doc["callEnabled"].is<bool>()) {
-        phone.callEnabled = doc["callEnabled"].as<bool>();
-      }
-      
-      // Сохраняем состояние
-      saveSystemState();
-      
-      Serial.println("[API] Обновлен телефон " + phoneNumber + ": SMS=" + String(phone.smsEnabled) + ", Call=" + String(phone.callEnabled));
-      sendLog("📱 Обновлены настройки телефона: " + phone.number, "success");
-      server.send(200, "application/json", "{\"success\":true}");
-      return;
-    }
-  }
-  
-  server.send(404, "application/json", "{\"error\":\"Phone not found\"}");
-}
-
-// Обработка удаления телефонов
-void handlePhonesDelete() {
-  JsonDocument doc;
-  deserializeJson(doc, server.arg("plain"));
-  
-  String phoneNumber = doc["id"].as<String>();
-  
-  for (auto it = systemState.phones.begin(); it != systemState.phones.end(); ++it) {
-    if (it->number == phoneNumber) {
-      String number = it->number;
-      systemState.phones.erase(it);
-      
-      // Сохраняем состояние
-      saveSystemState();
-      
-      Serial.println("[API] Удален телефон: " + number);
-      sendLog("🗑️ Удален телефон: " + number, "warning");
-      server.send(200, "application/json", "{\"success\":true}");
-      return;
-    }
-  }
-  
-  server.send(404, "application/json", "{\"success\":false,\"error\":\"Not found\"}");
-}
 
 // Обработка списка ключей
 void handleKeysAPI() {
@@ -1230,9 +1078,29 @@ void handleKeyUpdate() {
 
 // Обработка активации ворот
 void handleGateTrigger() {
-  Serial.println("[API] Активация ворот");
-  sendLog("⚡ Сигнал на ворота отправлен", "success");
-  startGateCycle();
+  using GateControl::Command;
+  Command cmd = Command::Step;  // совместимость с прежним POST без тела
+  String body = server.arg("plain");
+  if (body.length()) {
+    JsonDocument request;
+    if (deserializeJson(request, body) || !request["command"].is<const char*>()) {
+      server.send(400, "application/json", "{\"error\":\"Expected command\"}");
+      return;
+    }
+    const String name = request["command"].as<String>();
+    if (name == "stop") cmd = Command::Stop;
+    else if (name == "up") cmd = Command::Up;
+    else if (name == "down") cmd = Command::Down;
+    else {
+      server.send(400, "application/json", "{\"error\":\"Unknown command\"}");
+      return;
+    }
+  }
+  if (!commandGate(cmd)) {
+    server.send(409, "application/json", "{\"error\":\"Drive unavailable, busy or in reversal delay\"}");
+    return;
+  }
+  sendLog("Команда ворот принята", "success");
   systemState.gateOpenCount++;
   persistGateCountThrottled();
   RingLog::append("Ворота активированы (API)");
@@ -1241,12 +1109,12 @@ void handleGateTrigger() {
 
 // Текущее состояние цикла ворот (инициализация UI при загрузке/реконнекте)
 void handleGateStatus() {
-  server.send(200, "application/json", gateStatusJson());
+  server.send(200, "application/json", gateStatusJson(GateControl::status()));
 }
 
 // --- OTA: обновление прошивки и SPIFFS из веб-интерфейса ---
 // Прошивка пишется в неактивный OTA-слот; переключение — только после
-// успешного Update.end(). userdata (ключи/телефоны) не затрагивается.
+// успешного Update.end(). userdata (ключи и настройки) не затрагивается.
 
 // Финальный ответ клиенту после приёма файла; при успехе — перезагрузка
 void handleOTAFinish() {
@@ -1294,57 +1162,12 @@ void handleOTAUpload() {
   }
 }
 
-// --- GSM: открытие ворот по звонку/SMS с номеров из systemState.phones ---
-
-// Оставляет в номере только цифры ("+7 (999) 123-45-67" → "79991234567")
-String phoneDigits(const String& number) {
-  String digits;
-  for (size_t i = 0; i < number.length(); i++) {
-    if (isdigit((unsigned char)number[i])) {
-      digits += number[i];
-    }
-  }
-  return digits;
-}
-
-// Сравнение номеров по последним 10 цифрам: форматы +79991234567 / 89991234567 /
-// 79991234567 обозначают один номер и различаются только префиксом
-bool phoneNumbersMatch(const String& a, const String& b) {
-  String da = phoneDigits(a);
-  String db = phoneDigits(b);
-  if (da.length() == 0 || db.length() == 0) return false;
-  if (da.length() >= 10 && db.length() >= 10) {
-    return da.substring(da.length() - 10) == db.substring(db.length() - 10);
-  }
-  return da == db; // короткие номера (сервисные) — только точное совпадение
-}
-
-// Колбэк для GSMManager: доверен ли номер для данного канала (звонок/SMS)
-bool gsmTrustedCheck(const String& number, bool isCall) {
-  for (const auto& phone : systemState.phones) {
-    if (phoneNumbersMatch(phone.number, number)) {
-      return isCall ? phone.callEnabled : phone.smsEnabled;
-    }
-  }
-  return false;
-}
-
-// Колбэк для GSMManager: открытие ворот (зеркалит радио-путь в loop)
-void gsmGateOpen(const String& source) {
-  Serial.println("[GSM] ✅ Активация ворот: " + source);
-  sendLog("🚪 Ворота активированы: " + source, "success");
-  startGateCycle();
-  systemState.gateOpenCount++;
-  persistGateCountThrottled();
-  RingLog::append(("Ворота: " + source).c_str());
-}
-
 // Тайминги цикла ворот: GET — текущие, POST — сохранить (сек)
 void handleGateConfig() {
   if (server.method() == HTTP_GET) {
     JsonDocument doc;
     doc["openDuration"] = systemState.gateOpenSec;
-    doc["stayOpen"] = systemState.gateStaySec;
+    doc["lightSeconds"] = GateControl::Motion::LightMs / 1000;
     doc["closeDuration"] = systemState.gateCloseSec;
 
     String response;
@@ -1361,17 +1184,15 @@ void handleGateConfig() {
   }
 
   int openSec = doc["openDuration"] | systemState.gateOpenSec;
-  int staySec = doc["stayOpen"] | systemState.gateStaySec;
   int closeSec = doc["closeDuration"] | systemState.gateCloseSec;
 
-  // Границы как в UI: движение 1-60 с, пауза «открыто» 1-300 с
-  if (openSec < 1 || openSec > 60 || closeSec < 1 || closeSec > 60 || staySec < 1 || staySec > 300) {
+  // Продолжительность удержания контактов ограничена даже без датчика.
+  if (openSec < 1 || openSec > 60 || closeSec < 1 || closeSec > 60) {
     server.send(400, "application/json", "{\"error\":\"Values out of range\"}");
     return;
   }
 
   systemState.gateOpenSec = openSec;
-  systemState.gateStaySec = staySec;
   systemState.gateCloseSec = closeSec;
 
   if (!saveSystemState()) {
@@ -1379,9 +1200,7 @@ void handleGateConfig() {
     return;
   }
 
-  Serial.printf("[API] Тайминги ворот: открытие %d с, открыто %d с, закрытие %d с\n",
-                openSec, staySec, closeSec);
-  sendLog("⚙️ Тайминги ворот: " + String(openSec) + "/" + String(staySec) + "/" + String(closeSec) + " с", "success");
+  sendLog("Лимиты движения вверх/вниз: " + String(openSec) + "/" + String(closeSec) + " с", "success");
   server.send(200, "application/json", "{\"success\":true}");
 }
 
@@ -1401,7 +1220,7 @@ void handleSystemInfo() {
   doc["spiffsFree"] = SPIFFS.totalBytes() - SPIFFS.usedBytes();
   doc["spiffsTotal"] = SPIFFS.totalBytes();
   doc["keyCount"] = systemState.keys433.size();
-  doc["phoneCount"] = systemState.phones.size();
+  doc["board"] = "gate-5v";
   doc["cc1101Initialized"] = CC1101Manager::isInitialized();
   doc["cc1101InitError"] = CC1101Manager::getInitError();
   doc["cc1101InitStage"] = CC1101Manager::getInitStage();
@@ -1589,6 +1408,7 @@ void handleCC1101Settings() {
 // --- Setup Function ---
 void setup() {
   Serial.begin(115200);
+  if (!GateControl::init()) Serial.println("[ОШИБКА] Таймер выходов недоступен. Движение заблокировано.");
   bootId = esp_random();
   Serial.println("=================================");
   Serial.println("Проект: Умные Ворота (Web + React)");
@@ -1596,16 +1416,12 @@ void setup() {
   Serial.println("=================================");
   Serial.println("Запуск системы...");
 
-  // Инициализация раздела userdata для хранения ключей/телефонов/настроек
+  // Инициализация раздела userdata для хранения ключей и настроек
   initUserDataPartition();
 
   // Загрузка состояния системы из постоянной памяти (раздел userdata)
   loadSystemState();
   
-
-  // Инициализация GateControl
-  GateControl::init(GATE_OPEN_PIN, GATE_CLOSE_PIN);
-  Serial.println("[OK] GateControl инициализирован");
 
   // Инициализация CC1101
   Serial.println("[INIT] Инициализация CC1101 радиомодуля...");
@@ -1618,9 +1434,9 @@ void setup() {
   // SPI поднимаем ДО RadioLib: пины не совпадают с дефолтными VSPI (18/19/23),
   // а RadioLib внутри дёргает SPI.begin() без аргументов — повторный вызов у
   // Arduino-ESP32 ничего не переназначает, поэтому важен именно этот порядок.
-  SPI.begin(CC1101_SCK, CC1101_MISO, CC1101_MOSI, CC1101_CS);
+  SPI.begin(BoardPins::RadioSCK, BoardPins::RadioMISO, BoardPins::RadioMOSI, BoardPins::RadioCS);
 
-  if (CC1101Manager::init(CC1101_CS, CC1101_GDO0, CC1101_GDO2)) {
+  if (CC1101Manager::init(BoardPins::RadioCS, BoardPins::RadioGDO0, BoardPins::RadioGDO2)) {
     Serial.println("[OK] CC1101 успешно инициализирован");
     
     // Устанавливаем сохраненную/дефолтную частоту
@@ -1658,16 +1474,16 @@ void setup() {
   }
   
   // Создание WiFi Access Point (в любом случае, для конфигурации)
-  WiFi.softAP("SmartGate-Config", "12345678");
+  WiFi.softAP("SmartGate-5V", "12345678");
   Serial.println("[OK] WiFi Access Point создан");
-  Serial.println("SSID: SmartGate-Config");
+  Serial.println("SSID: SmartGate-5V");
   Serial.println("Password: 12345678");
   Serial.println("IP: 192.168.4.1");
   
   // Инициализация mDNS
-  if (MDNS.begin("smartgate")) {
+  if (MDNS.begin("smartgate-5v")) {
     Serial.println("[OK] mDNS инициализирован");
-    Serial.println("Домен: http://smartgate.local");
+    Serial.println("Домен: http://smartgate-5v.local");
     MDNS.addService("http", "tcp", 80);
     MDNS.addService("ws", "tcp", 81);
   } else {
@@ -1733,9 +1549,6 @@ void setup() {
   // API endpoints
   server.on("/api/wifi/scan", HTTP_GET, handleWiFiScan);
   server.on("/api/wifi/connect", HTTP_POST, handleWiFiConnect);
-  server.on("/api/phones", handlePhonesAPI);
-  server.on("/api/phones/delete", HTTP_POST, handlePhonesDelete);
-  server.on("/api/phones/update", HTTP_PUT, handlePhoneUpdate);
   server.on("/api/keys", handleKeysAPI);
   server.on("/api/keys/learn", HTTP_POST, handleKeysLearn);
   server.on("/api/keys/stop", HTTP_POST, handleKeysStop);
@@ -1758,24 +1571,18 @@ void setup() {
   server.begin();
   Serial.println("[OK] Веб-сервер запущен на порту 80");
 
-  // Инициализация GSM (SIM800L на UART2): открытие ворот по звонку/SMS
-  // с номеров из белого списка (страница «Телефоны»). Если модуль не подключён —
-  // ищется в фоне, остальная система работает как обычно.
-  GSMManager::init(GSM_RX_PIN, GSM_TX_PIN, gsmTrustedCheck, gsmGateOpen);
-  Serial.println("[OK] GSM модуль: поиск SIM800L запущен");
-  
   Serial.println("=================================");
   Serial.println("Инициализация завершена!");
-  Serial.println("Подключитесь к WiFi: SmartGate-Config");
-  Serial.println("Откройте браузер: http://smartgate.local");
+  Serial.println("Подключитесь к WiFi: SmartGate-5V");
+  Serial.println("Откройте браузер: http://smartgate-5v.local");
   Serial.println("Или по IP: http://192.168.4.1");
   Serial.println("=================================");
   
   // Отправляем приветственные логи через WebSocket (будут доставлены при подключении)
   delay(1000);
   sendLog("✅ Система запущена", "success");
-  sendLog("📡 WiFi AP: SmartGate-Config", "info");
-  sendLog("🌐 Адрес: http://smartgate.local", "info");
+  sendLog("📡 WiFi AP: SmartGate-5V", "info");
+  sendLog("🌐 Адрес: http://smartgate-5v.local", "info");
   if (CC1101Manager::isInitialized()) {
     sendLog("🔌 CC1101 активен на " + String(CC1101Manager::getFrequency()) + " МГц", "info");
   } else {
@@ -1792,8 +1599,6 @@ void loop() {
   // Обработка WebSocket
   webSocket.loop();
 
-  // Неблокирующее обслуживание импульса ворот (выключение реле по таймеру)
-  GateControl::update();
   broadcastGateStatus();
 
   // Периодический сброс счётчика открытий во флеш (см. persistGateCountThrottled)
@@ -1987,7 +1792,7 @@ void loop() {
           // в последовательность открыть→стоп→реверс: пропускаем только первый
           // кадр после 500 мс тишины.
           if (existingKey->enabled) {
-            if (rfCommandDebouncer.accept(existingKey->code, millis())) {
+            if (rfCommandDebouncer.accept(existingKey->code, millis()) && commandGate(GateControl::Command::Step)) {
               gateTriggered = true;
               serialMessage = "[CC1101] ✅ Команда ворот ключом: " + existingKey->name +
                               " (RSSI: " + String(receivedKey.rssi) + " dBm, " + receivedKey.protocol + ")";
@@ -1995,7 +1800,6 @@ void loop() {
               logMessage = "🚪 Команда ворот: " + existingKey->name;
               logType = "success";
               hasLogMessage = true;
-              startGateCycle();
               systemState.gateOpenCount++;
               persistGateCountThrottled();
               RingLog::append(("Ворота: " + existingKey->name + " RSSI:" + String(receivedKey.rssi)).c_str());
@@ -2071,6 +1875,4 @@ void loop() {
     Serial.println("[CC1101] Диагностика - RSSI: " + String(rssi) + " dBm, Частота: " + String(CC1101Manager::getFrequency()) + " МГц");
   }
 
-  // Обработка GSM: инициализация SIM800L, входящие звонки (+CLIP) и SMS (+CMT)
-  GSMManager::handleGSM();
 }

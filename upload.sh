@@ -1,6 +1,7 @@
 #!/bin/bash
 
 # Скрипт для загрузки прошивки на ESP32
+cd "$(dirname "$0")" || exit 1
 
 echo "=================================================="
 echo "  Загрузка прошивки на ESP32 - Умные Ворота"
@@ -33,23 +34,12 @@ echo ""
 
 # Сборка React приложения
 echo "⚛️  Сборка React приложения..."
-cd smart-gate-frontend
-npm run build
+npm --prefix smart-gate-frontend run build
 if [ $? -ne 0 ]; then
     echo "❌ Ошибка сборки React!"
     exit 1
 fi
 echo "✓ React приложение собрано"
-echo ""
-
-# Копирование в data
-echo "📦 Копирование файлов в data/..."
-cd ..
-rm -rf data/*
-cp -r smart-gate-frontend/build/* data/
-rm -f data/asset-manifest.json data/robots.txt data/manifest.json data/favicon.ico data/logo*.png
-rm -f data/static/css/*.map data/static/js/*.map data/static/js/*.LICENSE.txt
-echo "✓ Файлы скопированы"
 echo ""
 
 # Сборка прошивки ESP32
@@ -66,9 +56,9 @@ echo ""
 
 # Загрузка прошивки
 # ВАЖНО: Используем обычную загрузку БЕЗ стирания flash, чтобы сохранить NVS данные
-# NVS содержит ключи, телефоны и WiFi настройки, которые должны сохраняться при перепрошивке
+# NVS содержит ключи и WiFi настройки, которые должны сохраняться при перепрошивке
 echo "📤 Загрузка прошивки на ESP32 (NVS данные сохранятся)..."
-platformio run --target upload --upload-port $ESP32_PORT
+platformio run --target upload --upload-port "$ESP32_PORT"
 
 if [ $? -ne 0 ]; then
     echo "❌ Ошибка загрузки прошивки!"
@@ -79,7 +69,7 @@ echo ""
 
 # Загрузка файлов в SPIFFS
 echo "📁 Загрузка файлов в SPIFFS..."
-platformio run --target uploadfs
+platformio run --target uploadfs --upload-port "$ESP32_PORT"
 
 if [ $? -ne 0 ]; then
     echo "❌ Ошибка загрузки файлов!"
@@ -92,9 +82,9 @@ echo "  ✅ Загрузка завершена!"
 echo "=================================================="
 echo ""
 echo "📱 Подключение:"
-echo "  WiFi: SmartGate-Config"
+echo "  WiFi: SmartGate-5V"
 echo "  Пароль: 12345678"
-echo "  Адрес: http://smartgate.local"
+echo "  Адрес: http://smartgate-5v.local"
 echo "  Или: http://192.168.4.1"
 echo ""
 echo "📊 Для просмотра логов:"

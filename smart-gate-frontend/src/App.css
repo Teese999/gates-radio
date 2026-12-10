@@ -427,7 +427,10 @@ button {
   animation: pulse-dot 0.8s infinite;
 }
 
-/* --- Кнопка ворот --- */
+/* Управление выходами платы 5 В */
+.gate-commands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.gate-commands .gate-btn:nth-child(2) { background: #a23832; }
+.gate-btn:disabled { opacity: .46; box-shadow: none; cursor: default; }
 .gate-btn {
   width: 100%;
   min-height: 52px;

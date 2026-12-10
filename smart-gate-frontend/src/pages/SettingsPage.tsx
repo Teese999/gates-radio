@@ -141,7 +141,6 @@ const SettingsPage: React.FC = () => {
       // Тайминги ворот сохраняются в прошивку (userdata NVS), а не только в браузер
       await apiCall('/api/gate/config', 'POST', {
         openDuration: gateTimings.openDuration,
-        stayOpen: gateTimings.stayOpen,
         closeDuration: gateTimings.closeDuration,
       });
       if (result.success) {
@@ -237,12 +236,11 @@ const SettingsPage: React.FC = () => {
       <div className="section">
         <div className="section-header">
           <IconClock size={14} />
-          Цикл ворот
+          Ограничение времени движения
         </div>
         <div className="section-pad" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <SettingRow label="Открытие" unit="сек" value={gateTimings.openDuration} onChange={v => { setGateTimings({ ...gateTimings, openDuration: Math.max(1, v) }); setChanged(true); }} min={1} max={60} step={1} />
-          <SettingRow label="Открыто" unit="сек" value={gateTimings.stayOpen} onChange={v => { setGateTimings({ ...gateTimings, stayOpen: Math.max(1, v) }); setChanged(true); }} min={1} max={300} step={1} />
-          <SettingRow label="Закрытие" unit="сек" value={gateTimings.closeDuration} onChange={v => { setGateTimings({ ...gateTimings, closeDuration: Math.max(1, v) }); setChanged(true); }} min={1} max={60} step={1} />
+          <SettingRow label="Вверх, максимум" unit="сек" value={gateTimings.openDuration} onChange={v => { setGateTimings({ ...gateTimings, openDuration: Math.max(1, v) }); setChanged(true); }} min={1} max={60} step={1} />
+          <SettingRow label="Вниз, максимум" unit="сек" value={gateTimings.closeDuration} onChange={v => { setGateTimings({ ...gateTimings, closeDuration: Math.max(1, v) }); setChanged(true); }} min={1} max={60} step={1} />
         </div>
       </div>
 
