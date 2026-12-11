@@ -101,6 +101,24 @@ class BoardView5V(unittest.TestCase):
         self.assertAlmostEqual(math.dist(mm(pins['A1']['hole']),mm(pins['A15']['hole'])),35.56)
         self.assertEqual(c['size'][:2],[51.0,28.0])
 
+    def test_output_packages_and_orientation(self):
+        for i,channel in enumerate(('UP','DOWN','LIGHT'),1):
+            c=self.parts[f'Q{i}']; p=c['pins']
+            if i<3:
+                self.assertEqual((c['kind'],c['value']),('npn','BC337'))
+                names=['C','B','E']; nets=['COIL_'+channel,'B_'+channel,'GND']
+                self.assertLess(c['size'][0],5.2)
+            else:
+                self.assertEqual((c['kind'],c['value']),('mos','AO3400A'))
+                names=['G','S','D']; nets=['G_LIGHT','GND','LIGHT']
+            self.assertEqual([(a['id'],a['name'],a['net']) for a in p],list(zip('123',names,nets)))
+            # Физические выводы от 1 к 3 идут по прямой с шагом макетки, с учётом поворота корпуса.
+            dx,dy=[(1,0),(0,1),(-1,0),(0,-1)][c.get('turn',0)]
+            x,y=p[0]['hole'];self.assertEqual([a['hole'] for a in p],[[x+j*dx,y+j*dy] for j in range(3)])
+        if self.variant=='hongfa':
+            with (HW/'wiring-hongfa.csv').open() as f:
+                self.assertEqual(self.wiring,{(r['ref'],r['pin']):(r['net'],r['function']) for r in csv.DictReader(f)})
+
     def test_holes_and_bodies(self):
         board = self.model['board']
         self.assertEqual(len(self.pads), len(set(self.pads.values())))

@@ -67,14 +67,15 @@ class Controller5V(unittest.TestCase):
         self.assertEqual(len(set(pins.values())), len(pins))
         for i, label in enumerate(["UP", "DOWN", "LIGHT"], 1):
             q = f"Q{i}"
-            self.assertEqual(self.nets[q, "2"], "GND")
+            control, common = ("2","3") if i < 3 else ("1","2")
+            self.assertEqual(self.nets[q, common], "GND")
             self.assertEqual(self.nets[f"R{i}", "1"], label + "_EN")
-            self.assertEqual(self.nets[f"R{i}", "2"], self.nets[q, "1"])
-            self.assertEqual(self.nets[f"R{i+3}", "1"], self.nets[q, "1"])
+            self.assertEqual(self.nets[f"R{i}", "2"], self.nets[q, control])
+            self.assertEqual(self.nets[f"R{i+3}", "1"], self.nets[q, control])
             self.assertEqual(self.nets[f"R{i+3}", "2"], "GND")
             if i < 3:
-                self.assertEqual(self.nets[q, "3"], self.nets[f"K{i}", "16"])
-                self.assertEqual(self.nets[f"D{i}", "2"], self.nets[q, "3"])
+                self.assertEqual(self.nets[q, "1"], self.nets[f"K{i}", "16"])
+                self.assertEqual(self.nets[f"D{i}", "2"], self.nets[q, "1"])
                 self.assertEqual(self.nets[f"D{i}", "1"], "+5V")
                 self.assertEqual(self.nets[f"K{i}", "1"], "+5V")
         self.assertEqual(self.nets["U2", "VCC"], "+3V3")
@@ -94,6 +95,29 @@ class Controller5V(unittest.TestCase):
             else:self.assertIn(f'(no_connect {entry})',source)
         self.assertEqual(found,{f'{r}{i}' for r in 'AB' for i in range(1,16)})
 
+    def test_driver_parts_and_pin_labels_in_both_kicad_sheets(self):
+        for variant in ("","-hongfa"):
+            with (HW/f"wiring{variant}.csv").open() as f:
+                rows={(r["ref"],r["pin"]):r for r in csv.DictReader(f)}
+            source=(HW/f"gate-5v{variant}.kicad_sch").read_text()
+            for i,channel in enumerate(("UP","DOWN","LIGHT"),1):
+                q=f"Q{i}"
+                expected=(("C","COIL_"+channel),("B","B_"+channel),("E","GND")) if i<3 else (("G","G_LIGHT"),("S","GND"),("D","LIGHT"))
+                lib=source.split(f'(symbol "{q}_1_1"',1)[1].split('(symbol "Gate5V:',1)[0]
+                cx,cy=map(float,re.search(r'\(symbol \(lib_id "Gate5V:'+q+r'"\) \(at ([\d.]+) ([\d.]+) 0\)',source).groups())
+                for j,(name,net) in enumerate(expected,1):
+                    r=rows[q,str(j)]
+                    self.assertEqual((r["part"],r["function"],r["net"]),("BC337" if i<3 else "AO3400A",name,net))
+                    entry=next(l for l in re.findall(r'\(pin passive line .*?\(number "[1-3]"',lib) if l.endswith(f'(number "{j}"'))
+                    dx,dy=map(float,re.search(r'\(at ([-\d.]+) ([-\d.]+) ',entry).groups())
+                    self.assertIn(f'(name "{name}"',entry)
+                    self.assertIn(f'(label "{net}" (at {cx+dx:.2f} {cy-dy:.2f} ',source)
+                self.assertEqual(rows[f"R{i}","1"]["part"],"330 Ω")
+                self.assertEqual(rows[f"R{i+3}","1"]["part"],"47 kΩ")
+                if i<3:
+                    self.assertEqual(rows[f"K{i}","12" if variant else "16"]["net"],"COIL_"+channel)
+                    self.assertEqual(rows[f"D{i}","1"]["net"],"+5V")
+
     def test_exports_match_source(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location("gate_schematic", HW / "export_schematic.py")
@@ -102,5 +126,5 @@ class Controller5V(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
             module.generate(target)
-            for name in ("gate-5v.kicad_sch", "wiring.csv"):
+            for name in ("gate-5v.kicad_sch", "wiring.csv", "gate-5v-hongfa.kicad_sch", "wiring-hongfa.csv", "relay-drivers.svg"):
                 self.assertEqual((HW / name).read_bytes(), (target / name).read_bytes())

@@ -24,9 +24,11 @@ def search(variant, seeds):
         for fa,fb in functions: links.append((i,roles[i,fa],j,roles[j,fb],limit))
     for k in (1,2): near('D'+str(k),'K'+str(k),[('K','COIL+'),('A','COIL−')],6)
     for k in (1,2,3):
+        control = 'B' if k<3 else 'G'
+        net = next(p['net'] for p in ts[idx[f'Q{k}']]['pins'] if p['name']==control)
         for r in (k,k+3):
-            i=idx['R'+str(r)]; pin=next(p['name'] for p in ts[i]['pins'] if p['net'].startswith('G_'))
-            near('R'+str(r),'Q'+str(k),[(pin,'G')],6)
+            i=idx['R'+str(r)]; pin=next(p['name'] for p in ts[i]['pins'] if p['net']==net)
+            near('R'+str(r),'Q'+str(k),[(pin,control)],6)
     for k in range(1,5):
         a=idx['C'+str(k)]; b=idx['J1' if k<3 else 'U2']
         for j,p in enumerate(ts[a]['pins']):

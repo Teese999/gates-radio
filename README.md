@@ -2,7 +2,9 @@
 
 Ветка `codex/new-gates` для привода с тремя управляющими проводами. Блок питается от внешних **+5 В и GND**. Два реле замыкают на общий минус «вверх» и «вниз». Движение длится, пока контакт замкнут. Третий провод света замыкает транзистор. На плате только низковольтные цепи, ESP32 DevKit V1 на 30 выводов (2×15, CP2102, USB-C) и приёмник CC1101. GSM отсутствует.
 
-**[Наглядная схема](index.html)** · **[Плата в 3D](hardware/board/index.html)** · **[Клеммы, детали и проверка на столе](hardware/connections.md)** · **[Схема в KiCad](hardware/gate-5v.kicad_sch)** · [Что докупить для этой платы](hardware/shopping-5v.md) · [Таблица цепей](hardware/wiring.csv) · [Образы для стенда](firmware/bench-5v/).
+**[Наглядная схема](index.html)** · **[Плата в 3D](hardware/board/index.html)** · **[Клеммы, детали и проверка на столе](hardware/connections.md)** · **[Схема KiCad для Hongfa](hardware/gate-5v-hongfa.kicad_sch)** · [Что докупить для этой платы](hardware/shopping-5v.md) · [Таблица цепей Hongfa](hardware/wiring-hongfa.csv) · [Образы для стенда](firmware/bench-5v/).
+
+Q1 и Q2 — выводные **BC337** для катушек реле. Они впаиваются в макетку без переходников. [Схема двух каскадов](hardware/relay-drivers.svg) показывает базы, коллекторы, эмиттеры и защитные диоды. Для света на Q3 предварительно выбран AO3400A. Для варианта Omron сохранены [отдельная схема](hardware/gate-5v.kicad_sch) и [таблица цепей](hardware/wiring.csv).
 
 [![ESP32, CC1101, два реле и клеммы на макетной плате 5 В](hardware/board/preview.webp)](hardware/board/index.html)
 

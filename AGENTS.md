@@ -16,6 +16,8 @@
 
 ## Ветка нового привода 5 В
 
+Q1 и Q2 — выводные NPN BC337, 1=C, 2=B, 3=E. Базы соединены с GPIO через 330 Ом и с GND через 47 кОм. Только Q3 для LIGHT остаётся AO3400A на переходнике. Для выбранных Hongfa HFD3/5 2Z собирать по `hardware/gate-5v-hongfa.kicad_sch` и `hardware/wiring-hongfa.csv`. Вариант `gate-5v.kicad_sch` использует другие номера выводов реле Omron. Обе схемы и рисунок каскадов пересобирает `python3 hardware/export_schematic.py`.
+
 Интерактивная [3D-модель платы](hardware/board/index.html) собирается скриптом `python3 hardware/board/build_viewer.py` из геометрии и цепей. Модель сравнивает Omron, Hongfa, AFE на 5 В и исходную компоновку на плате 100 × 70 мм. У реле разные распиновки. [Сравнение разводки](hardware/board/comparison.md) и CSV создаются из тех же маршрутов. Подробности в [описании модели](hardware/board/README.md).
 
 U1 в этой ветке — ESP32 DevKit V1 CP2102 USB-C, 2×15. При USB слева A1 = VIN, B1 = 3V3, оба вторых контакта — GND. Распиновка выведена из `hardware/esp32_devkit30.py`. Между рядами модели принято 25,4 мм, экземпляр не измерен.

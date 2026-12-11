@@ -70,6 +70,9 @@ try{
  assert.match(await js("document.querySelector('#viewname').textContent"),/Свободный/);
  await mouse('mouseWheel',x,y,{deltaX:0,deltaY:-80});await click('#reset');await metrics(390,844);await settle();
  assert.ok(await js('document.documentElement.scrollWidth <= innerWidth'));await shot('mobile');
+ for(const [w,h] of [[375,812],[768,900],[1440,900]]){
+  await metrics(w,h);await settle();assert.ok(await js('document.documentElement.scrollWidth <= innerWidth'));await shot('screen-'+w);
+ }
  assert.deepEqual(errors,[]);assert.ok(loads.every(u=>u===url||u.startsWith('data:')),'Внешний ресурс '+loads.join(', '));
  await metrics(1360,850);await click('[data-view=bottom]');
  const layouts=await js("Array.from(document.querySelector('#layout').options,o=>o.value)");assert.equal(layouts.length,4);
@@ -79,6 +82,15 @@ try{
   assert.equal(await js("document.querySelector('[data-view=bottom]').getAttribute('aria-pressed')"),'true');
   assert.match(await js("document.querySelector('#wire-note').textContent"),/56/);assert.equal(await js("document.querySelector('#fit-note').hidden"),id!=='afe');
   await click('[data-tab=parts]');await click('[data-item=K1]');assert.match(await js("document.querySelector('#selection').innerText"),id==='hongfa'?/HFD3\/5/:id==='afe'?/BPM2-SS-205L/:/G5V-2-H1/);
+  for(const [ref,part,marks,nets] of [
+   ['Q1','BC337','CBE',['COIL_UP','B_UP','GND']],['Q2','BC337','CBE',['COIL_DOWN','B_DOWN','GND']],['Q3','AO3400A','GSD',['G_LIGHT','GND','LIGHT']]]){
+   await click('[data-item='+ref+']');assert.equal(await js("document.querySelector('#selection small').textContent"),part);
+   assert.deepEqual(await js("Array.from(document.querySelectorAll('#selection li'),li=>[li.querySelector('span').textContent.split(' (')[0],li.querySelector('button').textContent])"),nets.map((n,j)=>[(j+1)+' · '+marks[j],n]));
+   if(ref==='Q1'&&id==='hongfa'){await click('.part-closeup');await settle();assert.match(await js("document.querySelector('#viewname').textContent"),/Q1/);await shot('bc337-closeup')}
+  }
+  await click('[data-item=Q2]');await click('#selection li:nth-child(2) button');
+  assert.equal(await js('document.body.dataset.focus'),'nets/B_DOWN');
+  assert.deepEqual(await js("Array.from(document.querySelectorAll('#selection li button'),b=>b.textContent).sort()"),['Q2','R2','R5']);
   await click('[data-tab=nets]');await click('[data-item=ALLOW_UP]');await click('details summary');assert.ok(await js("document.querySelector('details').innerText.includes('→')"));
   await click('#reset');await click('[data-view=top]');await shot(id+'-top');await click('[data-view=bottom]');await shot(id+'-wires');
  }
@@ -87,12 +99,15 @@ try{
  await cmd('Page.reload',{ignoreCache:true});await until('document.body?.dataset.ready==="fallback"');await click('[data-item=J2]');assert.match(await js("document.querySelector('#selection').innerText"),/LIGHT/);
  assert.deepEqual(errors,[]);
  await click('header a');await until("document.querySelector('.view3d img')?.naturalWidth>0");await shot('entry');
+ assert.equal(await js("document.querySelector('img[src*=relay-drivers]').naturalWidth"),800);
  await click('.view3d');await until('document.body?.dataset.ready==="fallback"');assert.equal(await js('location.href'),url);
  await metrics(1080,704);await cmd('Page.navigate',{url:new URL('comparison.svg',url).href});
  await until("document.documentElement.localName==='svg' && document.querySelectorAll('polyline').length===224");
  await shot('comparison');assert.deepEqual(errors,[]);
  await metrics(1060,394);await cmd('Page.navigate',{url:new URL('esp32-30pin.svg',url).href});
  await until("document.documentElement.localName==='svg' && document.querySelectorAll('text.pin').length===30");await shot('pinout');
+ await metrics(800,312);await cmd('Page.navigate',{url:new URL('../relay-drivers.svg',url).href});
+ await until("document.documentElement.localName==='svg' && document.querySelectorAll('use').length===2");await shot('relay-drivers');
  console.log('OK · сводный чертёж, переход со схемы, локальный WebGL, выбор мышью, 24 детали, 24 цепи, 4 раскладки, длины проводов, обе стороны, слои, сборка, мобильный экран и режим без WebGL.');
 }finally{
  const exit=new Promise(r=>{if(child.exitCode!==null||child.signalCode!==null)r();else child.once('close',r)});

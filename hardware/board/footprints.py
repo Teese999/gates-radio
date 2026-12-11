@@ -1,6 +1,7 @@
 """Посадочные места. Координата привязки — первый вывод, ориентации даны сверху."""
 from copy import deepcopy
 from layout import BOARD, mm, placement
+from export_schematic import HONGFA_PINS
 
 PITCH = BOARD['pitch']
 # Порядок в строке от катушки к дальнему контакту. Чертежи производителей даны снизу.
@@ -8,7 +9,7 @@ RELAYS = {
     'omron': ('Omron G5V-2-H1 DC5', [20.5, 10.1, 11.5], [0,3,5,7], 3, 3.5,
               ['1','4','6','8','16','13','11','9'], ['COIL+','COM_A','NC_A','NO_A','COIL−','COM_B','NC_B','NO_B']),
     'hongfa': ('Hongfa HFD3/5', [15, 7.5, 9], [0,2,3,4], 2, 6.35/PITCH,
-               ['1','3','4','5','12','10','9','8'], ['COIL+','NC_A','COM_A','NO_A','COIL−','NC_B','COM_B','NO_B']),
+               [n for n,_ in HONGFA_PINS], [role for _,role in HONGFA_PINS]),
     'afe': ('AFE BPM2-SS-205L', [29.3, 12.8, 20.4], [0,6,8,10], 3, 5,
             ['A1','NC_A','COM_A','NO_A','A2','NC_B','COM_B','NO_B'], ['COIL+','NC_A','COM_A','NO_A','COIL−','NC_B','COM_B','NO_B']),
 }

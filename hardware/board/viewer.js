@@ -100,6 +100,21 @@ function terminal(c,g){
  inscription(g,x,h-.65,2.49,4.1,1.43,[p.name.replace('LIGHT','LGT')],'#f4fff5')}
 }
 function header(c,g){const [w,d]=c.size;plate(g,0,.06,0,w,d,2.05,mats.dark);for(const p of c.pins){const [x,z]=pinLocal(c,p);box(g,x,3.92,z,.62,3.9,.62,mats.gold)}}
+function npn(c,g){
+ // Плоская грань обращена в +Z. Если смотреть на маркировку, C, B, E идут слева направо.
+ const [w,d,h]=c.size,base=h-4.5,s=new T.Shape(),a=w/2-.06,b=d/2-.06;
+ s.moveTo(-a*.81,-b);s.lineTo(a*.81,-b);s.quadraticCurveTo(a,-b*.89,a,-b*.22);
+ s.bezierCurveTo(a,b*.49,a*.56,b,0,b);s.bezierCurveTo(-a*.56,b,-a,b*.49,-a,-b*.22);
+ s.quadraticCurveTo(-a,-b*.89,-a*.81,-b);s.closePath();
+ extrude(g,s,mats.ic,0,base,0,h-base-.06,.06);
+ const mark=inscription(g,0,base+2.55,b+.07,3.65,1.2,['BC337']);mark.rotation.x=0;
+ // Снизу прямые ножки входят через плату в площадки. Выше крайние сходятся к шагу корпуса 1,27 мм.
+ for(const p of c.pins){
+  const [x,z]=pinLocal(c,p), neck=(Number(p.id)-2)*1.27, mid=V(neck,2.35,z);
+  rod(g,V(x,.54,z),V(x,1.05,z),.22,mats.lead);
+  rod(g,V(x,1.05,z),mid,.22,mats.lead);rod(g,mid,V(neck,base+.10,z),.22,mats.lead);
+ }
+}
 function mos(c,g){const [w,d]=c.size;plate(g,0,1.0,0,w,d,1,material(0x285678));
  for(const p of c.pins){const [x,z]=pinLocal(c,p);cylinder(g,x,2.05,z,.7,.15,mats.gold)}
  box(g,0,2.65,-.48,2.9,1.02,1.5,mats.ic);
@@ -118,7 +133,7 @@ function cap(c,g){if(c.kind==='electro'){const [w,,h]=c.size;cylinder(g,0,.32,0,
  const stripe=mesh(g,new T.CylinderGeometry(w/2+.02,w/2+.02,h-.8,24,1,true,1.0,.95),mats.steel,0,h/2+.3,0);stripe.castShadow=false;
  }else{const [w,d,h]=c.size;plate(g,0,1.25,0,w,d,h-1.3,material(0xb78a58),.7);for(const p of c.pins){const [x,z]=pinLocal(c,p);rod(g,V(x,0,z),V(x,1.9,z),.19,mats.lead)}}}
 function buildPart(c){const g=group();g.userData.ref=c.ref;g.rotation.y=-(c.turn||0)*Math.PI/2;g.position.set(c.center[0]-B.width/2,0,c.center[1]-B.depth/2);partsRoot.add(g);partMesh.set(c.ref,g);
- if(c.populated){const fn={esp,radio,relay,terminal,header,mos,diode:axial,res:axial,electro:cap,ceramic:cap}[c.kind];fn(c,g);addLegs(c,g,['esp','radio'].includes(c.kind)?5.5:c.kind==='mos'?2:.6)}
+ if(c.populated){const fn={esp,radio,relay,terminal,header,npn,mos,diode:axial,res:axial,electro:cap,ceramic:cap}[c.kind];fn(c,g);addLegs(c,g,['esp','radio'].includes(c.kind)?5.5:c.kind==='mos'?2:.6)}
  else{for(const p of c.pins){const [x,z]=pinLocal(c,p);const o=mesh(g,new T.RingGeometry(.48,.96,20),mats.gold,x,.07,z);o.rotation.x=-Math.PI/2}
  const proxy=box(g,0,.15,0,c.size[0],.4,2.4,new T.MeshBasicMaterial({visible:false}));proxy.castShadow=false}
 }
@@ -204,6 +219,12 @@ function view(name,animate=true){state.view=name;const preset={iso:[.34,.72],top
  document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.view===name)));
  $('viewname').textContent=({iso:'Общий вид',top:'Сторона компонентов',bottom:'Сторона пайки · зеркально'})[name];invalidate()}
 function manual(){fly=null;state.view='free';document.querySelectorAll('[data-view]').forEach(e=>e.setAttribute('aria-pressed','false'));$('viewname').textContent='Свободный вид'}
+function focusPart(c){
+ manual();form.target.set(c.center[0]-B.width/2,c.size[2]*.48,c.center[1]-B.depth/2);
+ form.theta=.2-(c.turn||0)*Math.PI/2;form.phi=c.kind==='npn'?1.03:.7;
+ form.zoom=Math.min(5,Math.max(1.25,53/Math.max(...c.size)));
+ $('viewname').textContent=c.ref+' · крупный план';invalidate();
+}
 function zoom(f){fly=null;form.zoom=Math.min(5,Math.max(.5,form.zoom*f));invalidate()}
 function size(){if(!renderer)return;const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();invalidate()}
 function init3d(){
@@ -263,6 +284,7 @@ function showCard(){
  function item(txt,action,label){const li=mk('li');li.append(mk('span','',txt));if(action)li.append(button(label,action));list.append(li)}
  if(f.type==='parts'){
   const c=parts.get(f.id);heading.textContent=c.ref+' · '+c.title;wrap.append(mk('small','',c.populated?c.value:'НЕ УСТАНАВЛИВАТЬ · '+c.value));note(c.about);
+  if(c.populated&&document.body.dataset.ready==='3d')wrap.append(button('Приблизить деталь',()=>focusPart(c),'part-closeup'));
   note('В скобках указаны столбец и ряд со стороны компонентов.');
   for(const p of c.pins){const label=fmtPin(p)+' ('+p.hole.join(', ')+')';if(p.net)item(label,()=>choose('nets',p.net),p.net);else item(label+' · свободен')}
  }else if(f.type==='nets'){

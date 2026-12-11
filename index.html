@@ -54,9 +54,12 @@ a{color:#005a77;text-underline-offset:.18em}.links{display:flex;flex-wrap:wrap;g
 <label><input type="checkbox" id="light"> Замкнуть ключ света на рисунке</label></div>
 <p class="status" id="summary" aria-live="polite">Оба направления отпущены. Свет выключен.</p>
 </section>
-<div class="bottom"><section class="card"><small>СВЕТ · IO27</small><h2>Минута от старта</h2><p>При начале движения вверх или вниз Q3 замыкает провод света на 60 секунд. Стоп не продлевает свет. Новый старт начинает минуту заново.</p></section>
+<section class="panel"><small>Q1 И Q2 · ВЫВОДНЫЕ TO-92</small><h2>Как ESP32 включает катушки</h2>
+<p>GPIO25 включает реле «вверх», GPIO26 — «вниз». В каждом канале BC337 замыкает катушку на GND. У Hongfa HFD3/5 вывод 1 катушки идёт к +5 В, вывод 12 — к коллектору. У Omron это выводы 1 и 16.</p>
+<a href="hardware/relay-drivers.svg" aria-label="Открыть схему обоих ключей BC337 в полном размере"><img src="hardware/relay-drivers.svg" width="800" height="312" style="display:block;width:100%;height:auto" alt="Два BC337 с резисторами базы 330 Ом, подтяжками 47 кОм и защитными диодами 1N4007"></a></section>
+<div class="bottom"><section class="card"><small>СВЕТ · IO27</small><h2>Минута от старта</h2><p>При начале движения вверх или вниз отдельный AO3400A (Q3) замыкает провод света на 60 секунд. Стоп не продлевает свет. Новый старт начинает минуту заново. Перед подключением к внешней плате проверьте напряжение и ток линии LIGHT.</p></section>
 <section class="card"><small>J3 · GND / IO32 / IO33</small><h2>Резерв для конца хода</h2><p>Тип датчика ещё не выбран. Входы пока свободны. По истечении лимита прошивка отпускает реле. Положение ворот остаётся неизвестным.</p></section></div>
-<footer class="links"><a href="hardware/connections.md">Распиновка, детали и проверка</a><a href="hardware/gate-5v.kicad_sch" download>Схема KiCad</a><a href="hardware/wiring.csv" download>Таблица цепей CSV</a></footer>
+<footer class="links"><a href="hardware/shopping-5v.md">Что докупить</a><a href="hardware/connections.md">Распиновка и проверка</a><a href="hardware/gate-5v-hongfa.kicad_sch" download>KiCad · Hongfa</a><a href="hardware/wiring-hongfa.csv" download>Цепи Hongfa · CSV</a><a href="hardware/gate-5v.kicad_sch" download>KiCad · Omron</a></footer>
 </main><script>
 const byId=id=>document.getElementById(id);
 function blade(id,x,closed){byId(id).setAttribute('d',closed?'M'+x+' 0h47':'M'+x+' 0l44 -15')}
