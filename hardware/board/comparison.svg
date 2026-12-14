@@ -1,13 +1,130 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="998" viewBox="0 0 1080 998" role="img" aria-labelledby="title desc">
-<title id="title">Компоновка контроллера ворот 5 В</title><desc id="desc">Основная плата и четыре архивных варианта. В каждой паре слева компоненты, справа изолированные перемычки со стороны пайки.</desc>
+<title id="title">Компоновка контроллера ворот 5 В</title><desc id="desc">Основная плата, её предшественница и четыре архивных варианта. В каждой паре слева компоненты, справа изолированные перемычки со стороны пайки.</desc>
 <style>text{font-family:system-ui,sans-serif;fill:#183b38}.small{font-size:13px;fill:#506864}.value{font-weight:700;font-size:19px}.ref{fill:#fff;text-anchor:middle;dominant-baseline:central;font:700 3px monospace}</style>
 <rect width="1080" height="998" fill="#eff5f1"/><text x="28" y="42" font-size="29" font-weight="700">Где короче перемычки</text>
-<text x="29" y="68" class="small">ESP32 DevKit V1 · 30 выводов · плата 100 × 70 мм · длина перемычек без монтажного запаса</text>
+<text x="29" y="68" class="small">ESP32 DevKit V1 · 30 выводов · F3 и F2 без резерва датчика · все платы в одном масштабе · без запаса на пайку</text>
 <g transform="translate(24 87)"><rect x="0.5" y="0.5" width="507" height="280" rx="13" fill="#fff" stroke="#c5d5cd"/>
-<text x="18" y="33" font-weight="650" font-size="20">F2 · без реле · C1 и C3</text>
-<text x="489" y="33" text-anchor="end" class="value">1,03 м</text>
+<text x="18" y="33" font-weight="650" font-size="20">F3 · 60 × 60 · SMA выступает</text>
+<text x="489" y="33" text-anchor="end" class="value">0,50 м</text>
 <text x="18" y="58" class="small">Компоненты · сверху</text><text x="267" y="58" class="small">Перемычки · снизу, зеркально</text>
-<g transform="translate(18 71) scale(2.2)"><rect width="100" height="70" rx="2" fill="#386655"/>
+<g transform="translate(62.0 82.0) scale(2.2)"><rect width="60" height="60" rx="2" fill="#386655"/>
+<circle cx="56.7" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<circle cx="56.7" cy="56.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<circle cx="4.6" cy="35.08" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<rect x="1.96" y="3.30" width="51.00" height="28.00" fill="#304a56" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>U1 · ESP32 DevKit V1 30P · CP2102 USB-C</title></rect>
+<text x="27.46" y="17.30" class="ref" style="fill:white">ESP32</text>
+<rect x="31.89" y="32.75" width="14.00" height="26.50" fill="#516f68" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>U2 · CC1101 3V3</title></rect>
+<rect x="35.99" y="58.252" width="5.8" height="8.95" rx=".7" fill="#e7bd77"><title>SMA</title></rect>
+<text x="38.89" y="46.00" class="ref" style="fill:white">CC1101</text>
+<path transform="translate(12.22 45.24) rotate(0)" d="M -2.4 0 A 2.4 1.9 0 0 1 2.4 0 L 1.944 1.9 H -1.944 Z" fill="#20262b" stroke="#d5ded2" stroke-width=".16"><title>Q1 · BC337 · TO-92</title></path>
+<text x="12.22" y="45.24" class="ref" style="fill:white">Q1</text>
+<rect x="11.15" y="32.54" width="2.15" height="7.62" fill="#af8e64" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R1 · 330 Ω</title></rect>
+<path transform="translate(19.84 45.24) rotate(0)" d="M -2.4 0 A 2.4 1.9 0 0 1 2.4 0 L 1.944 1.9 H -1.944 Z" fill="#20262b" stroke="#d5ded2" stroke-width=".16"><title>Q2 · BC337 · TO-92</title></path>
+<text x="19.84" y="45.24" class="ref" style="fill:white">Q2</text>
+<rect x="18.77" y="32.54" width="2.15" height="7.62" fill="#af8e64" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R2 · 330 Ω</title></rect>
+<path transform="translate(27.46 45.24) rotate(0)" d="M -2.4 0 A 2.4 1.9 0 0 1 2.4 0 L 1.944 1.9 H -1.944 Z" fill="#20262b" stroke="#d5ded2" stroke-width=".16"><title>Q3 · BC337 · TO-92</title></path>
+<text x="27.46" y="45.24" class="ref" style="fill:white">Q3</text>
+<rect x="26.39" y="32.54" width="2.15" height="7.62" fill="#af8e64" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R3 · 330 Ω</title></rect>
+<rect x="2.72" y="39.55" width="6.30" height="6.30" fill="#586873" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>C1 · 100 µF / 10 V</title></rect>
+<rect x="46.78" y="34.25" width="2.00" height="4.20" fill="#be9866" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>C3 · 100 nF</title></rect>
+<rect x="2.06" y="48.61" width="10.16" height="8.50" fill="#32765a" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>J1 · Питание 5 В</title></rect>
+<text x="7.14" y="52.86" class="ref" style="fill:white">J1</text>
+<rect x="14.76" y="48.61" width="15.24" height="8.50" fill="#32765a" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>J2 · Команды привода</title></rect>
+<text x="22.38" y="52.86" class="ref" style="fill:white">J2</text>
+</g>
+<g transform="translate(311.0 82.0) scale(2.2)"><rect width="60" height="60" rx="2" fill="#e9eee8"/>
+<circle cx="3.299999999999997" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<circle cx="3.299999999999997" cy="56.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<circle cx="55.4" cy="35.08" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<polyline points="40.16,45.24 40.16,40.16" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>B_DOWN</title></polyline>
+<circle cx="40.16" cy="45.24" r=".53" fill="#a05d84"/>
+<circle cx="40.16" cy="40.16" r=".53" fill="#a05d84"/>
+<polyline points="32.54,45.24 32.54,40.16" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>B_LIGHT</title></polyline>
+<circle cx="32.54" cy="45.24" r=".53" fill="#a05d84"/>
+<circle cx="32.54" cy="40.16" r=".53" fill="#a05d84"/>
+<polyline points="47.78,45.24 47.78,40.16" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>B_UP</title></polyline>
+<circle cx="47.78" cy="45.24" r=".53" fill="#a05d84"/>
+<circle cx="47.78" cy="40.16" r=".53" fill="#a05d84"/>
+<polyline points="37.62,52.86 37.62,46.51 42.70,46.51 42.70,45.24" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>DOWN</title></polyline>
+<circle cx="37.62" cy="52.86" r=".53" fill="#a05d84"/>
+<circle cx="42.70" cy="45.24" r=".53" fill="#a05d84"/>
+<polyline points="40.16,32.54 42.70,32.54 42.70,30.00" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>DOWN_EN</title></polyline>
+<circle cx="40.16" cy="32.54" r=".53" fill="#a05d84"/>
+<circle cx="42.70" cy="30.00" r=".53" fill="#a05d84"/>
+<polyline points="32.54,52.86 32.54,46.51 35.08,46.51 35.08,45.24" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>LIGHT</title></polyline>
+<circle cx="32.54" cy="52.86" r=".53" fill="#a05d84"/>
+<circle cx="35.08" cy="45.24" r=".53" fill="#a05d84"/>
+<polyline points="32.54,32.54 38.89,32.54 38.89,5.87 42.70,5.87 42.70,4.60" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>LIGHT_EN</title></polyline>
+<circle cx="32.54" cy="32.54" r=".53" fill="#a05d84"/>
+<circle cx="42.70" cy="4.60" r=".53" fill="#a05d84"/>
+<polyline points="24.92,30.00 24.92,33.81 21.11,33.81 21.11,37.62 19.84,37.62" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_CSN</title></polyline>
+<circle cx="24.92" cy="30.00" r=".53" fill="#3294b6"/>
+<circle cx="19.84" cy="37.62" r=".53" fill="#3294b6"/>
+<polyline points="27.46,30.00 27.46,33.81 19.84,33.81 19.84,35.08" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_GDO0</title></polyline>
+<circle cx="27.46" cy="30.00" r=".53" fill="#3294b6"/>
+<circle cx="19.84" cy="35.08" r=".53" fill="#3294b6"/>
+<polyline points="14.76,30.00 14.76,36.35 24.92,36.35 24.92,37.62" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_GDO2</title></polyline>
+<circle cx="14.76" cy="30.00" r=".53" fill="#3294b6"/>
+<circle cx="24.92" cy="37.62" r=".53" fill="#3294b6"/>
+<polyline points="32.54,30.00 31.27,30.00 31.27,35.08 24.92,35.08" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_MISO</title></polyline>
+<circle cx="32.54" cy="30.00" r=".53" fill="#3294b6"/>
+<circle cx="24.92" cy="35.08" r=".53" fill="#3294b6"/>
+<polyline points="17.30,30.00 17.30,33.81 18.57,33.81 18.57,38.89 22.38,38.89 22.38,37.62" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_MOSI</title></polyline>
+<circle cx="17.30" cy="30.00" r=".53" fill="#3294b6"/>
+<circle cx="22.38" cy="37.62" r=".53" fill="#3294b6"/>
+<polyline points="30.00,30.00 30.00,33.81 22.38,33.81 22.38,35.08" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_SCK</title></polyline>
+<circle cx="30.00" cy="30.00" r=".53" fill="#3294b6"/>
+<circle cx="22.38" cy="35.08" r=".53" fill="#3294b6"/>
+<polyline points="42.70,52.86 49.05,52.86 49.05,45.24 50.32,45.24" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>UP</title></polyline>
+<circle cx="42.70" cy="52.86" r=".53" fill="#a05d84"/>
+<circle cx="50.32" cy="45.24" r=".53" fill="#a05d84"/>
+<polyline points="47.78,32.54 43.97,32.54 43.97,28.73 40.16,28.73 40.16,30.00" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>UP_EN</title></polyline>
+<circle cx="47.78" cy="32.54" r=".53" fill="#a05d84"/>
+<circle cx="40.16" cy="30.00" r=".53" fill="#a05d84"/>
+<polyline points="55.40,42.70 55.40,52.86" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+5V</title></polyline>
+<circle cx="55.40" cy="42.70" r=".53" fill="#d48211"/>
+<circle cx="55.40" cy="52.86" r=".53" fill="#d48211"/>
+<polyline points="55.40,42.70 55.40,38.89 51.59,38.89 51.59,4.60 50.32,4.60" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+5V</title></polyline>
+<circle cx="55.40" cy="42.70" r=".53" fill="#d48211"/>
+<circle cx="50.32" cy="4.60" r=".53" fill="#d48211"/>
+<polyline points="52.86,42.70 45.24,42.70 45.24,45.24" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
+<circle cx="52.86" cy="42.70" r=".53" fill="#9eacb4"/>
+<circle cx="45.24" cy="45.24" r=".53" fill="#9eacb4"/>
+<polyline points="45.24,45.24 43.97,45.24 43.97,46.51 37.62,46.51 37.62,45.24" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
+<circle cx="45.24" cy="45.24" r=".53" fill="#9eacb4"/>
+<circle cx="37.62" cy="45.24" r=".53" fill="#9eacb4"/>
+<polyline points="37.62,45.24 36.35,45.24 36.35,46.51 30.00,46.51 30.00,45.24" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
+<circle cx="37.62" cy="45.24" r=".53" fill="#9eacb4"/>
+<circle cx="30.00" cy="45.24" r=".53" fill="#9eacb4"/>
+<polyline points="52.86,42.70 52.86,52.86 50.32,52.86" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
+<circle cx="52.86" cy="42.70" r=".53" fill="#9eacb4"/>
+<circle cx="50.32" cy="52.86" r=".53" fill="#9eacb4"/>
+<polyline points="52.86,42.70 49.05,42.70 49.05,30.00 47.78,30.00" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
+<circle cx="52.86" cy="42.70" r=".53" fill="#9eacb4"/>
+<circle cx="47.78" cy="30.00" r=".53" fill="#9eacb4"/>
+<polyline points="47.78,30.00 47.78,4.60" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
+<circle cx="47.78" cy="30.00" r=".53" fill="#9eacb4"/>
+<circle cx="47.78" cy="4.60" r=".53" fill="#9eacb4"/>
+<polyline points="47.78,30.00 46.51,30.00 46.51,28.73 18.57,28.73 18.57,35.08 17.30,35.08" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
+<circle cx="47.78" cy="30.00" r=".53" fill="#9eacb4"/>
+<circle cx="17.30" cy="35.08" r=".53" fill="#9eacb4"/>
+<polyline points="17.30,35.08 12.22,35.08" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
+<circle cx="17.30" cy="35.08" r=".53" fill="#9eacb4"/>
+<circle cx="12.22" cy="35.08" r=".53" fill="#9eacb4"/>
+<polyline points="12.22,37.62 17.30,37.62" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
+<circle cx="12.22" cy="37.62" r=".53" fill="#d48211"/>
+<circle cx="17.30" cy="37.62" r=".53" fill="#d48211"/>
+<polyline points="17.30,37.62 18.57,37.62 18.57,38.89 50.32,38.89 50.32,30.00" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
+<circle cx="17.30" cy="37.62" r=".53" fill="#d48211"/>
+<circle cx="50.32" cy="30.00" r=".53" fill="#d48211"/>
+</g>
+<text x="18" y="250" class="small">Длиннее 5 см — 0 из 27 · самая длинная — 4,8 см</text>
+<text x="18" y="269" class="small">Та же пайка на 60 × 70 мм. Под SMA остаются 4 ряда.</text></g>
+<g transform="translate(550 87)"><rect x="0.5" y="0.5" width="507" height="280" rx="13" fill="#fff" stroke="#c5d5cd"/>
+<text x="18" y="33" font-weight="650" font-size="20">F2 · 100 × 70 · архив</text>
+<text x="489" y="33" text-anchor="end" class="value">0,76 м</text>
+<text x="18" y="58" class="small">Компоненты · сверху</text><text x="267" y="58" class="small">Перемычки · снизу, зеркально</text>
+<g transform="translate(18.0 71.0) scale(2.2)"><rect width="100" height="70" rx="2" fill="#386655"/>
 <circle cx="3.3" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
@@ -25,21 +142,18 @@
 <path transform="translate(47.46 52.78) rotate(0)" d="M -2.4 0 A 2.4 1.9 0 0 1 2.4 0 L 1.944 1.9 H -1.944 Z" fill="#20262b" stroke="#d5ded2" stroke-width=".16"><title>Q3 · BC337 · TO-92</title></path>
 <text x="47.46" y="52.78" class="ref" style="fill:white">Q3</text>
 <rect x="46.38" y="40.08" width="2.15" height="7.62" fill="#af8e64" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R3 · 330 Ω</title></rect>
-<rect x="54.00" y="19.76" width="2.15" height="7.62" fill="#dae4dc" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R7 · 10 kΩ · DNP</title></rect>
-<rect x="55.08" y="28.85" width="7.62" height="2.15" fill="#dae4dc" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R8 · 10 kΩ · DNP</title></rect>
 <rect x="7.48" y="49.63" width="6.30" height="6.30" fill="#586873" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>C1 · 100 µF / 10 V</title></rect>
 <rect x="66.95" y="23.84" width="4.20" height="2.00" fill="#be9866" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>C3 · 100 nF</title></rect>
 <rect x="6.82" y="58.69" width="10.16" height="8.50" fill="#32765a" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>J1 · Питание 5 В</title></rect>
 <text x="11.90" y="62.94" class="ref" style="fill:white">J1</text>
 <rect x="32.22" y="58.69" width="15.24" height="8.50" fill="#32765a" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>J2 · Команды привода</title></rect>
 <text x="39.84" y="62.94" class="ref" style="fill:white">J2</text>
-<rect x="66.51" y="61.67" width="7.62" height="2.54" fill="#66766e" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>J3 · Резерв датчика</title></rect>
 </g>
-<g transform="translate(267 71) scale(2.2)"><rect width="100" height="70" rx="2" fill="#e9eee8"/>
-<circle cx="3.3" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<g transform="translate(267.0 71.0) scale(2.2)"><rect width="100" height="70" rx="2" fill="#e9eee8"/>
 <circle cx="96.7" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<circle cx="3.299999999999997" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<circle cx="3.299999999999997" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
-<circle cx="3.3" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <polyline points="60.16,52.78 60.16,47.70" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>B_DOWN</title></polyline>
 <circle cx="60.16" cy="52.78" r=".53" fill="#a05d84"/>
 <circle cx="60.16" cy="47.70" r=".53" fill="#a05d84"/>
@@ -91,30 +205,12 @@
 <polyline points="90.64,52.78 90.64,36.27 89.37,36.27 89.37,9.60 90.64,9.60" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+5V</title></polyline>
 <circle cx="90.64" cy="52.78" r=".53" fill="#d48211"/>
 <circle cx="90.64" cy="9.60" r=".53" fill="#d48211"/>
-<polyline points="67.78,9.60 66.51,9.60 66.51,10.87 44.92,10.87 44.92,19.76" fill="none" stroke="#8479c1" stroke-width=".59" opacity=".91"><title>FB_A</title></polyline>
-<circle cx="67.78" cy="9.60" r=".53" fill="#8479c1"/>
-<circle cx="44.92" cy="19.76" r=".53" fill="#8479c1"/>
-<polyline points="44.92,19.76 44.92,26.11 43.65,26.11 43.65,33.73 28.41,33.73 28.41,62.94 29.68,62.94" fill="none" stroke="#8479c1" stroke-width=".59" opacity=".91"><title>FB_A</title></polyline>
-<circle cx="44.92" cy="19.76" r=".53" fill="#8479c1"/>
-<circle cx="29.68" cy="62.94" r=".53" fill="#8479c1"/>
-<polyline points="70.32,9.60 69.05,9.60 69.05,10.87 67.78,10.87 67.78,12.14 46.19,12.14 46.19,21.03 37.30,21.03 37.30,29.92" fill="none" stroke="#8479c1" stroke-width=".59" opacity=".91"><title>FB_B</title></polyline>
-<circle cx="70.32" cy="9.60" r=".53" fill="#8479c1"/>
-<circle cx="37.30" cy="29.92" r=".53" fill="#8479c1"/>
-<polyline points="37.30,29.92 37.30,31.19 28.41,31.19 28.41,32.46 27.14,32.46 27.14,62.94" fill="none" stroke="#8479c1" stroke-width=".59" opacity=".91"><title>FB_B</title></polyline>
-<circle cx="37.30" cy="29.92" r=".53" fill="#8479c1"/>
-<circle cx="27.14" cy="62.94" r=".53" fill="#8479c1"/>
 <polyline points="29.68,24.84 29.68,29.92" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
 <circle cx="29.68" cy="24.84" r=".53" fill="#d48211"/>
 <circle cx="29.68" cy="29.92" r=".53" fill="#d48211"/>
 <polyline points="29.68,29.92 30.95,29.92 30.95,31.19 81.75,31.19 81.75,31.19 81.75,33.73 84.29,33.73 84.29,33.73 90.64,33.73 90.64,35.00" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
 <circle cx="29.68" cy="29.92" r=".53" fill="#d48211"/>
 <circle cx="90.64" cy="35.00" r=".53" fill="#d48211"/>
-<polyline points="29.68,29.92 30.95,29.92 30.95,31.19 44.92,31.19 44.92,29.92" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
-<circle cx="29.68" cy="29.92" r=".53" fill="#d48211"/>
-<circle cx="44.92" cy="29.92" r=".53" fill="#d48211"/>
-<polyline points="44.92,29.92 44.92,27.38" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
-<circle cx="44.92" cy="29.92" r=".53" fill="#d48211"/>
-<circle cx="44.92" cy="27.38" r=".53" fill="#d48211"/>
 <polyline points="88.10,52.78 88.10,62.94 85.56,62.94" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
 <circle cx="88.10" cy="52.78" r=".53" fill="#9eacb4"/>
 <circle cx="85.56" cy="62.94" r=".53" fill="#9eacb4"/>
@@ -139,17 +235,14 @@
 <polyline points="32.22,29.92 32.22,24.84" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
 <circle cx="32.22" cy="29.92" r=".53" fill="#9eacb4"/>
 <circle cx="32.22" cy="24.84" r=".53" fill="#9eacb4"/>
-<polyline points="50.00,52.78 32.22,52.78 32.22,62.94" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
-<circle cx="50.00" cy="52.78" r=".53" fill="#9eacb4"/>
-<circle cx="32.22" cy="62.94" r=".53" fill="#9eacb4"/>
 </g>
-<text x="18" y="250" class="small">Длиннее 5 см — 6 из 34 · самая длинная — 7,1 см</text>
-<text x="18" y="269" class="small">Экономия 92,6 см относительно исходной платы.</text></g>
+<text x="18" y="250" class="small">Длиннее 5 см — 4 из 27 · самая длинная — 7,1 см</text>
+<text x="18" y="269" class="small">Та же электрическая схема, CC1101 справа от ESP32.</text></g>
 <g transform="translate(24 381)"><rect x="0.5" y="0.5" width="507" height="280" rx="13" fill="#fff" stroke="#c5d5cd"/>
 <text x="18" y="33" font-weight="650" font-size="20">Hongfa HFD3/5</text>
 <text x="489" y="33" text-anchor="end" class="value">1,25 м</text>
 <text x="18" y="58" class="small">Компоненты · сверху</text><text x="267" y="58" class="small">Перемычки · снизу, зеркально</text>
-<g transform="translate(18 71) scale(2.2)"><rect width="100" height="70" rx="2" fill="#386655"/>
+<g transform="translate(18.0 71.0) scale(2.2)"><rect width="100" height="70" rx="2" fill="#386655"/>
 <circle cx="3.3" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
@@ -188,11 +281,11 @@
 <text x="39.84" y="62.94" class="ref" style="fill:white">J2</text>
 <rect x="66.51" y="61.67" width="7.62" height="2.54" fill="#66766e" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>J3 · Резерв датчика</title></rect>
 </g>
-<g transform="translate(267 71) scale(2.2)"><rect width="100" height="70" rx="2" fill="#e9eee8"/>
-<circle cx="3.3" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<g transform="translate(267.0 71.0) scale(2.2)"><rect width="100" height="70" rx="2" fill="#e9eee8"/>
 <circle cx="96.7" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<circle cx="3.299999999999997" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<circle cx="3.299999999999997" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
-<circle cx="3.3" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <polyline points="75.40,55.32 71.59,55.32 71.59,56.59 62.70,56.59 62.70,55.32" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>ALLOW_DOWN</title></polyline>
 <circle cx="75.40" cy="55.32" r=".53" fill="#a05d84"/>
 <circle cx="62.70" cy="55.32" r=".53" fill="#a05d84"/>
@@ -368,7 +461,7 @@
 <text x="18" y="33" font-weight="650" font-size="20">Omron G5V-2-H1 DC5</text>
 <text x="489" y="33" text-anchor="end" class="value">1,34 м</text>
 <text x="18" y="58" class="small">Компоненты · сверху</text><text x="267" y="58" class="small">Перемычки · снизу, зеркально</text>
-<g transform="translate(18 71) scale(2.2)"><rect width="100" height="70" rx="2" fill="#386655"/>
+<g transform="translate(18.0 71.0) scale(2.2)"><rect width="100" height="70" rx="2" fill="#386655"/>
 <circle cx="3.3" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
@@ -407,11 +500,11 @@
 <text x="39.84" y="62.94" class="ref" style="fill:white">J2</text>
 <rect x="66.51" y="61.67" width="7.62" height="2.54" fill="#66766e" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>J3 · Резерв датчика</title></rect>
 </g>
-<g transform="translate(267 71) scale(2.2)"><rect width="100" height="70" rx="2" fill="#e9eee8"/>
-<circle cx="3.3" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<g transform="translate(267.0 71.0) scale(2.2)"><rect width="100" height="70" rx="2" fill="#e9eee8"/>
 <circle cx="96.7" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<circle cx="3.299999999999997" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<circle cx="3.299999999999997" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
-<circle cx="3.3" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <polyline points="77.94,40.08 74.13,40.08 74.13,41.35 61.43,41.35 61.43,48.97 60.16,48.97 60.16,55.32" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>ALLOW_DOWN</title></polyline>
 <circle cx="77.94" cy="40.08" r=".53" fill="#a05d84"/>
 <circle cx="60.16" cy="55.32" r=".53" fill="#a05d84"/>
@@ -587,7 +680,7 @@
 <text x="18" y="33" font-weight="650" font-size="20">AFE BPM2-SS-205L</text>
 <text x="489" y="33" text-anchor="end" class="value">1,53 м</text>
 <text x="18" y="58" class="small">Компоненты · сверху</text><text x="267" y="58" class="small">Перемычки · снизу, зеркально</text>
-<g transform="translate(18 71) scale(2.2)"><rect width="100" height="70" rx="2" fill="#386655"/>
+<g transform="translate(18.0 71.0) scale(2.2)"><rect width="100" height="70" rx="2" fill="#386655"/>
 <circle cx="3.3" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
@@ -626,11 +719,11 @@
 <text x="39.84" y="62.94" class="ref" style="fill:white">J2</text>
 <rect x="66.51" y="61.67" width="7.62" height="2.54" fill="#66766e" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>J3 · Резерв датчика</title></rect>
 </g>
-<g transform="translate(267 71) scale(2.2)"><rect width="100" height="70" rx="2" fill="#e9eee8"/>
-<circle cx="3.3" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<g transform="translate(267.0 71.0) scale(2.2)"><rect width="100" height="70" rx="2" fill="#e9eee8"/>
 <circle cx="96.7" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<circle cx="3.299999999999997" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<circle cx="3.299999999999997" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
-<circle cx="3.3" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <polyline points="60.16,47.70 56.35,47.70 56.35,48.97 46.19,48.97 46.19,56.59 44.92,56.59 44.92,60.40" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>ALLOW_DOWN</title></polyline>
 <circle cx="60.16" cy="47.70" r=".53" fill="#a05d84"/>
 <circle cx="44.92" cy="60.40" r=".53" fill="#a05d84"/>
@@ -806,7 +899,7 @@
 <text x="18" y="33" font-weight="650" font-size="20">Исходная · Omron</text>
 <text x="489" y="33" text-anchor="end" class="value">1,95 м</text>
 <text x="18" y="58" class="small">Компоненты · сверху</text><text x="267" y="58" class="small">Перемычки · снизу, зеркально</text>
-<g transform="translate(18 71) scale(2.2)"><rect width="100" height="70" rx="2" fill="#386655"/>
+<g transform="translate(18.0 71.0) scale(2.2)"><rect width="100" height="70" rx="2" fill="#386655"/>
 <circle cx="3.3" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
@@ -845,11 +938,11 @@
 <text x="39.84" y="62.94" class="ref" style="fill:white">J2</text>
 <rect x="66.51" y="61.67" width="7.62" height="2.54" fill="#66766e" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>J3 · Резерв датчика</title></rect>
 </g>
-<g transform="translate(267 71) scale(2.2)"><rect width="100" height="70" rx="2" fill="#e9eee8"/>
-<circle cx="3.3" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<g transform="translate(267.0 71.0) scale(2.2)"><rect width="100" height="70" rx="2" fill="#e9eee8"/>
 <circle cx="96.7" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<circle cx="3.299999999999997" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<circle cx="3.299999999999997" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
-<circle cx="3.3" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <polyline points="77.94,45.16 74.13,45.16 74.13,46.43 57.62,46.43 57.62,52.78" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>ALLOW_DOWN</title></polyline>
 <circle cx="77.94" cy="45.16" r=".53" fill="#a05d84"/>
 <circle cx="57.62" cy="52.78" r=".53" fill="#a05d84"/>
@@ -1021,12 +1114,4 @@
 </g>
 <text x="18" y="250" class="small">Длиннее 5 см — 12 из 56 · самая длинная — 10,6 см</text>
 <text x="18" y="269" class="small">Исходная расстановка для сравнения.</text></g>
-<g transform="translate(550 87)"><rect width="507" height="280" rx="13" fill="#163e37"/>
-<g style="font-size:16px"><text x="26" y="46" style="fill:#9ee3c9;font-weight:650">ДЛЯ СБОРКИ · РЕВИЗИЯ F2</text>
-<text x="26" y="89" style="fill:white;font-size:26px;font-weight:700">Три выхода без реле</text>
-<text x="26" y="132" style="fill:white">Q1, Q2 и Q3 замыкают UP, DOWN и LIGHT на GND.</text>
-<text x="26" y="161" style="fill:white">На плате направление выбирает прошивка F.</text>
-<text x="26" y="190" style="fill:white">Вверх GPIO4　·　Вниз GPIO2　·　Свет GPIO12.</text>
-<text x="26" y="217" style="fill:white">C1 · 100 мкФ у J1　/　C3 · 100 нФ у CC1101.</text>
-<text x="26" y="251" style="fill:#9ee3c9">Ниже — четыре прежних варианта с реле.</text></g></g>
-<text x="28" y="985"  class="small">Клеммы J1 и J2 остаются на передней кромке. Точные цепи, номера выводов и длины доступны в 3D и в таблице перемычек.</text></svg>
+<text x="28" y="985"  class="small">Клеммы J1 и J2 обращены к переднему краю. Точные цепи, номера выводов и длины доступны в 3D и в таблице перемычек.</text></svg>

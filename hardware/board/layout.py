@@ -14,6 +14,18 @@ from export_schematic import parts as relay_parts, direct_parts
 
 BOARD = dict(width=100, depth=70, thickness=1.6, pitch=2.54, cols=37, rows=25,
              mounts=[[3.3, 3.3], [96.7, 3.3], [96.7, 66.7], [3.3, 66.7]])
+COMPACT = dict(width=60, depth=60, thickness=1.6, pitch=2.54, cols=23, rows=23,
+               mounts=[[56.7, 3.3], [56.7, 56.7], [4.6, 35.08]])
+INSET = dict(COMPACT, depth=70, rows=27, mounts=[[56.7, 3.3], [56.7, 66.7], [4.6, 35]])
+# Столбец, ряд первого вывода и поворот по часовой стрелке в четвертях оборота.
+# Для SMA внутри контура добавляем четыре ряда снизу, пайка одинакова.
+F3_POSES = {
+    'U1': [4,2,0], 'U2': [17,14,1], 'C1': [2,17,0], 'C3': [19,15,3],
+    'R1': [5,13,1], 'R2': [8,13,1], 'R3': [11,13,1],
+    'Q1': [4,18,0], 'Q2': [7,18,0], 'Q3': [10,18,0],
+    'J1': [2,21,0], 'J2': [7,21,0],
+    'J3': [20,20,0], 'R7': [21,14,1], 'R8': [23,14,1],
+}
 GROUPS = {
     'power': ['Питание', '#f1a94d'], 'return': ['Общий минус', '#9cabb8'],
     'radio': ['Радиомодуль', '#5bc3ef'], 'drive': ['Управление', '#e795a8'],
@@ -46,8 +58,8 @@ def category(net):
     return 'drive'
 
 
-def mm(hole):
-    return [round((BOARD[w] - (BOARD[n] - 1) * BOARD['pitch']) / 2 + (v - 1) * BOARD['pitch'], 3)
+def mm(hole, board=BOARD):
+    return [round((board[w] - (board[n] - 1) * board['pitch']) / 2 + (v - 1) * board['pitch'], 3)
             for w, n, v in zip(('width', 'depth'), ('cols', 'rows'), hole)]
 
 
@@ -131,7 +143,7 @@ def placement(direct=False):
     return result
 
 
-def topology(components):
+def topology(components, board=BOARD):
     # Изолированные перемычки под платой. Разные высоты на пересечениях.
     nets = {}
     pads = {}
@@ -146,15 +158,29 @@ def topology(components):
             pads[pos]=p['net']
             if 'drillOffset' in p: offsets[pos]=p['drillOffset']
             if p['net']: nets.setdefault(p['net'],[]).append((c['ref'],p['id'],pos))
-    board_edge=(2*(BOARD['cols']-1),2*(BOARD['rows']-1))
+    board_edge=(2*(board['cols']-1),2*(board['rows']-1))
     occupied={}
+    compact = direct and board in (COMPACT, INSET)
+    # Освобождаем прямые участки у платы для выводов C3 и резисторов F3.
+    leads={}
+    if compact:
+        for net in ('+3V3','GND','B_UP','B_DOWN','B_LIGHT'):
+            a,b=[e[2] for e in nets[net] if net.startswith('B_') or e[0] in ('U2','C3')]
+            if a[0]==b[0] or a[1]==b[1]:
+                for x in range(min(a[0],b[0]),max(a[0],b[0])+1):
+                    for y in range(min(a[1],b[1]),max(a[1],b[1])+1):
+                        if (x,y) not in (a,b):leads[x,y,0]=frozenset((a,b))
     # Крепёж и шайба свободны со стороны пайки при любом положении компонентов.
+    def near_mount(x, y):
+        point = mm((1+x/2,1+y/2), board)
+        return any(math.dist(point, m)<=3.2 for m in board['mounts'])
     blocked={(x,y) for x in range(board_edge[0]+1) for y in range(board_edge[1]+1)
-             if min(math.dist(mm((1+x/2,1+y/2)),m) for m in BOARD['mounts'])<=3.2}
+             if near_mount(x,y)}
     def path(a,b,net):
         seq=count(); todo=[]; prev={}; score={}
+        endpoints=frozenset((a,b))
         for layer in range(3):
-            s=(*a,layer);score[s]=layer;prev[s]=None
+            s=(*a,layer);score[s]=layer*(1.1 if compact else 1);prev[s]=None
             heapq.heappush(todo,(0,next(seq),s))
         while todo:
             _,_,s=heapq.heappop(todo);x,z,k=s
@@ -169,17 +195,29 @@ def topology(components):
                 if (u,v) in pads and (u,v) not in (a,b):continue
                 if (u,v) in blocked:continue
                 if t in occupied and not ((u,v) in (a,b) and occupied[t]==net):continue
-                cost=score[s]+(5 if dk else (1 if (dx and k==0 or dz and k==1) else 1.18))+(0.10 if k==2 else 0)
+                if t in leads and leads[t]!=endpoints:continue
+                if compact:
+                    # Штраф за лишние изгибы и подъём над соседними проводами.
+                    last=prev[s]
+                    turn=last is not None and (x-last[0],z-last[1],k-last[2])!=(dx,dz,dk)
+                    cost=score[s]+(1.35 if dk else 1)+.34*turn+.025*l+(l*1.07 if (u,v)==b else 0)
+                else:
+                    cost=score[s]+(5 if dk else (1 if (dx and k==0 or dz and k==1) else 1.18))+(0.10 if k==2 else 0)
                 if cost>=score.get(t,1e99):continue
                 score[t]=cost;prev[t]=s
                 heapq.heappush(todo,(cost+abs(u-b[0])+abs(v-b[1]),next(seq),t))
         raise ValueError(f'Нет пути {net} {a} {b}')
     result={}
-    for net,ends in sorted(nets.items(),key=lambda item:(len(item[1]),item[0])):
+    def priority(item):
+        net,ends=item
+        return (3 if compact and net=='GND' else len(ends)),net
+    for net,ends in sorted(nets.items(),key=priority):
         ends=sorted(ends,key=lambda e:(e[0] in optional,e));linked=[ends[0]];free=ends[1:];paths=[]
-        # На F2 ведём минус радио прямо к GND рядом с 3V3 на DevKit.
+        # На платах без реле ведём минус радио прямо к GND рядом с 3V3 на DevKit.
         # Иначе кратчайший остов отправляет обратный ток через все три эмиттера.
         sources = {('U2','GND'):('U1','B2'), ('C3','2'):('U2','GND')} if direct and net=='GND' else {}
+        if compact and net=='GND':
+            sources.update({('U1','B2'):('C1','2'),('Q1','3'):('C1','2')})
         while free:
             _,_,a,b=min((b[0] in optional,abs(a[2][0]-b[2][0])+abs(a[2][1]-b[2][1]),a,b)
                         for a in linked for b in free if sources.get(b[:2],a[:2])==a[:2])
@@ -216,15 +254,27 @@ def measurements(nets):
 
 def model(variant='direct'):
     from footprints import RELAYS, assemble, templates
-    if variant=='original':
-        comp=placement(); name='Исходная · Omron'; trials=None
+    board, trials = BOARD, None
+    direct = variant in ('direct', 'inset', 'f2')
+    if variant in ('direct', 'inset'):
+        board = COMPACT if variant == 'direct' else INSET
+        name = 'F3 · 60 × 60 · SMA выступает' if variant == 'direct' else 'F3 · 60 × 70 · SMA внутри'
+        comp = assemble(templates('direct'), F3_POSES, board)
+        radio = next(c for c in comp if c['ref'] == 'U2')
+        radio['about'] = ('Разъём SMA направлен к краю с клеммами. Справа сверху контакт 1 GND, '
+                          'под ним 2 VCC. Сверьте маркировку своего CC1101.')
+    elif variant=='original':
+        comp=placement(); name='Исходная · Omron'
     else:
-        trials=json.loads(Path(__file__).with_name('placements.json').read_text())[variant]
-        comp=assemble(templates(variant),trials['poses']); name='F2 · без реле · C1 и C3' if variant=='direct' else RELAYS[variant][0]
-    nets=topology(comp)
+        # В архиве автоматического поиска direct соответствует прежней F2.
+        key = 'direct' if variant == 'f2' else variant
+        trials=json.loads(Path(__file__).with_name('placements.json').read_text())[key]
+        comp=assemble(templates(key),trials['poses'])
+        name='F2 · 100 × 70 · архив' if direct else RELAYS[variant][0]
+    nets=topology(comp,board)
     for n in nets.values():
         for wire in n['paths']:wire['length_mm']=round(length_mm(wire),3)
-    return dict(board=BOARD, components=comp, nets=nets, groups=GROUPS, stages=DIRECT_STAGES if variant=='direct' else STAGES,
+    return dict(board=board, components=comp, nets=nets, groups=GROUPS, stages=DIRECT_STAGES if direct else STAGES,
                 variant=variant,title=name,metrics=measurements(nets),trials=trials and trials['routed'],
                 seeds=trials and trials['seeds'])
 

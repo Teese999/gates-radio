@@ -8,13 +8,13 @@
 <div class="tools-right"><button id="minus" aria-label="Отдалить" title="Отдалить">−</button><button id="plus" aria-label="Приблизить" title="Приблизить">+</button><button id="reset" title="Сбросить вид и выбор">Сброс</button></div></div>
 <div id="stage" tabindex="0" aria-label="Плата 5 В. Вращение мышью или стрелками, масштаб колёсиком. Клавиши 1, 2, 3 переключают вид.">
 <div id="no-webgl" hidden><b>3D-графика недоступна</b><p>Для вращения платы включите WebGL в браузере. Список деталей и цепей доступен ниже.</p></div>
-<div class="badge" id="viewname">Общий вид</div><div class="caption"><span>100 × 70 мм</span><span>Шаг 2,54 мм</span></div></div>
+<div class="badge" id="viewname">Общий вид</div><div class="caption"><span id="size-caption"></span><span>Шаг 2,54 мм</span></div></div>
 <div class="bar"><button id="layers" aria-expanded="false" aria-controls="layer-panel">☷ &nbsp; Слои</button><label><input id="xray" type="checkbox"> Просветить плату</label><span class="hint">Поверните плату или выберите деталь</span></div>
 <div id="layer-panel" hidden><b>Показывать</b><div id="toggles"></div></div>
 </section>
-<aside aria-label="Инспектор платы"><div class="intro"><small>МАКЕТНАЯ ПЛАТА · 100 × 70 ММ</small><h2><label for="layout">Компоновка</label></h2>
+<aside aria-label="Инспектор платы"><div class="intro"><small>МАКЕТНАЯ ПЛАТА · <span id="size-aside"></span></small><h2><label for="layout">Компоновка</label></h2>
 <select id="layout"></select><label id="reserve-option" hidden><input type="checkbox" id="reserve"> Показать резерв датчика</label><div class="numbers"><div><strong id="wire-total"></strong><span>провода всего</span></div><div><strong id="wire-max"></strong><span>самая длинная</span></div></div>
-<p id="wire-note"></p><p id="fit-note" hidden>AFE требует другого рисунка отверстий. Показана катушка 5 В.</p></div>
+<p id="wire-note"></p><p id="sma-note" hidden></p><p id="fit-note" hidden>AFE требует другого рисунка отверстий. Показана катушка 5 В.</p></div>
 <div id="tabs" role="group" aria-label="Разделы"><button data-tab="parts" aria-pressed="true">Детали</button><button data-tab="nets" aria-pressed="false">Цепи</button><button data-tab="steps" aria-pressed="false">Сборка</button></div>
 <div id="inspector"><div id="selection" hidden></div><div id="choices"></div></div></aside></main>
 <footer><span><i></i> <span id="hardware-type">ESP32 DevKit · CC1101</span></span><a id="assembly" href="assembly.html">Монтаж ↗</a><a href="comparison.svg">Сравнить раскладки ↗</a></footer>

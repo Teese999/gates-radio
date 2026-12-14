@@ -63,7 +63,7 @@ HONGFA_PINS = (("1","COIL+"), ("3","NC_A"), ("4","COM_A"), ("5","NO_A"),
 
 
 def direct_design():
-    """Макетка F2. Сохраняем обозначения C1 и C3 и распиновку прошивки F."""
+    """Макетка F3. Сохраняем обозначения C1 и C3 и распиновку прошивки F."""
     design = {ref: spec for ref, spec in parts.items() if ref.startswith(("U", "J")) or ref in ("C1", "C3", "R7", "R8")}
     design["U1"] = (*parts["U1"][:3], devkit.PINS)
     for i, (signal, x) in enumerate([("UP", 98), ("DOWN", 167), ("LIGHT", 236)], 1):
@@ -143,7 +143,7 @@ def write_design(destination, project, csv_name, design):
   (instances (project "{project}" (path "/{root}" (reference "{ref}") (unit 1)))))''')
     direct = "K1" not in design
     title = "Открытый коллектор · BC337-40" if direct else design["K1"][0]
-    revision = "F2-OC" if direct else "C-BC337"
+    revision = "F3-OC" if direct else "C-BC337"
     note = ("GPIO4/2/12, внутренние подтяжки вниз. Блокировка только в прошивке. Проверить запуск без привода."
             if direct else "Q1 и Q2 — BC337. Q3 — AO3400A для LIGHT. J2 замыкается на GND.")
     for x, label in [(26, "Питание, ESP32, радио"), (98, "Q1 · вверх" if direct else "K1 · вверх"),

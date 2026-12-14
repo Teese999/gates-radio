@@ -2,8 +2,8 @@
 'use strict';
 const models=JSON.parse(document.getElementById('model').textContent), query=new URLSearchParams(location.search);
 const layoutId=Object.hasOwn(models.variants,query.get('layout'))?query.get('layout'):models.default;
-const direct=layoutId==='direct', reserve=query.get('reserve')==='1';
-const data=direct&&!reserve?models.working:models.variants[layoutId], B=data.board, T=THREE;
+const compact=['direct','inset'].includes(layoutId), direct=compact||layoutId==='f2', reserve=query.get('reserve')==='1';
+const data=direct&&!reserve?(models.alternates[layoutId]||models.working):models.variants[layoutId], B=data.board, T=THREE;
 const drilled=new Map(data.components.flatMap(c=>c.pins.filter(p=>p.drillOffset).map(p=>[p.hole.join(','),p])));
 T.ColorManagement.legacyMode=false;
 const $=id=>document.getElementById(id), stage=$('stage'), parts=new Map(data.components.map(c=>[c.ref,c]));
@@ -180,7 +180,8 @@ function substrate(){
  for(const [x,z] of B.mounts){for(const s of [-1,1]){const r=mesh(padRoot,new T.RingGeometry(1.59,2.38,30),ink,x-B.width/2,s<0?.045:-B.thickness-.045,z-B.depth/2);r.rotation.x=s*Math.PI/2;r.castShadow=false}}
  const fx=20, print=tex(B.width*fx,B.depth*fx,(ct)=>{
    ct.scale(fx,fx);ct.lineWidth=.15;ct.strokeStyle='#c8e5ce';ct.fillStyle='#e3f0d9';ct.font='bold 1.65px monospace';ct.textAlign='left';ct.textBaseline='middle';
-   ct.fillText(direct?'GATE  /  5V  F2':'GATE  /  5V',9,2.28);ct.font='1.38px monospace';ct.fillText('DEVKIT 30   ·   RX',33,2.28);
+   const titleZ=compact ? .89 : 2.28;
+   ct.fillText(compact?'GATE  /  5V  F3':direct?'GATE  /  5V  F2':'GATE  /  5V',9,titleZ);ct.font='1.38px monospace';ct.fillText('DEVKIT 30   ·   RX',32,titleZ);
    for(const c of data.components){const [x,z]=c.center,[w,d]=c.bounds||c.size;
     ct.setLineDash(c.populated?[]:[.7,.45]);ct.lineWidth=.12;ct.strokeRect(x-w/2-.25,z-d/2-.25,w+.5,d+.5);
     ct.setLineDash([]);ct.font='bold 1.55px monospace';ct.textAlign='center';
@@ -191,8 +192,16 @@ function substrate(){
       where=z-1.5*B.pitch;
     }else if(c.ref==='C1')lx=x-3.1;
     else if(c.ref==='C2')where=z-2;
+    if(compact){
+     if(c.ref==='C3')where=z+4.9;
+     if(c.ref==='U2'||c.ref==='U1')continue;
+     if(c.kind==='terminal')where=z+d/2+1.25;
+     if(c.kind==='npn')where=z-1.5*B.pitch;
+     if(c.kind==='res')lx=x-3.8;
+    }
     const label=({J1:'J1  5V IN',J2:'J2  UP / DOWN / LIGHT',J3:'J3  GND / A / B',U1:'U1',U2:'U2  CC1101',K1:'K1   UP',K2:'K2   DOWN'})[c.ref]||c.ref;
-    ct.fillText(label,lx,where);
+    if(compact&&c.kind==='terminal')ct.fillText(label,lx,where,w-.2);
+    else ct.fillText(label,lx,where);
    }
  });
  silk=graphic(scene,0,.065,0,B.width,B.depth,print);
@@ -232,7 +241,8 @@ function direction(){return V(Math.sin(form.phi)*Math.sin(form.theta),Math.cos(f
 function setCamera(){
  const n=direction();camera.position.copy(form.target).addScaledVector(n,180);camera.lookAt(form.target);camera.updateMatrixWorld();
  const right=V().setFromMatrixColumn(camera.matrixWorld,0),up=V().setFromMatrixColumn(camera.matrixWorld,1),t=Math.tan(camera.fov*Math.PI/360);
- let fit=0;for(const x of [-52,55])for(const y of [-6.5,layoutId==='afe'?20.5:13])for(const z of [-35,35]){
+ const front=compact?Math.max(B.depth/2,68-B.depth/2):B.depth/2;
+ let fit=0;for(const x of [-B.width/2-2,B.width/2+(compact?1:5)])for(const y of [-6.5,layoutId==='afe'?20.5:13])for(const z of [-B.depth/2,front]){
  const v=V(x,y-3.8,z);fit=Math.max(fit,v.dot(n)+Math.max(Math.abs(v.dot(right))/(t*camera.aspect),Math.abs(v.dot(up))/t)*1.025)}
  camera.position.copy(form.target).addScaledVector(n,fit/form.zoom);camera.lookAt(form.target);camera.updateMatrixWorld();
 }
@@ -255,7 +265,7 @@ function focusPart(c){
  manual();form.target.set(c.center[0]-B.width/2,c.size[2]*.48,c.center[1]-B.depth/2);
  form.theta=(c.kind==='electro'?1.09:.2)-(c.turn||0)*Math.PI/2;
  form.phi=['npn','electro','ceramic'].includes(c.kind)?1.03:.7;
- form.zoom=Math.min(5,Math.max(1.25,53/Math.max(...c.size)));
+ form.zoom=Math.min(compact?3.7:5,Math.max(1.25,(compact?38:53)/Math.max(...c.size)));
  if(c.kind==='npn'){
   // В тесном ряду соседний TO-92 перекрывает выводы и маркировку выбранного корпуса.
   state.closeup=c.ref;refreshScene();
@@ -381,8 +391,12 @@ function initUI(){
  const select=$('layout');for(const [id,m] of Object.entries(models.variants)){const op=new Option(m.title+(id==='afe'?' · своя сверловка':''),id);select.add(op)}select.value=layoutId;
  document.body.dataset.layout=layoutId;
 
- $('hardware-type').textContent=direct?'Плата F2 · GPIO4 / 2 / 12':'Архив · GPIO25 / 26 / 27';
- $('assembly').hidden=!direct;
+ $('size-caption').textContent=B.width+' × '+B.depth+' мм';
+ $('size-aside').textContent=B.cols+' × '+B.rows+' ОТВ.';
+ $('sma-note').hidden=!compact;
+ if(compact)$('sma-note').textContent=layoutId==='direct'?'SMA выступает примерно на 7 мм.':'Под SMA добавлены 4 ряда. Пайка та же.';
+ $('hardware-type').textContent=compact?'Плата F3 · GPIO4 / 2 / 12':direct?'Архив F2 · GPIO4 / 2 / 12':'Архив · GPIO25 / 26 / 27';
+ $('assembly').hidden=!compact;
  $('reserve-option').hidden=!direct;
  $('reserve').checked=reserve;
  select.onchange=$('reserve').onchange=()=>{

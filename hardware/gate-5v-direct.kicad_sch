@@ -1,6 +1,6 @@
 (kicad_sch (version 20230121) (generator eeschema)
   (uuid "c99c2ba8-2003-5aa7-bee5-0baffec846e0") (paper "A3")
-  (title_block (title "Контроллер ворот · 5 В · Открытый коллектор · BC337-40") (rev "F2-OC") (comment 1 "GPIO4/2/12, внутренние подтяжки вниз. Блокировка только в прошивке. Проверить запуск без привода."))
+  (title_block (title "Контроллер ворот · 5 В · Открытый коллектор · BC337-40") (rev "F3-OC") (comment 1 "GPIO4/2/12, внутренние подтяжки вниз. Блокировка только в прошивке. Проверить запуск без привода."))
   (lib_symbols
 (symbol "Gate5V:J1" (pin_names (offset 0.762)) (in_bom yes) (on_board yes)
   (property "Reference" "J" (at 0 6.35 0) (effects (font (size 1.27 1.27))))

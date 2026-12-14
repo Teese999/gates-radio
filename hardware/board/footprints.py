@@ -42,11 +42,11 @@ def templates(variant):
         c['origin'] = list(anchor); c['centerOffset'] = center
     return parts
 
-def assemble(templates_, poses):
+def assemble(templates_, poses, board=BOARD):
     result=deepcopy(templates_)
     for c in result:
         x,y,q=poses.get(c['ref'], [*c['origin'],0]); c['turn']=q
-        dx,dy=rot(*c.pop('centerOffset'),q); c['center']=mm([x+dx,y+dy]); c.pop('origin')
+        dx,dy=rot(*c.pop('centerOffset'),q); c['center']=mm([x+dx,y+dy],board); c.pop('origin')
         w,d,h=c['size']; c['bounds']=[d,w,h] if q%2 else [w,d,h]
         for p in c['pins']:
             i,j=rot(*p.pop('offset'),q); p['hole']=[x+i,y+j]

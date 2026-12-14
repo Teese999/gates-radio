@@ -54,6 +54,7 @@ try{
  for (const [mark,pin] of [['D4','B5'],['D2','B4'],['D12','A4']]) {
    assert.equal(await js(`[...document.querySelectorAll('#page02 tr')].some(row=>row.cells[1]?.textContent==='${mark}'&&row.cells[2].textContent.startsWith('${pin} '))`),true);
  }
+ assert.equal(await js("[...document.querySelectorAll('#page02 tr')].some(row=>row.innerText.includes('GND 17·14')&&row.innerText.includes('VCC 17·15'))"),true);
  assert.doesNotMatch(await js("document.querySelector('main').textContent"),/47 кОм|GPIO2[567]|R[456]\b/);
  for (const selector of ['#page01 .comp b','#page02 tr td:first-child','#page01 svg text']) {
    const caps=await js(`Array.from(document.querySelectorAll('${selector}'),el=>el.textContent).filter(s=>/^C[0-9]+$/.test(s)).sort()`);
@@ -110,13 +111,20 @@ try{
  }
  assert.deepEqual(errors,[]);assert.ok(loads.every(u=>u===url||u.startsWith('data:')),'Внешний ресурс '+loads.join(', '));
  await metrics(1360,850);await click('[data-view=bottom]');
- const layouts=await js("Array.from(document.querySelector('#layout').options,o=>o.value)");assert.equal(layouts.length,5);
- for(const id of ['omron','afe','original','hongfa','direct']){
+ const layouts=await js("Array.from(document.querySelector('#layout').options,o=>o.value)");assert.equal(layouts.length,7);
+ for(const id of ['omron','afe','original','hongfa','f2','inset','direct']){
   await js(`(()=>{const s=document.querySelector('#layout');s.value=${JSON.stringify(id)};s.dispatchEvent(new Event('change'));return true})()`);
   await until(`document.body?.dataset.ready==='3d' && document.body.dataset.layout===${JSON.stringify(id)} && location.search.includes('layout=${id}')`);await settle();
   assert.equal(await js("document.querySelector('[data-view=bottom]').getAttribute('aria-pressed')"),'true');
-  assert.match(await js("document.querySelector('#wire-note').textContent"),id==='direct'?/Перемычки · 27/:/56/);assert.equal(await js("document.querySelector('#fit-note').hidden"),id!=='afe');
+  assert.match(await js("document.querySelector('#wire-note').textContent"),['direct','inset','f2'].includes(id)?/Перемычки · 27/:/56/);assert.equal(await js("document.querySelector('#fit-note').hidden"),id!=='afe');
   await click('[data-tab=parts]');
+  const size=({direct:'60 × 60', inset:'60 × 70'})[id]||'100 × 70';
+  assert.equal(await js("document.querySelector('#size-caption').textContent"),size+' мм');
+  assert.equal(await js("document.querySelector('#assembly').hidden"),!['direct','inset'].includes(id));
+  if(id==='inset'||id==='f2'){
+   await click('[data-view=top]');await settle();await shot('top-'+id);
+   await click('[data-view=bottom]');continue;
+  }
   if(id==='direct'){
    assert.equal(await js("document.querySelector('[data-item=K1]')"),null);
    assert.deepEqual(await js("Array.from(document.querySelectorAll('#choices [data-item^=C]'),b=>b.dataset.item).sort()"),['C1','C3']);
@@ -169,7 +177,7 @@ try{
  }
  await click('.view3d');await until('document.body?.dataset.ready==="fallback"');assert.equal(await js('location.href'),url);
  await metrics(1080,998);await cmd('Page.navigate',{url:new URL('comparison.svg',url).href});
- await until("document.documentElement.localName==='svg' && document.querySelectorAll('polyline').length===34+4*56");
+ await until("document.documentElement.localName==='svg' && document.querySelectorAll('polyline').length===2*27+4*56");
  await shot('comparison');assert.deepEqual(errors,[]);
  await metrics(1060,394);await cmd('Page.navigate',{url:new URL('esp32-30pin.svg',url).href});
  await until("document.documentElement.localName==='svg' && document.querySelectorAll('text.pin').length===30");await shot('pinout');
@@ -177,7 +185,7 @@ try{
  await until("document.documentElement.localName==='svg' && document.querySelectorAll('use').length===2");await shot('relay-drivers');
  await metrics(1080,574);await cmd('Page.navigate',{url:new URL('../direct-drivers.svg',url).href});
  await until("document.documentElement.localName==='svg' && document.querySelectorAll('use').length===3");await shot('direct-drivers');
- console.log('OK · сводный чертёж, переход со схемы, локальный WebGL, выбор мышью, 12 позиций, 18 цепей, 5 раскладок, длины проводов, обе стороны, слои, сборка, мобильный экран и режим без WebGL.');
+ console.log('OK · сводный чертёж, переход со схемы, локальный WebGL, выбор мышью, 12 позиций, 18 цепей, 7 раскладок, длины проводов, обе стороны, слои, сборка, мобильный экран и режим без WebGL.');
  }
 }finally{
  const exit=new Promise(r=>{if(child.exitCode!==null||child.signalCode!==null)r();else child.once('close',r)});

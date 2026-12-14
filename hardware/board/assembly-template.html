@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Макетка 5 В · монтаж без реле · ревизия F2</title>
+<title>Макетка 5 В · монтаж без реле · ревизия F3</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#153a37;background:#e6eeea;font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 nav{z-index:5;position:sticky;top:0;display:flex;align-items:center;gap:16px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#143c38;color:#fff;box-shadow:0 2px 6px #19332c33;flex-wrap:wrap}
@@ -40,7 +40,7 @@ const all=groups.flatMap(g=>g.wires),required=all.filter(w=>!w.optional);
 function page(title,side,body,foot){
  const number=pad(main.children.length+1), section=document.createElement('section');
  section.className='sheet';section.id='page'+number;
- section.innerHTML='<header><div><small>ВОРОТА　 /　 5 В　 /　 БЕЗ РЕЛЕ　 /　 РЕВИЗИЯ F2</small><h1>'+title+'</h1></div><div class="page">'+side+'<b>'+number+'</b></div></header>'+body+'<footer><span>'+foot+'</span><b>100 × 70 мм　 /　 Шаг 2,54 мм　 /　 ESP32 30 pin</b></footer>';
+ section.innerHTML='<header><div><small>ВОРОТА　 /　 5 В　 /　 БЕЗ РЕЛЕ　 /　 РЕВИЗИЯ F3</small><h1>'+title+'</h1></div><div class="page">'+side+'<b>'+number+'</b></div></header>'+body+'<footer><span>'+foot+'</span><b>60 × 60 или 60 × 70 мм　 /　 Шаг 2,54 мм</b></footer>';
  main.append(section);jump.add(new Option(number+'　'+title,section.id));return section;
 }
 jump.onchange=()=>document.getElementById(jump.value).scrollIntoView();
@@ -48,35 +48,40 @@ const table=(heads,rows)=>'<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').jo
 const info=(title,note,warning=false)=>'<div class="note'+(warning?' caution':'')+'"><strong>'+title+'</strong>'+note+'</div>';
 const colors=['#006d63','#a0441c','#3859aa','#8052a5','#996300','#11769b','#b0335d','#495b20','#3c4c62'];
 function grid(bottom,rows=[]){
- const step=19, X=c=>400+(bottom?-1:1)*(c-19)*step, Y=r=>296+(r-13)*step;
+ const scale=8.6, step=board.pitch*scale, mirror=bottom?-1:1;
+ const X=c=>400+mirror*(c-(board.cols+1)/2)*step, Y=r=>296+(r-(board.rows+1)/2)*step;
+ const px=x=>400+mirror*(x-board.width/2)*scale, py=y=>296+(y-board.depth/2)*scale;
  const hole=(c,r)=>[X(c),Y(r)], xy=p=>hole(...p.hole);
  const text=(x,y,s,size=12,fill='#254c44',turn=0)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+fill+'" transform="rotate('+turn+' '+x+' '+y+')">'+s+'</text>';
  const rect=(x,y,w,h,fill,stroke='none',radius=3)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+radius+'" fill="'+fill+'" stroke="'+stroke+'"/>';
  const dot=(x,y,r,fill,stroke='none',width=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'"/>';
- let out=['<svg class="grid" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 592" role="img" aria-label="'+(bottom?'Вид снизу, USB справа':'Вид сверху, USB слева')+'">',
- '<defs><pattern id="grid'+(bottom?'b'+rows[0].id:'t')+'" width="19" height="19" x="48.5" y="58.5" patternUnits="userSpaceOnUse"><circle cx="9.5" cy="9.5" r="2.55" stroke="#adbfba" stroke-width=".95" fill="#fff"/></pattern></defs>'];
- out.push(rect(26,34,748,524,'#f3f7f4','#b1c9bf',13));
- for(let c=1;c<=37;c++){
-  const x=X(c);if(c%5===0)out.push(rect(x-8,43,16,506,'#dfebe5'));
-  for(const y of [19,574])out.push(text(x,y,c,12,c%5?'#527268':'#133f36'));
+ let out=['<svg class="grid" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 592" role="img" aria-label="'+(bottom?'Вид снизу, USB справа':'Вид сверху, USB слева')+'">'];
+ const w=board.width*scale, h=board.depth*scale, left=400-w/2, top=296-h/2;
+ out.push(rect(left,top,w,h,'#f3f7f4','#b1c9bf',13));
+ for(let c=1;c<=board.cols;c++){
+  const x=X(c);if(c%5===0)out.push(rect(x-8,top+5,16,h-10,'#dfebe5'));
+  for(const y of [19,574])out.push(text(x,y,c,13,c%5?'#527268':'#133f36'));
  }
- for(let r=1;r<=25;r++){
-  const y=Y(r);if(r%5===0)out.push(rect(42,y-8,716,16,'#e1ece7'));
-  for(const x of [13,787])out.push(text(x,y,r,12,r%5?'#527268':'#133f36'));
+ for(let r=1;r<=board.rows;r++){
+  const y=Y(r);if(r%5===0)out.push(rect(left+5,y-8,w-10,16,'#e1ece7'));
+  for(const x of [left-21,left+w+21])out.push(text(x,y,r,13,r%5?'#527268':'#133f36'));
  }
- out.push(rect(48.5,58.5,703,475,'url(#grid'+(bottom?'b'+rows[0].id:'t')+')'));
- for(const [x,y] of board.mounts)out.push(dot(26+(bottom?100-x:x)*7.48,34+y*7.48,12.5,'white','#acc1b8',1.8));
- const occupied=[];
+ const occupied=board.mounts.map(([x,y])=>[px(x),py(y)]);
+ for(let c=1;c<=board.cols;c++)for(let r=1;r<=board.rows;r++){
+  const [x,y]=hole(c,r);
+  if(!occupied.some(([u,v])=>Math.hypot(u-x,v-y)<2.78*scale))out.push(dot(x,y,3,'white','#adbfba'));
+ }
+ for(const p of occupied)out.push(dot(...p,1.58*scale,'white','#acc1b8',1.8));
  for(const c of Object.values(parts)){
   if(!rows[0]?.optional && ['R7','R8','J3'].includes(c.ref))continue;
-  const [x,y]=[(bottom?100-c.center[0]:c.center[0])*7.48+26,c.center[1]*7.48+34], ref=c.ref;
-  const [a,b]=c.pins.map(xy); const [w,h]=c.bounds.map(d=>d*7.48);
+  const [x,y]=[px(c.center[0]),py(c.center[1])], ref=c.ref;
+  const [a,b]=c.pins.map(xy); const [w,h]=c.bounds.map(d=>d*scale);
   for(const p of c.pins)occupied.push(xy(p));
   if(bottom){
     if(['U1','U2','J1','J2','J3'].includes(ref))out.push(rect(x-w/2,y-h/2,w,h,'#b3c5bf25','#afc6bd',4));
     for(const p of c.pins)out.push(dot(...xy(p),5,'white','#718d82',1.3));
     if(ref==='U1'){out.push(text(x,y-14,'ESP32',18,'#8ba299'),text(x,y+12,'USB →',15,'#61857b'))}
-    if(ref==='U2')out.push(text(x-23,y,'CC1101',14,'#67877d'));
+    if(ref==='U2')out.push(text(x,y+17,'CC1101',14,'#67877d'));
     if(ref==='J1'||ref==='J2')out.push(text(x,y+17,ref,12));
     if(c.kind==='npn')out.push(text(x,y-10,ref,10,'#55736d'));
     continue
@@ -85,12 +90,12 @@ function grid(bottom,rows=[]){
     out.push(rect(x-w/2,y-h/2,w,h,'#24564d','#103e35',5),rect(x-w/2-4,y-32,40,64,'#c4d6ce'),text(x-w/2+17,y,'USB-C',12,'#173e37',-90));
     out.push(text(x,y-14,'U1 · ESP32',22,'white'),text(x,y+11,'DevKit V1 · 2 × 15',14,'#cfebe2'));
     for(const p of c.pins){const [u,v]=xy(p),sgn=p.id[0]==='A'?1:-1;out.push(dot(u,v,6.6,p.net?'#fbda91':'#aec6bb'),text(u,v,parseInt(p.id.slice(1)),9),text(u,v+sgn*31,p.mark,11,'white',-90))}
-    out.push(text(x+w/2-17,Y(3),'A',13,'white'),text(x+w/2-17,Y(13),'B',13,'white'));
+    out.push(text(x+w/2-17,Y(2),'A',13,'white'),text(x+w/2-17,Y(12),'B',13,'white'));
   }else if(c.kind==='radio'){
-    out.push(rect(x-w/2,y-h/2,w,h,'#375c65','#163d47'),rect(x+w/2-5,y-20,28,40,'#d7a450'),text(x+12,y-9,'U2 · CC1101',14,'white'),text(x+12,y+13,'3,3 В',13,'#c5edfa'));
+    out.push(rect(x-w/2,y-h/2,w,h,'#375c65','#163d47'),rect(x-25,y+h/2-11,50,21,'#d7a450'),text(x,y-2,'U2 · CC1101',14,'white'),text(x,y+20,'3,3 В',13,'#c5edfa'),text(x,y+84,'SMA ↓',13,'#ffd680'));
     for(const [i,p] of c.pins.entries())out.push(dot(...xy(p),7.3,i===0?'#ffe4a3':'#d9ece7'),text(...xy(p),i+1,10));
   }else if(c.kind==='npn'){
-    out.push('<path d="M'+(x-22)+' '+(y+12)+'v-9a22 18 0 0 1 44 0v9Z" fill="#172f35"/>',text(x,y-9,ref,11,'white'));
+    out.push('<path d="M'+(x-22)+' '+(y+12)+'v-9a22 16 0 0 1 44 0v9Z" fill="#172f35"/>',text(x,y-24,ref,13,'#172f35'));
     for(const p of c.pins)out.push(dot(...xy(p),6.6,'#ffe3a2'),text(...xy(p),p.name,10));
     out.push(rect(x-21,y+10,42,2.4,'#ffa33a'));
   }else if(c.kind==='res'||c.kind==='empty'){
@@ -104,8 +109,8 @@ function grid(bottom,rows=[]){
     if(ref!=='J3')out.push(text(x,y-18,ref,12,'white'),text(x,y+18,ref==='J1'?'+5  −':'UP  DN  L',12,'white'));
     else out.push(text(x,y-20,'J3',12));
   }else{
-    if(ref==='C1')out.push(dot(x,y,23,'#224451'),text(x,y-13,ref,12,'white'));
-    else out.push(rect(x-w/2-1,y-h/2,w+2,h,'#ffd3ab','#ad7541'),text(x-29,y,ref,12));
+    if(ref==='C1')out.push(dot(x,y,w/2,'#224451'),text(x,y-13,ref,12,'white'));
+    else out.push(rect(x-w/2-1,y-h/2,w+2,h,'#ffd3ab','#ad7541'),text(x+25,y,ref,12));
     for(const p of c.pins)out.push(dot(...xy(p),6,'white'),text(...xy(p),ref==='C1'?p.name:p.id,10));
   }
  }
@@ -121,7 +126,7 @@ function grid(bottom,rows=[]){
    let best=Infinity,anchor;
    for(let j=0;j<s.length;j+=2)for(const d of [22,30,40,53,70,88])for(let n=0;n<12;n++){
     const [u,v]=s[j],a=n*Math.PI/6,x=u+d*Math.cos(a),y=v+d*Math.sin(a);
-    if(x<48||x>752||y<50||y>541)continue;
+    if(x<left+13||x>left+w-13||y<50||y>541)continue;
     const cost=d+Math.abs(j-s.length/2)*.7+Math.abs(Math.sin(2*a))*3;
     if(cost>=best||labels.some(([l,t])=>Math.hypot(x-l,y-t)<29)||dots.some(([l,t])=>Math.hypot(x-l,y-t)<17)||occupied.some(([l,t])=>Math.hypot(x-l,y-t)<18))continue;
     best=cost;anchor=[x,y,u,v];
@@ -144,18 +149,18 @@ function area(art,aside,caption){
 }
 const count=required.length;
 const bom=[['Q1–Q3','3 × BC337-40'],['R1–R3','3 × 330 Ом'],['C1','100 мкФ ≥10 В'],['C3','100 нФ · 104']];
-page('Размещение деталей','Вид сверху',area(grid(false),'<h2>Перед пайкой</h2>'+info('Ориентир','USB-C слева, клеммы внизу. Отметьте сетку 37 × 25 отдельных площадок. Слева вверху 01·01.')+
+page('Размещение деталей','Вид сверху',area(grid(false),'<h2>Перед пайкой</h2>'+info('Ориентир','USB-C слева, клеммы внизу. Сетка 23 × 23, начало 01·01 слева вверху. На 60 × 70 мм оставьте ещё 4 ряда после 23-го.')+
  '<div style="height:10px"></div>'+bom.map(([name,value])=>'<p class="comp"><b>'+name+'</b>'+value+'</p>').join('')+
- info('Три одинаковых корпуса','Плоская грань к клеммам. Слева направо C, B, E. У C1 плюс слева. Сверьте маркировку.')+
- info('Выходы ESP32 · прошивка F','Вверх D4　/　Вниз D2　/　Свет D12. Подтяжки внутри ESP32.')+
- info('Резерв датчика','Пропустите J3, R7, R8 и лист 09.',true),
+ info('Три одинаковых корпуса','Плоская грань к клеммам. Слева направо C, B, E. У C1 плюс слева.')+
+ info('Резерв датчика','Пропустите J3, R7, R8 и лист 09.',true)+
+ info('Примерка','Проверьте зазоры C1–Q1 и C3–радио. Крепёж показан условно.'),
  '<b>USB-C ←　 Сторона компонентов</b><span>J1 · питание　 /　 J2 · вверх, вниз, свет</span>'),
- 'Проверьте габариты гнёзд до пайки. Рисунок увеличен, для сверления не подходит.');
+ 'Примерьте модули, клеммы и антенну. Площадки изолированы. Рисунок увеличен.');
 function positions(ref){return parts[ref].pins.map(p=>coords(p.hole))}
 const resistors=[1,2,3].map(i=>'R'+i);
 const u=parts.U2.pins;
 const left='<h2>Выводы BC337-40</h2>'+table(['Деталь','Назначение','1 · C','2 · B','3 · E'],['Вверх','Вниз','Свет'].map((role,i)=>['Q'+(i+1),role,...positions('Q'+(i+1))]))+
- info('Нумерация сквозная','Например, 11·20 означает столбец 11, ряд 20 с лицевой стороны. Переверните плату слева направо. Номера на обратной стороне уже зеркальны.')+
+ info('Нумерация сквозная','Например, 11·18 означает столбец 11, ряд 18 с лицевой стороны. Переверните плату слева направо. Номера на обратной стороне уже зеркальны.')+
  '<h2>Резисторы · выводы взаимозаменяемы</h2>'+table(['Деталь','Номинал','Вывод 1','Вывод 2'],resistors.map(r=>[r,parts[r].value,...positions(r)]))+
  '<h2 style="margin-top:12px">Команды ESP32 · прошивка F</h2>'+table(['Канал','Вывод','Контакт','К базе'],['UP','DOWN','LIGHT'].map((name,i)=>{
     const pin=parts.U1.pins.find(p=>p.net===name+'_EN');
@@ -164,7 +169,7 @@ const left='<h2>Выводы BC337-40</h2>'+table(['Деталь','Назнач�
  info('Программная блокировка','После стопа подождите 500 мс. При сбое с двумя активными GPIO оба направления замкнутся на минус.',true);
 const right='<h2>ESP32 · USB-C слева</h2>'+table(['Ряд','Начало','Конец','Контакт 2'],['A','B'].map(k=>[k,k+'1 '+coords(ph('U1',k+1)),k+'15 '+coords(ph('U1',k+15)),k+'2 GND']))+
  info('U1 · две гребёнки 1 × 15','Сверху A1 = VIN, снизу B1 = 3V3. В модели между осями 25,4 мм. Сперва примерьте свой модуль в гнёздах.')+
- '<h2>CC1101 · гребёнка 2 × 4, SMA справа</h2>'+table(['№','Слева','№','Справа'],[0,2,4,6].map(j=>[j+1,u[j].name+' '+coords(u[j].hole),j+2,u[j+1].name+' '+coords(u[j+1].hole)]))+
+ '<h2>CC1101 · SMA к краю с клеммами</h2>'+table(['№','Верхний ряд','№','Нижний ряд'],[6,4,2,0].map(j=>[j+1,u[j].name+' '+coords(u[j].hole),j+2,u[j+1].name+' '+coords(u[j+1].hole)]))+
  '<h2 style="margin-top:15px">Питание, выходы и конденсаторы</h2>'+table(['Поз.','Назначение','Отверстия от вывода 1'],['J1','J2','C1','C3'].map((r,i)=>[r,['+5 В / GND','UP / DOWN / LIGHT','100 мкФ · + / −','100 нФ · 104'][i],positions(r).join('　')]))+
  info('Два конденсатора','Полоса на C1 у минуса. C3 без полярности. См. листы 03 и 05.');
 page('Координаты выводов','Вид сверху','<div class="tables"><div>'+left+'</div><div>'+right+'</div></div>',
@@ -178,7 +183,7 @@ for(const group of groups){
  const tip=shorts.length?info('Загиб вывода · '+shorts.join(', '),'Не заденьте соседние площадки.'):'';
  const letter=group.wires[0].optional?'РЕЗЕРВ':'ПАЙКА';
  const section=page(group.name,'Вид снизу',area(grid(true,group.wires),'<h2>'+letter+'　'+pad(group.wires[0].id)+'–'+pad(group.wires.at(-1).id)+'</h2><div class="key"><b>№</b><b>Откуда</b><b>Куда</b><b>✓</b></div><div class="wirelist">'+list+'</div>'+info('Проверка',group.note,letter==='РЕЗЕРВ')+tip,
- '<b>Сторона пайки　 USB-C →</b><span>Столбцы идут от 37 к 1　 /　 ряд 01 сверху</span>'),
+ '<b>Сторона пайки　 USB-C →</b><span>Столбцы идут от 23 к 1　 /　 ряд 01 сверху</span>'),
  'На пересечениях нужна изоляция. Пайка только в отмеченных точках. Столбец · ряд.');
  function select(id){
   const was=section.dataset.picked===id;section.dataset.picked=was?'':id;section.classList.toggle('focus',!was);
@@ -194,7 +199,7 @@ page('Схема выходов и проверка','Без привода','<d
  info('2　Имитация входов','Для каждой линии соберите цепь +5 В → 1 кОм → светодиод → J2. Анод к резистору. При сбросе все индикаторы погашены.')+
  info('3　До подключения','Проверьте старт, EN и прошивку USB. GPIO2 и GPIO12 участвуют в загрузке. Не подключайте к J2 мотор или лампу.',true)+'</div>',
  'Без привода проверьте стабильность 5 В и 3,3 В при работе Wi-Fi, приём брелока и отсутствие ложных команд.');
-const picks=[...document.querySelectorAll('.pick input')],key='gate-f2-'+all.map(w=>w.a.join('.')+'-'+w.b.join('.')).join('|');
+const picks=[...document.querySelectorAll('.pick input')],key='gate-f3-'+all.map(w=>w.a.join('.')+'-'+w.b.join('.')).join('|');
 let saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
 function update(){const ready=picks.map(n=>n.checked);document.getElementById('done').textContent='Спаяно '+ready.slice(0,count).filter(Boolean).length+' из '+count+' · резерв отдельно';try{localStorage.setItem(key,JSON.stringify(ready))}catch{}}
 picks.forEach((n,i)=>{n.checked=!!saved[i];n.onchange=update});update();

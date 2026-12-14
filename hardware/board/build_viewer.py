@@ -8,8 +8,9 @@ HERE = Path(__file__).resolve().parent
 
 
 def bundle():
-    variants={key:model(key) for key in ('direct',*RELAYS,'original')}
-    return dict(default='direct',variants=variants,working=without_reserve(variants['direct']))
+    variants={key:model(key) for key in ('direct','inset','f2',*RELAYS,'original')}
+    return dict(default='direct',variants=variants,working=without_reserve(variants['direct']),
+                alternates={k:without_reserve(variants[k]) for k in ('inset','f2')})
 
 
 def render(models=None):

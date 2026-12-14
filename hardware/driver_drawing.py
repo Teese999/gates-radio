@@ -53,7 +53,7 @@ def direct_drivers_svg(parts):
 <text x="192" y="-33" class="small">1 · C</text><text x="159" y="-10" class="small">2 · B</text><text x="239" y="40" class="small">3 · E</text><text x="245" y="95" class="small">GND</text>
 </g></defs>
 <rect class="circuit" width="1080" height="574" rx="14" fill="#eff5f1"/>
-<text x="23" y="34" class="head">BC337-40 · ревизия F2 · управление по минусу</text><text x="1055" y="33" text-anchor="end" class="tag">J1.1 +5 В → VIN　 ·　 J1.2 → GND</text>''']
+<text x="23" y="34" class="head">BC337-40 · ревизия F3 · управление по минусу</text><text x="1055" y="33" text-anchor="end" class="tag">J1.1 +5 В → VIN　 ·　 J1.2 → GND</text>''']
     def transistor(i):
         command = gpio[wire(f'R{i}',1)]
         return f'''<g transform="translate(0 119)"><use href="#npn"/>
