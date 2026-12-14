@@ -63,16 +63,13 @@ HONGFA_PINS = (("1","COIL+"), ("3","NC_A"), ("4","COM_A"), ("5","NO_A"),
 
 
 def direct_design():
-    """Ревизия D. Только коллекторы Q1–Q3 выходят на J2. Q4/Q5 шунтируют базы."""
+    """Ревизия E. Три независимых выхода, выбор направления выполняет прошивка."""
     design = {ref: spec for ref, spec in parts.items() if ref.startswith(("U", "J", "C")) or ref in ("R7", "R8")}
-    def stage(qn, series, bias, command, base, collector, x, y, resistance):
-        design[f"Q{qn}"] = ("BC337-40", x, y, [("1", "C", collector), ("2", "B", base), ("3", "E", "GND")])
-        design[f"R{series}"] = (resistance, x, y+20, [("1", "1", command), ("2", "2", base)])
-        design[f"R{bias}"] = ("47 kΩ", x, y+40, [("1", "1", base), ("2", "2", "GND")])
     for i, (signal, x) in enumerate([("UP", 98), ("DOWN", 167), ("LIGHT", 236)], 1):
-        stage(i, i, i+3, signal+"_EN", "B_"+signal, signal, x, 96, "330 Ω")
-    stage(4, 9, 11, "DOWN_EN", "B_LOCK_UP", "B_UP", 98, 29, "1 kΩ")
-    stage(5, 10, 12, "UP_EN", "B_LOCK_DOWN", "B_DOWN", 167, 29, "1 kΩ")
+        base = "B_" + signal
+        design[f"Q{i}"] = ("BC337-40", x, 96, [("1", "C", signal), ("2", "B", base), ("3", "E", "GND")])
+        design[f"R{i}"] = ("330 Ω", x, 116, [("1", "1", signal+"_EN"), ("2", "2", base)])
+        design[f"R{i+3}"] = ("47 kΩ", x, 136, [("1", "1", base), ("2", "2", "GND")])
     return design
 
 
@@ -146,11 +143,11 @@ def write_design(destination, project, csv_name, design):
   (instances (project "{project}" (path "/{root}" (reference "{ref}") (unit 1)))))''')
     direct = "K1" not in design
     title = "Открытый коллектор · BC337-40" if direct else design["K1"][0]
-    revision = "D-OC" if direct else "C-BC337"
-    note = ("Q1–Q3 замыкают J2 на GND. Q4 и Q5 блокируют встречную команду. Проверить токи входов."
+    revision = "E-OC" if direct else "C-BC337"
+    note = ("Q1–Q3 замыкают J2 на GND. Блокировка направлений только в прошивке. Проверить токи входов."
             if direct else "Q1 и Q2 — BC337. Q3 — AO3400A для LIGHT. J2 замыкается на GND.")
-    for x, label in [(26, "Питание, ESP32, радио"), (98, "Q1 / Q4 · вверх" if direct else "K1 · вверх"),
-                     (167, "Q2 / Q5 · вниз" if direct else "K2 · вниз"), (236, "Клеммы и свет")]:
+    for x, label in [(26, "Питание, ESP32, радио"), (98, "Q1 · вверх" if direct else "K1 · вверх"),
+                     (167, "Q2 · вниз" if direct else "K2 · вниз"), (236, "Клеммы и свет")]:
         body.append(f'(text {q(label)} (at {xy(x,9)} 0) (effects (font (size 2 2))) (uuid "{uid(label)}"))')
     (destination / f"{project}.kicad_sch").write_text(
         f'''(kicad_sch (version 20230121) (generator eeschema)

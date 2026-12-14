@@ -2,7 +2,8 @@
 'use strict';
 const models=JSON.parse(document.getElementById('model').textContent), query=new URLSearchParams(location.search);
 const layoutId=Object.hasOwn(models.variants,query.get('layout'))?query.get('layout'):models.default;
-const data=models.variants[layoutId], B=data.board, T=THREE;
+const direct=layoutId==='direct', reserve=query.get('reserve')==='1';
+const data=direct&&!reserve?models.working:models.variants[layoutId], B=data.board, T=THREE;
 const drilled=new Map(data.components.flatMap(c=>c.pins.filter(p=>p.drillOffset).map(p=>[p.hole.join(','),p])));
 T.ColorManagement.legacyMode=false;
 const $=id=>document.getElementById(id), stage=$('stage'), parts=new Map(data.components.map(c=>[c.ref,c]));
@@ -126,7 +127,7 @@ function axial(c,g){
  rod(g,V(a,-.08,z),V(a,y,z),.25,mats.lead);rod(g,V(b,-.08,z),V(b,y,z),.25,mats.lead);rod(g,V(a,y,z),V(b,y,z),.24,mats.lead);
  function tube(x,r,len,m){const obj=cylinder(g,x,y,z,r,len,m);obj.rotation.z=Math.PI/2}
  if(c.kind==='diode'){tube(middle,1.25,5.45,mats.dark);tube(middle-1.88,1.30,.72,mats.silver)}
- else {tube(middle,.99,5.1,material(0xc4a97b));const bands={'330 Ω':[0xdf8639,0xdf8639,0x714730,0xc3a24e],'1 kΩ':[0x714730,0x181818,0xcc3a2b,0xc3a24e],'47 kΩ':[0xe9c355,0x996caa,0xdf8639,0xc3a24e]}[c.value];bands.forEach((b,i)=>tube(middle-1.72+i*1.03,1.008,.34,material(b)))}
+ else {tube(middle,.99,5.1,material(0xc4a97b));const bands={'330 Ω':[0xdf8639,0xdf8639,0x714730,0xc3a24e],'47 kΩ':[0xe9c355,0x996caa,0xdf8639,0xc3a24e]}[c.value];bands.forEach((b,i)=>tube(middle-1.72+i*1.03,1.008,.34,material(b)))}
 }
 function cap(c,g){if(c.kind==='electro'){const [w,,h]=c.size;cylinder(g,0,.32,0,w*.48,.6,mats.dark);cylinder(g,0,h/2+.3,0,w/2,h-.6,material(0x263e47));cylinder(g,0,h+.04,0,w*.46,.2,mats.silver);
  for(const a of [-.8,.8]){const cut=box(g,0,h+.15,0,3.5,.06,.12,mats.dark);cut.rotation.y=a}
@@ -350,10 +351,18 @@ function refreshScene(){
 function initUI(){
  const select=$('layout');for(const [id,m] of Object.entries(models.variants)){const op=new Option(m.title+(id==='afe'?' · своя сверловка':''),id);select.add(op)}select.value=layoutId;
  document.body.dataset.layout=layoutId;
- const direct=layoutId==='direct';
- $('hardware-type').textContent=direct?'ESP32 · CC1101 · 5 × BC337-40':'Архив · 2 реле';
+
+ $('hardware-type').textContent=direct?'ESP32 · CC1101 · 3 × BC337-40':'Архив · 2 реле';
  $('assembly').hidden=!direct;
- select.onchange=()=>{const url=new URL(location.href);url.searchParams.set('layout',select.value);url.searchParams.set('view',state.view==='free'?'iso':state.view);location.assign(url.href)};
+ $('reserve-option').hidden=!direct;
+ $('reserve').checked=reserve;
+ select.onchange=$('reserve').onchange=()=>{
+  const url=new URL(location.href);
+  url.searchParams.set('layout',select.value);
+  url.searchParams.set('view',state.view==='free'?'iso':state.view);
+  if($('reserve').checked)url.searchParams.set('reserve','1');else url.searchParams.delete('reserve');
+  location.assign(url.href);
+ };
  const m=data.metrics;
  $('wire-total').textContent=numeric(m.total_mm/1000,2)+' м';$('wire-max').textContent=numeric(m.max_mm/10,1)+' см';
  const spare=Object.values(data.nets).flatMap(n=>n.paths).filter(w=>w.optional).length;

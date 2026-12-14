@@ -79,9 +79,9 @@ class BoardView5V(unittest.TestCase):
         actual = {(c['ref'], p['id']): (p['net'], p['name'])
                   for c in self.parts.values() for p in c['pins'] if p['net']}
         self.assertEqual(self.wiring, actual)
-        self.assertEqual(len(actual), 78 if self.variant=="direct" else 80)
+        self.assertEqual(len(actual), 64 if self.variant=="direct" else 80)
         self.assertEqual({ref for ref, pin in actual}, set(self.parts))
-        self.assertEqual(len(self.parts), 26 if self.variant=="direct" else 24)
+        self.assertEqual(len(self.parts), 20 if self.variant=="direct" else 24)
         self.assertEqual({c['ref'] for c in self.parts.values() if not c['populated']}, {'R7', 'R8'})
         stages = [ref for _, refs, _ in self.model['stages'] for ref in refs]
         self.assertEqual(Counter(stages), Counter(self.parts.keys()))
@@ -148,7 +148,7 @@ class BoardView5V(unittest.TestCase):
                 self.assertAlmostEqual(u,([0,15.2,20.2,25.2] if self.variant=='afe' else [n*2.54 for n in dxs])[i%4],places=4)
                 self.assertAlmostEqual(v,-(7.6 if self.variant=='afe' else height*2.54)*(i//4),places=4)
 
-    def test_contact_interlock(self):
+    def test_independent_collectors_even_when_both_gpios_are_high(self):
         plus,minus,poles=self.relays[self.variant]
         for ref,dir in [('K1','UP'),('K2','DOWN')]:
             self.assertEqual(self.wiring[ref,plus],('+5V','COIL+'))
@@ -207,7 +207,7 @@ class BoardView5V(unittest.TestCase):
                 reached.add(e)
                 stack.extend(neighbors[e]-reached)
             self.assertEqual(reached, ends)
-        self.assertEqual(sum(len(n['paths']) for n in self.nets.values()),56)
+        self.assertEqual(sum(len(n['paths']) for n in self.nets.values()),44 if self.variant=='direct' else 56)
 
         stats=self.model['metrics']
         self.assertAlmostEqual(sum(lengths),stats['total_mm'],places=3)
@@ -219,45 +219,55 @@ class DirectBoard(BoardView5V):
     variant='direct'
 
     def test_output_packages_and_orientation(self):
-        for i,net in enumerate(('UP','DOWN','LIGHT','B_UP','B_DOWN'),1):
+        for i,net in enumerate(('UP','DOWN','LIGHT'),1):
             c=self.parts[f'Q{i}']
             self.assertEqual((c['kind'],c['value'],c['turn']),('npn','BC337-40',0))
             pins=c['pins']
             names=[(x['id'],x['name'],x['net']) for x in pins]
-            base=('B_UP','B_DOWN','B_LIGHT','B_LOCK_UP','B_LOCK_DOWN')[i-1]
+            base='B_'+net
             self.assertEqual(names,list(zip('123','CBE',(net,base,'GND'))))
             x,y=pins[0]['hole']
             self.assertEqual([p['hole'] for p in pins],[[x+j,y] for j in range(3)])
         self.assertFalse(any(c['kind'] in {'relay','mos','diode'} for c in self.parts.values()))
 
-    def test_contact_interlock(self):
+    def test_independent_collectors_even_when_both_gpios_are_high(self):
         # Вычисляем установившееся состояние из реальных цепей CSV, без подстановки целевой функции.
         nets={k:v[0] for k,v in self.wiring.items()}
-        for i in (1,2,3,4,5):
-            q=f'Q{i}';r=f'R{i if i<=3 else i+5}';b=f'R{i+3 if i<=3 else i+7}'
+        for i in (1,2,3):
+            q=f'Q{i}';r=f'R{i}';b=f'R{i+3}'
             self.assertEqual(nets[q,'2'],nets[r,'2'])
             self.assertEqual(nets[q,'2'],nets[b,'1'])
             self.assertEqual(nets[b,'2'],'GND')
             self.assertEqual(self.parts[b]['value'],'47 kΩ')
-            self.assertEqual(self.parts[r]['value'],'330 Ω' if i<=3 else '1 kΩ')
+            self.assertEqual(self.parts[r]['value'],'330 Ω')
         for up,down,light in itertools.product((False,True),repeat=3):
             high={nets['U1',pin] for pin,state in zip(('A8','A7','A6'),(up,down,light)) if state}
-            driven={nets[r,'2'] for r in ('R1','R2','R3','R9','R10') if nets[r,'1'] in high}
+            driven={nets[r,'2'] for r in ('R1','R2','R3') if nets[r,'1'] in high}
             low={'GND'}
-            for i in (4,5,1,2,3):
+            for i in (1,2,3):
                 q=f'Q{i}'
-                if nets[q,'2'] in driven-low:low.add(nets[q,'1'])
+                if nets[q,'2'] in driven:low.add(nets[q,'1'])
             self.assertEqual([nets['J2',str(i)] in low for i in (1,2,3)],
-                             [up and not down, down and not up, light])
+                             [up, down, light])
             self.assertFalse({'+5V','+3V3'} & low)
 
     def test_assembly_without_reserve(self):
         files=exports(self.model,(HW/'direct-drivers.svg').read_text())
         for name,content in files.items():self.assertEqual((VIEW/name).read_text(),content)
         rows=list(csv.DictReader(files['assembly.csv'].splitlines()))
-        self.assertEqual([int(r['wire']) for r in rows],list(range(1,57)))
-        self.assertEqual([int(r['wire']) for r in rows if int(r['optional'])],list(range(50,57)))
+        self.assertEqual([int(r['wire']) for r in rows],list(range(1,45)))
+        self.assertEqual([int(r['wire']) for r in rows if int(r['optional'])],list(range(38,45)))
+        self.assertEqual([int(r['wire']) for r in rows if int(r['component_lead'])],[1,7,14,15,34,35,37])
         reserve={'R7','R8','J3'}
+        working=bundle()['working']
+        self.assertEqual({p['ref'] for p in working['components']},set(self.parts)-reserve)
+        self.assertEqual({r for _,refs,_ in working['stages'] for r in refs},set(self.parts)-reserve)
+        self.assertEqual(working['metrics']['count'],37)
+        self.assertEqual(len(working['nets']),18)
+        self.assertEqual({(name, *['.'.join(e) for e in w['ends']]) for name,n in working['nets'].items() for w in n['paths']},
+                         {(r['net'],r['from'],r['to']) for r in rows if r['optional']=='0'})
+        self.assertEqual({(c['ref'],p['id'],p['net']) for c in working['components'] for p in c['pins'] if p['net']},
+                         {(ref,id,name) for name,n in working['nets'].items() for ref,id in n['ends']})
         fixed={e for e in self.wiring if e[0] not in reserve}
         edges={}
         for row in rows:
@@ -298,7 +308,7 @@ class PublishedLayouts(unittest.TestCase):
         self.assertEqual((VIEW/'esp32-30pin.svg').read_text(),pinout_svg())
         rows=list(csv.DictReader(cutlist(models).splitlines()))
         for k,m in models['variants'].items():
-            wires=[r for r in rows if r['layout']==k];self.assertEqual(len(wires),56)
+            wires=[r for r in rows if r['layout']==k];self.assertEqual(len(wires),44 if k=="direct" else 56)
             self.assertAlmostEqual(sum(float(r['length_mm']) for r in wires),m['metrics']['total_mm'],delta=.01)
             self.assertEqual(sum(int(r['adjacent_bridge']) for r in wires),m['metrics']['adjacent'])
         self.assertIn('href="hardware/board/index.html"', (ROOT/'index.html').read_text(encoding='utf-8'))

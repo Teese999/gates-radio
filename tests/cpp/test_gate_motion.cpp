@@ -58,6 +58,30 @@ int main() {
   web.tick(60001);
   assert(!web.status().light);
 
+  // Без аппаратной блокировки встречные команды отбрасываются в обоих направлениях.
+  for (int first = 0; first < 2; ++first) {
+    Motion drive;
+    drive.enable();
+    const auto start = first ? Command::Down : Command::Up;
+    const auto reverse = first ? Command::Up : Command::Down;
+    const auto active = first ? Direction::Down : Direction::Up;
+    const auto opposite = first ? Direction::Up : Direction::Down;
+    assert(drive.command(start, 100, 3000, 3000));
+    assert(!drive.command(reverse, 100, 3000, 3000));
+    assert(!drive.command(reverse, 101, 3000, 3000));
+    assert(drive.status().drive == active);
+    assert(drive.command(Command::Stop, 200, 3000, 3000));
+    assert(!drive.command(reverse, 699, 3000, 3000));
+    drive.tick(700);
+    assert(drive.status().drive == Direction::Off);
+    assert(drive.command(reverse, 700, 3000, 3000));
+    assert(drive.status().drive == opposite);
+    assert(!drive.command(start, 3700, 3000, 3000));
+    assert(!drive.command(start, 4199, 3000, 3000));
+    assert(drive.status().drive == Direction::Off);
+    assert(drive.command(start, 4200, 3000, 3000));
+  }
+
   Motion wrap;
   wrap.enable();
   const uint32_t t = UINT32_MAX - 1000;

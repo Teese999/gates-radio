@@ -31,10 +31,9 @@ STAGES = [
 DIRECT_STAGES = [
     *STAGES[:2],
     ('Выходы на минус', ['Q1','Q2','Q3','R1','R2','R3','R4','R5','R6'],
-     'Q1, Q2 и Q3 подключают к минусу только сигналы UP, DOWN и LIGHT. Все три эмиттера идут к общему GND.'),
-    ('Блокировка направлений', ['Q4','Q5','R9','R10','R11','R12'],
-     'Q4 при команде вниз блокирует Q1. Q5 при команде вверх блокирует Q2. При двух командах оба направления отпущены.'),
-    STAGES[-1],
+     'Q1, Q2 и Q3 подключают к минусу только сигналы UP, DOWN и LIGHT. Эмиттеры на GND. Встречные команды блокирует только прошивка.'),
+    ('Клеммы команд', ['J2'], '1 — вверх, 2 — вниз, 3 — свет. На эти клеммы не подают питание.'),
+    ('Резерв датчика', ['J3','R7','R8'], 'Показаны только будущие соединения. До выбора датчика оставьте этот узел пустым.'),
 ]
 
 
@@ -82,8 +81,6 @@ def placement(direct=False):
             (1, 1, 4,  4, 16, 'Вверх', 'J2.1 / UP'),
             (2, 2, 5,  9, 16, 'Вниз', 'J2.2 / DOWN'),
             (3, 3, 6, 14, 16, 'Свет', 'J2.3 / LIGHT'),
-            (4, 9, 11, 19, 16, 'Запрет движения вверх', 'база Q1'),
-            (5,10, 12, 24, 16, 'Запрет движения вниз', 'база Q2'),
         ]
         for i, series, bias, col, row, role, target in stages:
             net=schematic[f'R{series}'][3][0][2]
@@ -142,7 +139,7 @@ def topology(components):
     pads = {}
     offsets = {}
     # В новой версии резерв можно пропустить целиком, не прерывая питание CC1101.
-    optional = {'J3','R7','R8'} if any(c['ref']=='Q4' for c in components) else set()
+    optional = set(DIRECT_STAGES[-1][1]) if not any(c['kind']=='relay' for c in components) else set()
     for c in components:
         for p in c['pins']:
             pos=tuple(2*(i-1) for i in p['hole'])
@@ -220,10 +217,28 @@ def model(variant='direct'):
         comp=placement(); name='Исходная · Omron'; trials=None
     else:
         trials=json.loads(Path(__file__).with_name('placements.json').read_text())[variant]
-        comp=assemble(templates(variant),trials['poses']); name='Без реле · BC337-40' if variant=='direct' else RELAYS[variant][0]
+        comp=assemble(templates(variant),trials['poses']); name='Без реле · 3 × BC337-40' if variant=='direct' else RELAYS[variant][0]
     nets=topology(comp)
     for n in nets.values():
         for wire in n['paths']:wire['length_mm']=round(length_mm(wire),3)
     return dict(board=BOARD, components=comp, nets=nets, groups=GROUPS, stages=DIRECT_STAGES if variant=='direct' else STAGES,
                 variant=variant,title=name,metrics=measurements(nets),trials=trials and trials['routed'],
                 seeds=trials and trials['seeds'])
+
+def without_reserve(direct):
+    """Те же отверстия и маршруты, что на монтажном листе до установки датчика."""
+    from copy import deepcopy
+    board = deepcopy(direct)
+    _, reserve, _ = board['stages'].pop()
+    board['components'] = [c for c in board['components'] if c['ref'] not in reserve]
+    for net in board['nets'].values():
+        net['ends'] = [e for e in net['ends'] if e[0] not in reserve]
+        net['paths'] = [w for w in net['paths'] if not w.get('optional')]
+    board['nets'] = {name:n for name,n in board['nets'].items() if n['paths']}
+    board['groups'].pop('sense')
+    for part in board['components']:
+        for pin in part['pins']:
+            if pin['net'] not in board['nets']:
+                pin['net'] = None
+    board['metrics'] = measurements(board['nets'])
+    return board

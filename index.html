@@ -22,18 +22,18 @@ a{color:#005a77;text-underline-offset:.18em}.links{display:flex;flex-wrap:wrap;g
 @media(max-width:620px){.view3d{gap:10px;padding-right:10px}.view3d img{width:78px;height:85px}.view3d em{font-size:.77rem}main{padding:18px 10px 28px}.intro,.bottom{grid-template-columns:1fr}.panel,.card{padding:13px}.diagram svg{min-width:540px}.scroll{overflow-x:auto}}
 @media print{body{background:white}main{padding:0}.panel,.card{break-inside:avoid}.controls,.links{display:none}}
 </style></head><body><main>
-<header><div class="kicker">ESP32 DEVKIT V1 · 30 PIN · CC1101 · РЕВИЗИЯ 5 В</div>
+<header><div class="kicker">ESP32 DEVKIT V1 · 30 PIN · CC1101 · 5 В · РЕВИЗИЯ E</div>
 <h1>Блок управления воротами</h1><p class="lead">Отдельная плата уже питает привод и лампу. Этот блок удерживает нужный управляющий провод на общем минусе. При отпускании провода движение прекращается.</p>
 <div class="links"><a href="hardware/board/assembly.html"><strong>Собрать на макетке по шагам</strong></a><a href="hardware/board/assembly.pdf">Монтажный лист · PDF</a><a href="hardware/board/assembly.csv">Перемычки · CSV</a></div>
-<a class="view3d" href="hardware/board/index.html"><img src="hardware/board/preview.webp" alt=""><span><strong>Открыть плату в 3D</strong><em>Без реле · пять BC337-40 · вид со стороны пайки и подсветка цепей</em></span><b aria-hidden="true">↗</b></a></header>
+<a class="view3d" href="hardware/board/index.html"><img src="hardware/board/preview.webp" alt=""><span><strong>Открыть плату в 3D</strong><em>Без реле · три BC337-40 · вид со стороны пайки и подсветка цепей</em></span><b aria-hidden="true">↗</b></a></header>
 <div class="intro">
 <section class="card"><small>J1 · ВХОД</small><h2>Питание от готовой платы</h2><div class="ports"><span class="port">1 &nbsp;+5 В</span><span class="port">2 &nbsp;GND</span></div><p>+5 В идут на VIN (U1.A1) 30-контактного DevKit. От вывода 3V3 (U1.B1) питается CC1101.</p></section>
 <section class="card"><small>J2 · ВЫХОДЫ</small><h2>Три провода управления</h2><div class="ports"><span class="port">1 &nbsp;Вверх</span><span class="port">2 &nbsp;Вниз</span><span class="port">3 &nbsp;Свет</span></div><p>У всех трёх возврат через J1.2. При отпущенном выходе контроллер не подаёт на провод напряжение.</p></section>
 </div>
-<section class="panel diagram"><small>КОМАНДЫ ESP32 · ЛОКАЛЬНАЯ МОДЕЛЬ</small><h2>Путь от каждого провода до минуса</h2>
-<p class="note">При двух командах движения Q4 и Q5 блокируют оба направления. Переключатели показывают работу схемы на рисунке. С приводом они не связаны.</p>
+<section class="panel diagram"><small>УРОВНИ GPIO · ЛОКАЛЬНАЯ МОДЕЛЬ</small><h2>Путь от каждого провода до минуса</h2>
+<p class="note">Прошивка разрешает одно направление и выдерживает 500 мс после остановки. Здесь можно отдельно посмотреть, что произойдёт при ошибке на GPIO. Рисунок с приводом не связан.</p>
 <div class="scroll"><svg viewBox="0 0 730 278" role="img" aria-labelledby="dt dd">
-<title id="dt">Открытые коллекторы трёх выходов</title><desc id="dd">Замыкается только одно направление. Свет работает независимо. Условные ключи показывают путь тока до общего минуса.</desc>
+<title id="dt">Открытые коллекторы трёх выходов</title><desc id="dd">При двух высоких уровнях замыкаются оба выхода движения. Свет работает независимо. Условные ключи показывают путь тока до общего минуса.</desc>
 <g id="up" transform="translate(0 63)"><text x="16" y="-12">Вверх</text><text x="16" y="12" class="code">J2.1</text>
 <path class="wire" d="M92 0H265 M312 0H508"/><path id="upSwitch" class="blade" d="M265 0l44 -15"/>
 <g class="terminal"><circle cx="92" cy="0" r="4"/><circle cx="265" cy="0" r="3"/><circle cx="312" cy="0" r="3"/></g>
@@ -51,13 +51,13 @@ a{color:#005a77;text-underline-offset:.18em}.links{display:flex;flex-wrap:wrap;g
 <label><input type="radio" name="command" value="0" checked> Стоп</label>
 <label><input type="radio" name="command" value="1"> Вверх</label>
 <label><input type="radio" name="command" value="2"> Вниз</label>
-<label><input type="radio" name="command" value="3"> Обе команды</label></fieldset>
+<label><input type="radio" name="command" value="3"> Сбой · оба GPIO активны</label></fieldset>
 <label><input type="checkbox" id="light"> Замкнуть ключ света на рисунке</label></div>
 <p class="status" id="summary" aria-live="polite">Оба направления отпущены. Свет выключен.</p>
 </section>
-<section class="panel"><small>Q1–Q5 · ВЫВОДНЫЕ TO-92</small><h2>Как подключить пять BC337-40</h2>
-<p>GPIO25 включает Q1 и блокирует Q2 через Q5. GPIO26 включает Q2 и блокирует Q1 через Q4. Внешние провода UP, DOWN и LIGHT идут на коллекторы Q1, Q2 и Q3. Напряжение на отпущенных линиях задаёт внешняя плата.</p>
-<a href="hardware/direct-drivers.svg" aria-label="Открыть схему пяти транзисторов"><img src="hardware/direct-drivers.svg" width="1080" height="574" style="display:block;width:100%;height:auto" alt="Три выхода с открытым коллектором и перекрёстная блокировка направлений на Q4 и Q5"></a></section>
+<section class="panel"><small>Q1–Q3 · ВЫВОДНЫЕ TO-92</small><h2>Как подключить три BC337-40</h2>
+<p>GPIO25 управляет Q1, GPIO26 — Q2, GPIO27 — Q3. Между каналами нет аппаратной блокировки. Внешние провода UP, DOWN и LIGHT идут на коллекторы Q1, Q2 и Q3. Напряжение на отпущенных линиях задаёт внешняя плата.</p>
+<a href="hardware/direct-drivers.svg" aria-label="Открыть схему трёх транзисторов"><img src="hardware/direct-drivers.svg" width="1080" height="574" style="display:block;width:100%;height:auto" alt="Три независимых выхода на BC337-40 с общим минусом"></a></section>
 <div class="bottom"><section class="card"><small>СВЕТ · IO27</small><h2>Минута от старта</h2><p>При начале движения Q3 замыкает провод света на 60 секунд. Стоп не продлевает свет. Новый старт начинает минуту заново. До подключения привода проверьте токи всех трёх командных входов.</p></section>
 <section class="card"><small>J3 · GND / IO32 / IO33</small><h2>Резерв для конца хода</h2><p>Тип датчика ещё не выбран. Входы пока свободны. По истечении лимита прошивка отпускает выход. Положение ворот остаётся неизвестным.</p></section></div>
 <footer class="links"><a href="hardware/shopping-5v.md">Что докупить</a><a href="hardware/connections.md">Распиновка и проверка</a><a href="hardware/gate-5v-direct.kicad_sch" download>KiCad · без реле</a><a href="hardware/wiring-direct.csv" download>Цепи · CSV</a></footer>
@@ -66,8 +66,9 @@ const byId=id=>document.getElementById(id);
 function blade(id,x,closed){byId(id).setAttribute('d',closed?'M'+x+' 0h47':'M'+x+' 0l44 -15')}
 function row(id,closed){const el=byId(id);el.classList.toggle('active',closed);el.querySelector('.state').textContent=closed?'Замкнут на GND':'Разомкнут'}
 function draw(){const value=Number(document.querySelector('[name=command]:checked').value), a=!!(value&1), b=!!(value&2), light=byId('light').checked;
-  blade('upSwitch',265,a&&!b);blade('downSwitch',265,b&&!a);blade('lampSwitch',265,light);
-  row('up',a&&!b);row('down',b&&!a);row('lamp',light);
-  byId('summary').textContent=['Оба направления отпущены.','Провод «вверх» замкнут на минус.','Провод «вниз» замкнут на минус.','Q4 и Q5 блокируют Q1 и Q2. Оба направления отпущены.'][value]+(light?' Свет включён.':' Свет выключен.')}
+  blade('upSwitch',265,a);blade('downSwitch',265,b);blade('lampSwitch',265,light);
+  row('up',a);row('down',b);row('lamp',light);
+  byId('summary').style.color=value===3?'#a23c0a':'';
+  byId('summary').textContent=['Оба направления отпущены.','Провод «вверх» замкнут на минус.','Провод «вниз» замкнут на минус.','Сбой GPIO. Оба направления замкнуты на минус. Не проверяйте этот режим на приводе.'][value]+(light?' Свет включён.':' Свет выключен.')}
 document.querySelectorAll('input').forEach(el=>el.addEventListener('change',draw));draw();
 </script></body></html>

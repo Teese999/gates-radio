@@ -13,3 +13,5 @@ aside{min-width:0;min-height:0;border-left:1px solid var(--rule);background:var(
 #layout{display:block;width:100%;margin:7px 0 11px;padding:7px 9px;border-radius:6px;border:1px solid var(--rule);background:var(--panel2);color:var(--ink);font:inherit}#layout:focus-visible{outline:2px solid var(--active)}.numbers{display:grid;grid-template-columns:1fr 1fr;gap:8px}.numbers div{padding:7px 9px;border:1px solid var(--rule);border-radius:6px}.numbers strong,.numbers span{display:block}.numbers strong{font:650 17px/1.2 ui-monospace,monospace;color:var(--active)}.numbers span{font-size:11px;color:var(--quiet);margin-top:3px}.intro #wire-note,.intro #fit-note{font-size:12px}.intro #fit-note{color:var(--sky)}
 
 .wire-detail{margin-top:8px;font-size:12px}.wire-detail summary{cursor:pointer;color:var(--sky)}.wire-detail p{margin:4px 0;font:11px/1.45 ui-monospace,monospace}
+
+#reserve-option{display:flex;align-items:center;gap:6px;margin:-2px 0 10px;font-size:13px;cursor:pointer}#reserve{accent-color:var(--active);margin:0}

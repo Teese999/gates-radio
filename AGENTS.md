@@ -16,9 +16,9 @@
 
 ## Ветка нового привода 5 В
 
-В ревизии D все выходы без реле. Для монтажа используйте [отдельный лист](hardware/board/assembly.html), [PDF](hardware/board/assembly.pdf), `hardware/gate-5v-direct.kicad_sch` и `hardware/wiring-direct.csv`. Все пять BC337-40 выводные, 1=C, 2=B, 3=E. Базы Q1–Q3 подключены к GPIO через 330 Ом, Q4 и Q5 через 1 кОм к GPIO26 и GPIO25 соответственно. Между каждой базой и GND стоит 47 кОм. Q4 и Q5 прижимают базы Q1 и Q2 к GND при встречной команде. Схемы и рисунки пересобирает `python3 hardware/export_schematic.py`.
+В ревизии E все выходы без реле. Для монтажа используйте [отдельный лист](hardware/board/assembly.html), [PDF](hardware/board/assembly.pdf), `hardware/gate-5v-direct.kicad_sch` и `hardware/wiring-direct.csv`. Все три BC337-40 выводные, 1=C, 2=B, 3=E. Базы Q1–Q3 подключены к GPIO через 330 Ом. Между каждой базой и GND стоит 47 кОм. Блокировка только в прошивке. GateMotion отклоняет встречную команду и выдерживает 500 мс после остановки. Если GPIO25 и GPIO26 одновременно высокие, оба выхода замкнутся на GND. Схемы и рисунки пересобирает `python3 hardware/export_schematic.py`.
 
-[3D-модель](hardware/board/index.html), монтажный HTML и CSV собирает `python3 hardware/board/build_viewer.py`. Для сборки достаточно перемычек 01–49, резерв 50–56 оставлен на листе 10. Четыре старые раскладки на реле сохранены [для сравнения](hardware/board/comparison.md). Пересборка печатного PDF описана в [руководстве](hardware/board/README.md).
+[3D-модель](hardware/board/index.html), монтажный HTML и CSV собирает `python3 hardware/board/build_viewer.py`. Для сборки достаточно соединений 01–37, резерв 38–44 оставлен на листе 09. В 3D резерв отключён по умолчанию. Четыре старые раскладки на реле сохранены [для сравнения](hardware/board/comparison.md). Пересборка печатного PDF описана в [руководстве](hardware/board/README.md).
 
 U1 в этой ветке — ESP32 DevKit V1 CP2102 USB-C, 2×15. При USB слева A1 = VIN, B1 = 3V3, оба вторых контакта — GND. Распиновка выведена из `hardware/esp32_devkit30.py`. Между рядами модели принято 25,4 мм, экземпляр не измерен.
 

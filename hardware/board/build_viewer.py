@@ -1,7 +1,7 @@
 """Сборка автономного HTML без CDN и запросов file:// к данным."""
 import json
 from pathlib import Path
-from layout import model
+from layout import model, without_reserve
 from footprints import RELAYS
 
 HERE = Path(__file__).resolve().parent
@@ -9,7 +9,7 @@ HERE = Path(__file__).resolve().parent
 
 def bundle():
     variants={key:model(key) for key in ('direct',*RELAYS,'original')}
-    return dict(default='direct',variants=variants)
+    return dict(default='direct',variants=variants,working=without_reserve(variants['direct']))
 
 
 def render(models=None):

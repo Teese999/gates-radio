@@ -22,15 +22,12 @@ def search(variant, seeds):
     def near(a,b,functions,limit):
         i,j=idx[a],idx[b]
         for fa,fb in functions: links.append((i,roles[i,fa],j,roles[j,fb],limit))
-    if variant=='direct':
-        near('Q4','Q1',[('C','B')],5)
-        near('Q5','Q2',[('C','B')],5)
-    else:
+    if variant!='direct':
         for k in (1,2): near('D'+str(k),'K'+str(k),[('K','COIL+'),('A','COIL−')],6)
-    for k in range(1,6 if variant=='direct' else 4):
+    for k in range(1,4):
         control = 'G' if k==3 and variant!='direct' else 'B'
         net = next(p['net'] for p in ts[idx[f'Q{k}']]['pins'] if p['name']==control)
-        for r in ((k,k+3) if k<=3 else (k+5,k+7)):
+        for r in (k,k+3):
             i=idx['R'+str(r)]; pin=next(p['name'] for p in ts[i]['pins'] if p['net']==net)
             near('R'+str(r),'Q'+str(k),[(pin,control)],6)
     for k in range(1,5):
@@ -59,7 +56,7 @@ def search(variant, seeds):
             for x in range(1,38):
                 for y in range(1,26):
                     if c['ref'] in FIXED and (x,y,q)!=(*c['origin'],0): continue
-                    # Одинаковая ориентация всех пяти TO-92 упрощает ручную сборку.
+                    # Одинаковая ориентация трёх TO-92 упрощает ручную сборку.
                     if variant=='direct' and c['kind']=='npn' and q: continue
                     if c['ref']=='U2' and (q!=0 or x!=26 or not 4<=y<=17): continue
                     ps,bb=geometry(i,x,y,q); l,t,r,b=bb

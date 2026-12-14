@@ -40,9 +40,9 @@ def direct_drivers_svg(parts):
     def wire(ref, num):
         return parts[ref][3][num-1][2]
     svg = ['''<svg xmlns="http://www.w3.org/2000/svg" class="circuit" width="1080" height="574" viewBox="0 0 1080 574" role="img" aria-labelledby="title description">
-<title id="title">Три выхода с открытым коллектором и взаимная блокировка</title>
-<desc id="description">Q1, Q2 и Q3 замыкают управляющие входы на GND. Сигнал вниз через Q4 блокирует Q1. Сигнал вверх через Q5 блокирует Q2.</desc>
-<style>.circuit text{font:14px system-ui,sans-serif;fill:#173c36}.circuit .head{font-size:22px;font-weight:700}.circuit .tag{font-weight:700}.circuit .label{font:600 13px ui-monospace,monospace}.circuit .small{font-size:12px;fill:#42655f}.wire,.symbol{fill:none;stroke:#284f49;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.block{stroke:#ad5719}.circuit .ink{fill:#934711}.node{fill:#173c36}.component{fill:white;stroke:#284f49;stroke-width:2}</style>
+<title id="title">Три независимых выхода с открытым коллектором</title>
+<desc id="description">Q1, Q2 и Q3 замыкают управляющие входы на GND. Встречную команду блокирует только прошивка ESP32.</desc>
+<style>.circuit text{font:14px system-ui,sans-serif;fill:#173c36}.circuit .head{font-size:22px;font-weight:700}.circuit .tag{font-weight:700}.circuit .label{font:600 13px ui-monospace,monospace}.circuit .small{font-size:12px;fill:#42655f}.wire,.symbol{fill:none;stroke:#284f49;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.circuit .ink{fill:#934711}.node{fill:#173c36}.component{fill:white;stroke:#284f49;stroke-width:2}</style>
 <defs><g id="npn">
 <path class="wire" d="M16 0H63 M105 0H201 M121 0V37 M121 71V88 M231 30V88"/>
 <rect class="component" x="63" y="-7" width="42" height="14"/><rect class="component" x="114" y="37" width="14" height="34"/>
@@ -53,29 +53,29 @@ def direct_drivers_svg(parts):
 </g></defs>
 <rect class="circuit" width="1080" height="574" rx="14" fill="#eff5f1"/>
 <text x="23" y="34" class="head">BC337-40 · управление по минусу</text><text x="1055" y="33" text-anchor="end" class="tag">J1.1 +5 В → VIN　 ·　 J1.2 → GND</text>''']
-    def transistor(i, r, bias, y):
-        command = gpio[wire(f'R{r}',1)]
-        return f'''<g transform="translate(0 {y})"><use href="#npn"/>
-<text x="11" y="-21" class="label">{command}</text><text x="61" y="-21" class="small">{value(r)}</text>
-<text x="105" y="59" text-anchor="end" class="small">{value(bias)}</text>
+    def transistor(i):
+        command = gpio[wire(f'R{i}',1)]
+        return f'''<g transform="translate(0 119)"><use href="#npn"/>
+<text x="11" y="-21" class="label">{command}</text><text x="61" y="-21" class="small">{value(i)}</text>
+<text x="105" y="59" text-anchor="end" class="small">{value(i+3)}</text>
 <text x="257" y="6" class="tag">Q{i}</text></g>'''
-    for i, label in enumerate(('Вверх','Вниз','Свет'), 1):
+    details = [
+        ('Вверх', 'Q1 удерживает J2.1 на общем минусе.', 'Пока ворота идут вверх, прошивка', 'отклоняет команду «Вниз».'),
+        ('Вниз', 'Q2 удерживает J2.2 на общем минусе.', 'Для смены направления нажмите «Стоп».', 'Через 500 мс подайте новую команду.'),
+        ('Свет', 'Q3 удерживает J2.3 на общем минусе.', 'Свет горит 60 с от последнего старта.', 'Остановка не сбрасывает таймер.'),
+    ]
+    for i, (label, line1, line2, line3) in enumerate(details, 1):
         output = wire(f'Q{i}',1)
-        svg.append(f'''<g transform="translate({16+352*(i-1)} 54)"><rect width="344" height="461" rx="10" fill="#fff" stroke="#bfd3cb"/>
+        caption = f"GP{gpio[wire(f'R{i}',1)]} · команда {output}"
+        svg.append(f'''<g transform="translate({16+352*(i-1)} 54)"><rect width="344" height="379" rx="10" fill="#fff" stroke="#bfd3cb"/>
 <text x="16" y="32" class="head">{label}</text><text x="326" y="31" text-anchor="end" class="label">J2.{terminal[output]} · {output}</text>
 <path class="wire" d="M231 89V57H325"/><circle class="node" cx="325" cy="57" r="4"/>
-{transistor(i,i,i+3,119)}''')
-        if i < 3:
-            assert wire(f'Q{i+3}',1) == wire(f'Q{i}',2)
-            svg.append(f'''<path class="wire block" d="M152 119V282H231V311"/><circle cx="152" cy="119" r="3.5" class="ink"/>
-<text x="163" y="252" class="ink label">{wire(f'Q{i}',2)}</text><text x="16" y="252" class="ink tag">Блокировка</text>
-{transistor(i+3,i+8,i+10,341)}''')
-        else:
-            svg.append('''<path d="M18 238H326" stroke="#c4d6ce"/><text x="16" y="271" class="tag">Свет работает независимо</text>
-<text x="16" y="298">60 с от последнего старта.</text><text x="16" y="339" class="tag">Обе команды движения</text>
-<text x="16" y="365">Q4 и Q5 отводят ток баз Q1 и Q2</text><text x="16" y="387">на GND. Оба выхода отпущены.</text>
-<text x="16" y="430" class="small">Выходы подключают только к входам команд.</text>''')
-        svg.append('</g>')
-    svg.append('''<text x="23" y="550" class="tag">Плоской стороной к себе, ножками вниз · 1 коллектор · 2 база · 3 эмиттер</text>
+{transistor(i)}
+<path d="M18 238H326" stroke="#c4d6ce"/><text x="16" y="271" class="tag">{caption}</text>
+<text x="16" y="298">{line1}</text><text x="16" y="331">{line2}</text><text x="16" y="353">{line3}</text></g>''')
+    svg.append('''<rect x="16" y="447" width="1048" height="70" rx="10" fill="#fff2e3"/>
+<text x="32" y="474" class="ink tag">Блокировка направлений только в прошивке ESP32</text>
+<text x="32" y="498" class="ink">Если GPIO25 и GPIO26 одновременно выдадут высокий уровень, оба входа движения замкнутся на GND.</text>
+<text x="23" y="550" class="tag">Плоской стороной к себе, ножками вниз · 1 коллектор · 2 база · 3 эмиттер</text>
 <text x="1055" y="550" text-anchor="end" class="ink tag">Не соединять J2 с плюсом питания.</text></svg>''')
     return '\n'.join(svg)+'\n'

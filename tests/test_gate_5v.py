@@ -101,12 +101,16 @@ class Controller5V(unittest.TestCase):
                 rows={(r["ref"],r["pin"]):r for r in csv.DictReader(f)}
             source=(HW/f"gate-5v{variant}.kicad_sch").read_text()
             direct=variant=="-direct"
-            channels=("UP","DOWN","LIGHT","B_UP","B_DOWN") if direct else ("UP","DOWN","LIGHT")
+            channels=("UP","DOWN","LIGHT")
+            if direct:
+                self.assertEqual({ref for ref,_ in rows if ref.startswith("Q")},{"Q1","Q2","Q3"})
+                self.assertEqual({ref for ref,_ in rows if ref.startswith("R")},{f"R{n}" for n in range(1,9)})
+                self.assertNotIn("B_LOCK",source)
             for i,channel in enumerate(channels,1):
                 q=f"Q{i}"
                 expected=(("C","COIL_"+channel),("B","B_"+channel),("E","GND")) if i<3 else (("G","G_LIGHT"),("S","GND"),("D","LIGHT"))
                 if direct:
-                    base=('B_UP','B_DOWN','B_LIGHT','B_LOCK_UP','B_LOCK_DOWN')[i-1]
+                    base='B_'+channel
                     expected=(('C',channel),('B',base),('E','GND'))
                 lib=source.split(f'(symbol "{q}_1_1"',1)[1].split('(symbol "Gate5V:',1)[0]
                 cx,cy=map(float,re.search(r'\(symbol \(lib_id "Gate5V:'+q+r'"\) \(at ([\d.]+) ([\d.]+) 0\)',source).groups())
@@ -117,10 +121,6 @@ class Controller5V(unittest.TestCase):
                     dx,dy=map(float,re.search(r'\(at ([-\d.]+) ([-\d.]+) ',entry).groups())
                     self.assertIn(f'(name "{name}"',entry)
                     self.assertIn(f'(label "{net}" (at {cx+dx:.2f} {cy-dy:.2f} ',source)
-                if direct and i>3:
-                    self.assertEqual(rows[f"R{i+5}","1"]["part"],"1 kΩ")
-                    self.assertEqual(rows[f"R{i+7}","1"]["part"],"47 kΩ")
-                    continue
                 self.assertEqual(rows[f"R{i}","1"]["part"],"330 Ω")
                 self.assertEqual(rows[f"R{i+3}","1"]["part"],"47 kΩ")
                 if i<3 and not direct:
