@@ -29,6 +29,9 @@ def render(models=None):
 
 if __name__ == '__main__':
     from report import write_reports
+    from breadboard import exports as breadboard_exports
     models=bundle()
     (HERE/'index.html').write_text(render(models), encoding='utf-8')
     write_reports(models, HERE)
+    for name,value in breadboard_exports().items():
+        (HERE/name).write_text(value,encoding="utf-8")

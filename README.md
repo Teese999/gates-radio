@@ -1,6 +1,6 @@
 # Контроллер ворот · 5 В без реле
 
-**[Монтажная схема для макетки · PDF](hardware/board/assembly.pdf)** · **[Пошаговая пайка в браузере](hardware/board/assembly.html)** · **[Плата в 3D](hardware/board/index.html)** · [Список деталей](hardware/shopping-5v.md)
+**[Две беспаечные макетки](hardware/board/breadboard.html)** · **[PDF без пайки](hardware/board/breadboard.pdf)** · **[Плата под пайку · PDF](hardware/board/assembly.pdf)** · **[Пошаговая пайка в браузере](hardware/board/assembly.html)** · **[Плата в 3D](hardware/board/index.html)** · [Список деталей](hardware/shopping-5v.md)
 
 Ветка `codex/new-gates`, ревизия F3. На J1 подаются стабилизированные **+5 В и GND**. На J2 выходят три провода к входам внешней платы. Транзисторы Q1, Q2 и Q3 замыкают на общий минус «вверх», «вниз» и «свет». При отпускании направления движение прекращается. Все три транзистора — выводные BC337-40. Прошивка отклоняет встречные команды. ESP32 DevKit V1 на 30 выводов (2×15, CP2102, USB-C) питает CC1101 от 3,3 В.
 

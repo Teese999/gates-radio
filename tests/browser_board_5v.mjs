@@ -45,6 +45,8 @@ try{
  session=(await send('Target.attachToTarget',{targetId,flatten:true})).sessionId;
  await Promise.all(['Page.enable','Runtime.enable','Network.enable'].map(m=>cmd(m)));
  await metrics(1360,850);await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ if(!process.argv.includes('--assembly-only'))await checkBreadboard();
+ if(!process.argv.includes('--breadboard-only')){
  const assemblyUrl=new URL('assembly.html',url).href;
  await metrics(1120,830);await cmd('Page.navigate',{url:assemblyUrl});
  await until("document.getElementById('done')?.textContent.includes('из 27')");
@@ -187,9 +189,56 @@ try{
  await until("document.documentElement.localName==='svg' && document.querySelectorAll('use').length===3");await shot('direct-drivers');
  console.log('OK · сводный чертёж, переход со схемы, локальный WebGL, выбор мышью, 12 позиций, 18 цепей, 7 раскладок, длины проводов, обе стороны, слои, сборка, мобильный экран и режим без WebGL.');
  }
+ }
 }finally{
  const exit=new Promise(r=>{if(child.exitCode!==null||child.signalCode!==null)r();else child.once('close',r)});
  if(child.pid&&child.exitCode===null&&child.signalCode===null){try{await send('Browser.close')}catch{child.kill()}}
  await Promise.race([exit,sleep(800)]);if(child.pid&&child.exitCode===null&&child.signalCode===null){child.kill();await exit}
  await rm(profile,{recursive:true,force:true,maxRetries:3});
+}
+
+async function checkBreadboard(){
+ const demo=new URL('breadboard.html',url).href;
+ await cmd('Page.navigate',{url:demo});
+ await until("document.querySelector('section.active')?.id==='step1'");
+ for(const [w,h] of [[1440,1000],[768,950],[375,812]]){
+  await metrics(w,h);
+  for(let i=1;i<=4;i++){
+   await click('[data-page="'+i+'"]');await settle();
+   assert.equal(await js("document.querySelector('section.active').id"),'step'+i);
+   assert.ok(await js("document.documentElement.scrollWidth<=innerWidth"));
+   if(i===1){
+    const box=await rect('#step1 svg');
+    await mouse('mouseMoved',box.x+box.width*(76+24*22)/1560,box.y+box.height*(88+10*22)/790);
+    assert.match(await js("document.querySelector('#step1 .spring text').textContent"),/В·b25.*a–e/);
+    await mouse('mouseMoved',0,0);
+    await click('.overview');
+    assert.equal(await js("document.querySelectorAll('.combined .route').length"),16);
+    if(w===1440)await shot('complete',await rect('section.active .plot'));
+    await click('.overview');
+   }
+   const count=await js("document.querySelectorAll('section.active svg > .route').length");
+   assert.equal(count,[0,0,5,3,8][i]);
+   await shot('bread-'+w+'-'+i,await rect('section.active'));
+   if(i===1&&w===1440)await shot('placement',await rect('section.active .plot'));
+   for(const id of await js("Array.from(document.querySelectorAll('section.active .wire'),e=>e.dataset.id)")){
+    const pick='section.active .wire[data-id="'+id+'"]';
+    await click(pick);
+    assert.deepEqual(await js("Array.from(document.querySelectorAll('section.active .route.selected'),e=>e.dataset.id)"),[id]);
+    await js("document.querySelector('section.active .ends.selected').dispatchEvent(new MouseEvent('click',{bubbles:true}))");
+    assert.equal(await js("document.querySelectorAll('.route.selected').length"),0);
+   }
+  }
+ }
+ assert.deepEqual(errors,[]);assert.ok(loads.every(u=>u===demo||u.startsWith('data:')));
+ await metrics(1120,830);
+ await cmd('Emulation.setEmulatedMedia',{media:'print'});await settle();
+ const limits=await js("Array.from(document.querySelectorAll('section'),e=>[e.id,e.getBoundingClientRect().bottom-e.querySelector('footer').getBoundingClientRect().bottom])");
+ console.log('Поля до конца листа',limits);assert.ok(limits.every(([,v])=>v>=6));
+ if(process.argv.includes('--pdf')&&!process.argv.includes('--assembly-only')){
+  const pdf=await cmd('Page.printToPDF',{printBackground:true,preferCSSPageSize:true,displayHeaderFooter:false,landscape:true,marginTop:0,marginRight:0,marginBottom:0,marginLeft:0});
+  await writeFile(fileURLToPath(new URL('breadboard.pdf',url)),Buffer.from(pdf.data,'base64'));
+ }
+ await cmd('Emulation.setEmulatedMedia',{media:'screen'});loads.length=0;
+ console.log('OK · две макетки, четыре листа, три размера экрана, подсветка 16 проводов, печать.');
 }
