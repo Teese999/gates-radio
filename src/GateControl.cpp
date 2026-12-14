@@ -31,10 +31,18 @@ void service(void*) {
 }
 
 bool init() {
+  // Ревизия F. Загружаем нули в регистры до включения выходов.
+  // Сохраняем слабую подтяжку к минусу и после перевода GPIO в режим выхода.
+  gpio_config_t outputs = {};
+  outputs.mode = GPIO_MODE_OUTPUT;
+  outputs.pull_up_en = GPIO_PULLUP_DISABLE;
+  outputs.pull_down_en = GPIO_PULLDOWN_ENABLE;
+  outputs.intr_type = GPIO_INTR_DISABLE;
   for (int pin : {BoardPins::Up, BoardPins::Down, BoardPins::Light}) {
-    gpio_set_level(static_cast<gpio_num_t>(pin), 0);
-    pinMode(pin, OUTPUT);
+    if (gpio_set_level(static_cast<gpio_num_t>(pin), 0) != ESP_OK) return false;
+    outputs.pin_bit_mask |= 1ULL << pin;
   }
+  if (gpio_config(&outputs) != ESP_OK) return false;
   // Таймер работает в отдельной задаче ESP-IDF, в том числе при Wi-Fi scan/HTTP.
   esp_timer_create_args_t args = {};
   args.callback = service;

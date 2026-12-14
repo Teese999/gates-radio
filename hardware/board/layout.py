@@ -30,8 +30,8 @@ STAGES = [
 
 DIRECT_STAGES = [
     *STAGES[:2],
-    ('Выходы на минус', ['Q1','Q2','Q3','R1','R2','R3','R4','R5','R6'],
-     'Q1, Q2 и Q3 подключают к минусу только сигналы UP, DOWN и LIGHT. Эмиттеры на GND. Встречные команды блокирует только прошивка.'),
+    ('Выходы на минус', ['Q1','Q2','Q3','R1','R2','R3'],
+     'Вверх — GPIO4, вниз — GPIO2, свет — GPIO12. Три резистора по 330 Ом, подтяжки внутри ESP32. Встречные команды блокирует только прошивка.'),
     ('Клеммы команд', ['J2'], '1 — вверх, 2 — вниз, 3 — свет. На эти клеммы не подают питание.'),
     ('Резерв датчика', ['J3','R7','R8'], 'Показаны только будущие соединения. До выбора датчика оставьте этот узел пустым.'),
 ]
@@ -76,20 +76,15 @@ def placement(direct=False):
     radio = {key:(26+i%2,5+i//2) for i,key in enumerate(('GND','VCC','GDO0','CSN','SCK','MOSI','MISO','GDO2'))}
     add('U2','radio',(30.3,6.5),[26.5,14,9],radio,'Приёмник CC1101','Гнездо 2×4 и SMA справа. Порядок выводов взят из модели модуля исходного проекта. Сверить маркировку своего CC1101.')
     if direct:
-        # Координаты служат исходными точками поиска. Расстановка и повороты в placements.json.
-        stages = [
-            (1, 1, 4,  4, 16, 'Вверх', 'J2.1 / UP'),
-            (2, 2, 5,  9, 16, 'Вниз', 'J2.2 / DOWN'),
-            (3, 3, 6, 14, 16, 'Свет', 'J2.3 / LIGHT'),
-        ]
-        for i, series, bias, col, row, role, target in stages:
-            net=schematic[f'R{series}'][3][0][2]
+        # Обе тройки деталей сохраняют порядок J2, второй вывод резистора рядом с базой.
+        for i, (role,target) in enumerate([('Вверх','UP'),('Вниз','DOWN'),('Свет','LIGHT')],1):
+            col,row=9+3*i,20
+            net=schematic[f'R{i}'][3][0][2]
             gpio=next(mark for _,mark,n in schematic['U1'][3] if n==net)
             add(f'Q{i}','npn',(col,row),[4.8,3.8,7.6],{str(k):(col+k-2,row) for k in (1,2,3)},
-                f'BC337-40 · {role}', f'Плоской гранью к себе, ножками вниз. Слева коллектор (1) — {target}, в центре база (2) через R{series} к {gpio}, справа эмиттер (3) на GND.')
-            for ri,dy,title,about in [(series,2,'Резистор базы',f'От {gpio} к базе Q{i}.'),
-                                       (bias,4,'Подтяжка базы',f'От базы Q{i} к GND. При сбросе ключ закрыт.')]:
-                add(f'R{ri}','res',(col+.5,row+dy),[7.62,2.15,2.6],{'1':(col-1,row+dy),'2':(col+2,row+dy)},title,about)
+                f'BC337-40 · {role}', f'Плоской гранью к клеммам. Коллектор (1) — J2.{i} / {target}, база (2) через R{i} к {gpio}, эмиттер (3) на GND.')
+            add(f'R{i}','res',(col+1.5,row-5),[7.62,2.15,2.6],{'1':(col,row-5),'2':(col+3,row-5)},
+                'Резистор базы',f'От {gpio} к базе Q{i}. Подтяжка к минусу внутри ESP32.')
     else:
         for i,c in enumerate((3,13),1):
             # Вид сверху. В паспорте G5V-2 выводы изображены со стороны пайки.
@@ -217,7 +212,7 @@ def model(variant='direct'):
         comp=placement(); name='Исходная · Omron'; trials=None
     else:
         trials=json.loads(Path(__file__).with_name('placements.json').read_text())[variant]
-        comp=assemble(templates(variant),trials['poses']); name='Без реле · 3 × BC337-40' if variant=='direct' else RELAYS[variant][0]
+        comp=assemble(templates(variant),trials['poses']); name='F · 3 × BC337-40 · без реле' if variant=='direct' else RELAYS[variant][0]
     nets=topology(comp)
     for n in nets.values():
         for wire in n['paths']:wire['length_mm']=round(length_mm(wire),3)

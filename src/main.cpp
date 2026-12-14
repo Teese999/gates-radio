@@ -1407,8 +1407,11 @@ void handleCC1101Settings() {
 
 // --- Setup Function ---
 void setup() {
+  const bool gateReady = GateControl::init();
   Serial.begin(115200);
-  if (!GateControl::init()) Serial.println("[ОШИБКА] Таймер выходов недоступен. Движение заблокировано.");
+  if (!gateReady) Serial.println("[ОШИБКА] Не удалось настроить выходы или таймер. Движение заблокировано.");
+  Serial.printf("[ПЛАТА F] Вверх GPIO%d, вниз GPIO%d, свет GPIO%d. Внутренние подтяжки вниз.\n",
+                BoardPins::Up, BoardPins::Down, BoardPins::Light);
   bootId = esp_random();
   Serial.println("=================================");
   Serial.println("Проект: Умные Ворота (Web + React)");

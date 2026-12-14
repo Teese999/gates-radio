@@ -1,10 +1,11 @@
 #pragma once
 
-// ESP32 DevKit, ревизия с внешним питанием 5 В. GPIO управляют ключами активным высоким уровнем.
+// ESP32 DevKit, ревизия F с внешним питанием 5 В. GPIO управляют ключами активным высоким уровнем.
 namespace BoardPins {
-constexpr int Up = 25;
-constexpr int Down = 26;
-constexpr int Light = 27;
+// GPIO2 и GPIO12 участвуют в загрузке. Не подключать внешние подтяжки к плюсу.
+constexpr int Up = 4;
+constexpr int Down = 2;
+constexpr int Light = 12;
 constexpr int FeedbackA = 32;  // Резерв ADC1, до выбора датчика не опрашивается
 constexpr int FeedbackB = 33;
 

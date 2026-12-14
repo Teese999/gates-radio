@@ -34,6 +34,7 @@ def relay_drivers_svg(parts):
 def direct_drivers_svg(parts):
     """Три канала с открытым коллектором. Кружки на проводах обозначают соединение."""
     gpio = {net: mark for _, mark, net in parts['U1'][3] if net}
+    sockets = {net: num for num, _, net in parts['U1'][3] if net}
     terminal = {net: num for num, _, net in parts['J2'][3]}
     def value(r):
         return f'R{r} · ' + parts[f'R{r}'][0].replace('kΩ','кОм').replace('Ω','Ом')
@@ -44,20 +45,21 @@ def direct_drivers_svg(parts):
 <desc id="description">Q1, Q2 и Q3 замыкают управляющие входы на GND. Встречную команду блокирует только прошивка ESP32.</desc>
 <style>.circuit text{font:14px system-ui,sans-serif;fill:#173c36}.circuit .head{font-size:22px;font-weight:700}.circuit .tag{font-weight:700}.circuit .label{font:600 13px ui-monospace,monospace}.circuit .small{font-size:12px;fill:#42655f}.wire,.symbol{fill:none;stroke:#284f49;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.circuit .ink{fill:#934711}.node{fill:#173c36}.component{fill:white;stroke:#284f49;stroke-width:2}</style>
 <defs><g id="npn">
-<path class="wire" d="M16 0H63 M105 0H201 M121 0V37 M121 71V88 M231 30V88"/>
-<rect class="component" x="63" y="-7" width="42" height="14"/><rect class="component" x="114" y="37" width="14" height="34"/>
+<path class="wire" d="M16 0H63 M105 0H201 M231 30V88"/>
+<rect class="component" x="63" y="-7" width="42" height="14"/>
 <circle class="symbol" cx="215" cy="0" r="28"/><path class="symbol" d="M201 -16V16 M201 -9L231 -30 M201 9L231 30"/>
-<path class="node" d="M229 29l-13 -4 5 -7z"/><path class="symbol" d="M110 88h22m-18 5h14m-10 5h6 M220 88h22m-18 5h14m-10 5h6"/>
-<circle class="node" cx="121" cy="0" r="3"/><circle class="node" cx="16" cy="0" r="3"/>
+<path class="node" d="M229 29l-13 -4 5 -7z"/><path class="symbol" d="M220 88h22m-18 5h14m-10 5h6"/>
+<circle class="node" cx="16" cy="0" r="3"/>
 <text x="192" y="-33" class="small">1 · C</text><text x="159" y="-10" class="small">2 · B</text><text x="239" y="40" class="small">3 · E</text><text x="245" y="95" class="small">GND</text>
 </g></defs>
 <rect class="circuit" width="1080" height="574" rx="14" fill="#eff5f1"/>
-<text x="23" y="34" class="head">BC337-40 · управление по минусу</text><text x="1055" y="33" text-anchor="end" class="tag">J1.1 +5 В → VIN　 ·　 J1.2 → GND</text>''']
+<text x="23" y="34" class="head">BC337-40 · ревизия F · управление по минусу</text><text x="1055" y="33" text-anchor="end" class="tag">J1.1 +5 В → VIN　 ·　 J1.2 → GND</text>''']
     def transistor(i):
         command = gpio[wire(f'R{i}',1)]
         return f'''<g transform="translate(0 119)"><use href="#npn"/>
 <text x="11" y="-21" class="label">{command}</text><text x="61" y="-21" class="small">{value(i)}</text>
-<text x="105" y="59" text-anchor="end" class="small">{value(i+3)}</text>
+<text x="11" y="36" class="label">U1.{sockets[wire(f'R{i}',1)]} · D{command[2:]}</text>
+<text x="11" y="64" class="small">Подтяжка к GND</text><text x="11" y="83" class="small">внутри ESP32</text>
 <text x="257" y="6" class="tag">Q{i}</text></g>'''
     details = [
         ('Вверх', 'Q1 удерживает J2.1 на общем минусе.', 'Пока ворота идут вверх, прошивка', 'отклоняет команду «Вниз».'),
@@ -75,7 +77,7 @@ def direct_drivers_svg(parts):
 <text x="16" y="298">{line1}</text><text x="16" y="331">{line2}</text><text x="16" y="353">{line3}</text></g>''')
     svg.append('''<rect x="16" y="447" width="1048" height="70" rx="10" fill="#fff2e3"/>
 <text x="32" y="474" class="ink tag">Блокировка направлений только в прошивке ESP32</text>
-<text x="32" y="498" class="ink">Если GPIO25 и GPIO26 одновременно выдадут высокий уровень, оба входа движения замкнутся на GND.</text>
+<text x="32" y="498" class="ink">Если GPIO4 и GPIO2 одновременно выдадут высокий уровень, оба входа движения замкнутся на GND.</text>
 <text x="23" y="550" class="tag">Плоской стороной к себе, ножками вниз · 1 коллектор · 2 база · 3 эмиттер</text>
 <text x="1055" y="550" text-anchor="end" class="ink tag">Не соединять J2 с плюсом питания.</text></svg>''')
     return '\n'.join(svg)+'\n'

@@ -13,7 +13,11 @@ FIXED={'U1','J1','J2','J3'}  # USB и передняя кромка остают
 
 def search(variant, seeds):
     ts=templates(variant); rng=random.Random(); n=len(ts)
-    idx={c['ref']:i for i,c in enumerate(ts)}; refs=list(idx); moving=[i for i in range(n) if refs[i] not in FIXED]
+    # В ревизии F сохраняем ряд транзисторов и ставим по резистору над каждой базой.
+    fixed={ref:0 for ref in FIXED}
+    if variant=='direct':
+        fixed.update(Q1=0,Q2=0,Q3=0,R1=1,R2=1,R3=1)
+    idx={c['ref']:i for i,c in enumerate(ts)}; refs=list(idx); moving=[i for i in range(n) if refs[i] not in fixed]
     nets={}; roles={}; links=[]
     for i,c in enumerate(ts):
         for j,p in enumerate(c['pins']):
@@ -27,7 +31,7 @@ def search(variant, seeds):
     for k in range(1,4):
         control = 'G' if k==3 and variant!='direct' else 'B'
         net = next(p['net'] for p in ts[idx[f'Q{k}']]['pins'] if p['name']==control)
-        for r in (k,k+3):
+        for r in ((k,) if variant=="direct" else (k,k+3)):
             i=idx['R'+str(r)]; pin=next(p['name'] for p in ts[i]['pins'] if p['net']==net)
             near('R'+str(r),'Q'+str(k),[(pin,control)],6)
     for k in range(1,5):
@@ -55,9 +59,8 @@ def search(variant, seeds):
         for q in range(4):
             for x in range(1,38):
                 for y in range(1,26):
-                    if c['ref'] in FIXED and (x,y,q)!=(*c['origin'],0): continue
-                    # Одинаковая ориентация трёх TO-92 упрощает ручную сборку.
-                    if variant=='direct' and c['kind']=='npn' and q: continue
+                    if c['ref'] in fixed and (x,y,q)!=(*c['origin'],fixed[c['ref']]): continue
+                    if variant=='direct' and c['ref']=='C1' and q: continue
                     if c['ref']=='U2' and (q!=0 or x!=26 or not 4<=y<=17): continue
                     ps,bb=geometry(i,x,y,q); l,t,r,b=bb
                     if l<1-(o[0]-.25)/PITCH or t<1-(o[1]-.25)/PITCH or r>37+(o[0]-.25)/PITCH or b>25+(o[1]-.25)/PITCH: continue

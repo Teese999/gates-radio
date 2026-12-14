@@ -79,9 +79,9 @@ class BoardView5V(unittest.TestCase):
         actual = {(c['ref'], p['id']): (p['net'], p['name'])
                   for c in self.parts.values() for p in c['pins'] if p['net']}
         self.assertEqual(self.wiring, actual)
-        self.assertEqual(len(actual), 64 if self.variant=="direct" else 80)
+        self.assertEqual(len(actual), 58 if self.variant=="direct" else 80)
         self.assertEqual({ref for ref, pin in actual}, set(self.parts))
-        self.assertEqual(len(self.parts), 20 if self.variant=="direct" else 24)
+        self.assertEqual(len(self.parts), 17 if self.variant=="direct" else 24)
         self.assertEqual({c['ref'] for c in self.parts.values() if not c['populated']}, {'R7', 'R8'})
         stages = [ref for _, refs, _ in self.model['stages'] for ref in refs]
         self.assertEqual(Counter(stages), Counter(self.parts.keys()))
@@ -92,9 +92,11 @@ class BoardView5V(unittest.TestCase):
         c=self.parts['U1']; pins={p['id']:p for p in c['pins']}
         labels={'A':'VIN GND D13 D12 D14 D27 D26 D25 D33 D32 D35 D34 VN VP EN',
                 'B':'3V3 GND D15 D2 D4 RX2 TX2 D5 D18 D19 D21 RX0 TX0 D22 D23'}
-        nets={'A1':'+5V','B1':'+3V3','A2':'GND','B2':'GND','A8':'UP_EN','A7':'DOWN_EN','A6':'LIGHT_EN',
+        nets={'A1':'+5V','B1':'+3V3','A2':'GND','B2':'GND',
               'A10':'FB_A','A9':'FB_B','B11':'RF_CSN','B10':'RF_GDO0','B15':'RF_GDO2',
               'B9':'RF_SCK','B8':'RF_MISO','B14':'RF_MOSI'}
+        drive_pins=('B5','B4','A4') if self.variant=='direct' else ('A8','A7','A6')
+        nets.update(zip(drive_pins,('UP_EN','DOWN_EN','LIGHT_EN')))
         self.assertIn('USB-C',c['value']);self.assertIn('CP2102',c['value'])
         self.assertEqual(len(pins),30)
         for row,marks in labels.items():
@@ -207,7 +209,7 @@ class BoardView5V(unittest.TestCase):
                 reached.add(e)
                 stack.extend(neighbors[e]-reached)
             self.assertEqual(reached, ends)
-        self.assertEqual(sum(len(n['paths']) for n in self.nets.values()),44 if self.variant=='direct' else 56)
+        self.assertEqual(sum(len(n['paths']) for n in self.nets.values()),38 if self.variant=='direct' else 56)
 
         stats=self.model['metrics']
         self.assertAlmostEqual(sum(lengths),stats['total_mm'],places=3)
@@ -234,14 +236,13 @@ class DirectBoard(BoardView5V):
         # Вычисляем установившееся состояние из реальных цепей CSV, без подстановки целевой функции.
         nets={k:v[0] for k,v in self.wiring.items()}
         for i in (1,2,3):
-            q=f'Q{i}';r=f'R{i}';b=f'R{i+3}'
+            q=f'Q{i}';r=f'R{i}'
             self.assertEqual(nets[q,'2'],nets[r,'2'])
-            self.assertEqual(nets[q,'2'],nets[b,'1'])
-            self.assertEqual(nets[b,'2'],'GND')
-            self.assertEqual(self.parts[b]['value'],'47 kΩ')
+            self.assertEqual({end for end,n in nets.items() if n==nets[q,'2']},{(q,'2'),(r,'2')})
+            self.assertNotIn(f'R{i+3}',self.parts)
             self.assertEqual(self.parts[r]['value'],'330 Ω')
         for up,down,light in itertools.product((False,True),repeat=3):
-            high={nets['U1',pin] for pin,state in zip(('A8','A7','A6'),(up,down,light)) if state}
+            high={nets['U1',pin] for pin,state in zip(('B5','B4','A4'),(up,down,light)) if state}
             driven={nets[r,'2'] for r in ('R1','R2','R3') if nets[r,'1'] in high}
             low={'GND'}
             for i in (1,2,3):
@@ -255,14 +256,14 @@ class DirectBoard(BoardView5V):
         files=exports(self.model,(HW/'direct-drivers.svg').read_text())
         for name,content in files.items():self.assertEqual((VIEW/name).read_text(),content)
         rows=list(csv.DictReader(files['assembly.csv'].splitlines()))
-        self.assertEqual([int(r['wire']) for r in rows],list(range(1,45)))
-        self.assertEqual([int(r['wire']) for r in rows if int(r['optional'])],list(range(38,45)))
-        self.assertEqual([int(r['wire']) for r in rows if int(r['component_lead'])],[1,7,14,15,34,35,37])
+        self.assertEqual([int(r['wire']) for r in rows],list(range(1,39)))
+        self.assertEqual([int(r['wire']) for r in rows if int(r['optional'])],list(range(32,39)))
+        self.assertEqual([int(r['wire']) for r in rows if int(r['component_lead'])],[1,4,7,15,29,30,31])
         reserve={'R7','R8','J3'}
         working=bundle()['working']
         self.assertEqual({p['ref'] for p in working['components']},set(self.parts)-reserve)
         self.assertEqual({r for _,refs,_ in working['stages'] for r in refs},set(self.parts)-reserve)
-        self.assertEqual(working['metrics']['count'],37)
+        self.assertEqual(working['metrics']['count'],31)
         self.assertEqual(len(working['nets']),18)
         self.assertEqual({(name, *['.'.join(e) for e in w['ends']]) for name,n in working['nets'].items() for w in n['paths']},
                          {(r['net'],r['from'],r['to']) for r in rows if r['optional']=='0'})
@@ -308,7 +309,7 @@ class PublishedLayouts(unittest.TestCase):
         self.assertEqual((VIEW/'esp32-30pin.svg').read_text(),pinout_svg())
         rows=list(csv.DictReader(cutlist(models).splitlines()))
         for k,m in models['variants'].items():
-            wires=[r for r in rows if r['layout']==k];self.assertEqual(len(wires),44 if k=="direct" else 56)
+            wires=[r for r in rows if r['layout']==k];self.assertEqual(len(wires),38 if k=="direct" else 56)
             self.assertAlmostEqual(sum(float(r['length_mm']) for r in wires),m['metrics']['total_mm'],delta=.01)
             self.assertEqual(sum(int(r['adjacent_bridge']) for r in wires),m['metrics']['adjacent'])
         self.assertIn('href="hardware/board/index.html"', (ROOT/'index.html').read_text(encoding='utf-8'))

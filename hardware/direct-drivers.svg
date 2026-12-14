@@ -3,44 +3,47 @@
 <desc id="description">Q1, Q2 и Q3 замыкают управляющие входы на GND. Встречную команду блокирует только прошивка ESP32.</desc>
 <style>.circuit text{font:14px system-ui,sans-serif;fill:#173c36}.circuit .head{font-size:22px;font-weight:700}.circuit .tag{font-weight:700}.circuit .label{font:600 13px ui-monospace,monospace}.circuit .small{font-size:12px;fill:#42655f}.wire,.symbol{fill:none;stroke:#284f49;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.circuit .ink{fill:#934711}.node{fill:#173c36}.component{fill:white;stroke:#284f49;stroke-width:2}</style>
 <defs><g id="npn">
-<path class="wire" d="M16 0H63 M105 0H201 M121 0V37 M121 71V88 M231 30V88"/>
-<rect class="component" x="63" y="-7" width="42" height="14"/><rect class="component" x="114" y="37" width="14" height="34"/>
+<path class="wire" d="M16 0H63 M105 0H201 M231 30V88"/>
+<rect class="component" x="63" y="-7" width="42" height="14"/>
 <circle class="symbol" cx="215" cy="0" r="28"/><path class="symbol" d="M201 -16V16 M201 -9L231 -30 M201 9L231 30"/>
-<path class="node" d="M229 29l-13 -4 5 -7z"/><path class="symbol" d="M110 88h22m-18 5h14m-10 5h6 M220 88h22m-18 5h14m-10 5h6"/>
-<circle class="node" cx="121" cy="0" r="3"/><circle class="node" cx="16" cy="0" r="3"/>
+<path class="node" d="M229 29l-13 -4 5 -7z"/><path class="symbol" d="M220 88h22m-18 5h14m-10 5h6"/>
+<circle class="node" cx="16" cy="0" r="3"/>
 <text x="192" y="-33" class="small">1 · C</text><text x="159" y="-10" class="small">2 · B</text><text x="239" y="40" class="small">3 · E</text><text x="245" y="95" class="small">GND</text>
 </g></defs>
 <rect class="circuit" width="1080" height="574" rx="14" fill="#eff5f1"/>
-<text x="23" y="34" class="head">BC337-40 · управление по минусу</text><text x="1055" y="33" text-anchor="end" class="tag">J1.1 +5 В → VIN　 ·　 J1.2 → GND</text>
+<text x="23" y="34" class="head">BC337-40 · ревизия F · управление по минусу</text><text x="1055" y="33" text-anchor="end" class="tag">J1.1 +5 В → VIN　 ·　 J1.2 → GND</text>
 <g transform="translate(16 54)"><rect width="344" height="379" rx="10" fill="#fff" stroke="#bfd3cb"/>
 <text x="16" y="32" class="head">Вверх</text><text x="326" y="31" text-anchor="end" class="label">J2.1 · UP</text>
 <path class="wire" d="M231 89V57H325"/><circle class="node" cx="325" cy="57" r="4"/>
 <g transform="translate(0 119)"><use href="#npn"/>
-<text x="11" y="-21" class="label">IO25</text><text x="61" y="-21" class="small">R1 · 330 Ом</text>
-<text x="105" y="59" text-anchor="end" class="small">R4 · 47 кОм</text>
+<text x="11" y="-21" class="label">IO4</text><text x="61" y="-21" class="small">R1 · 330 Ом</text>
+<text x="11" y="36" class="label">U1.B5 · D4</text>
+<text x="11" y="64" class="small">Подтяжка к GND</text><text x="11" y="83" class="small">внутри ESP32</text>
 <text x="257" y="6" class="tag">Q1</text></g>
-<path d="M18 238H326" stroke="#c4d6ce"/><text x="16" y="271" class="tag">GPIO25 · команда UP</text>
+<path d="M18 238H326" stroke="#c4d6ce"/><text x="16" y="271" class="tag">GPIO4 · команда UP</text>
 <text x="16" y="298">Q1 удерживает J2.1 на общем минусе.</text><text x="16" y="331">Пока ворота идут вверх, прошивка</text><text x="16" y="353">отклоняет команду «Вниз».</text></g>
 <g transform="translate(368 54)"><rect width="344" height="379" rx="10" fill="#fff" stroke="#bfd3cb"/>
 <text x="16" y="32" class="head">Вниз</text><text x="326" y="31" text-anchor="end" class="label">J2.2 · DOWN</text>
 <path class="wire" d="M231 89V57H325"/><circle class="node" cx="325" cy="57" r="4"/>
 <g transform="translate(0 119)"><use href="#npn"/>
-<text x="11" y="-21" class="label">IO26</text><text x="61" y="-21" class="small">R2 · 330 Ом</text>
-<text x="105" y="59" text-anchor="end" class="small">R5 · 47 кОм</text>
+<text x="11" y="-21" class="label">IO2</text><text x="61" y="-21" class="small">R2 · 330 Ом</text>
+<text x="11" y="36" class="label">U1.B4 · D2</text>
+<text x="11" y="64" class="small">Подтяжка к GND</text><text x="11" y="83" class="small">внутри ESP32</text>
 <text x="257" y="6" class="tag">Q2</text></g>
-<path d="M18 238H326" stroke="#c4d6ce"/><text x="16" y="271" class="tag">GPIO26 · команда DOWN</text>
+<path d="M18 238H326" stroke="#c4d6ce"/><text x="16" y="271" class="tag">GPIO2 · команда DOWN</text>
 <text x="16" y="298">Q2 удерживает J2.2 на общем минусе.</text><text x="16" y="331">Для смены направления нажмите «Стоп».</text><text x="16" y="353">Через 500 мс подайте новую команду.</text></g>
 <g transform="translate(720 54)"><rect width="344" height="379" rx="10" fill="#fff" stroke="#bfd3cb"/>
 <text x="16" y="32" class="head">Свет</text><text x="326" y="31" text-anchor="end" class="label">J2.3 · LIGHT</text>
 <path class="wire" d="M231 89V57H325"/><circle class="node" cx="325" cy="57" r="4"/>
 <g transform="translate(0 119)"><use href="#npn"/>
-<text x="11" y="-21" class="label">IO27</text><text x="61" y="-21" class="small">R3 · 330 Ом</text>
-<text x="105" y="59" text-anchor="end" class="small">R6 · 47 кОм</text>
+<text x="11" y="-21" class="label">IO12</text><text x="61" y="-21" class="small">R3 · 330 Ом</text>
+<text x="11" y="36" class="label">U1.A4 · D12</text>
+<text x="11" y="64" class="small">Подтяжка к GND</text><text x="11" y="83" class="small">внутри ESP32</text>
 <text x="257" y="6" class="tag">Q3</text></g>
-<path d="M18 238H326" stroke="#c4d6ce"/><text x="16" y="271" class="tag">GPIO27 · команда LIGHT</text>
+<path d="M18 238H326" stroke="#c4d6ce"/><text x="16" y="271" class="tag">GPIO12 · команда LIGHT</text>
 <text x="16" y="298">Q3 удерживает J2.3 на общем минусе.</text><text x="16" y="331">Свет горит 60 с от последнего старта.</text><text x="16" y="353">Остановка не сбрасывает таймер.</text></g>
 <rect x="16" y="447" width="1048" height="70" rx="10" fill="#fff2e3"/>
 <text x="32" y="474" class="ink tag">Блокировка направлений только в прошивке ESP32</text>
-<text x="32" y="498" class="ink">Если GPIO25 и GPIO26 одновременно выдадут высокий уровень, оба входа движения замкнутся на GND.</text>
+<text x="32" y="498" class="ink">Если GPIO4 и GPIO2 одновременно выдадут высокий уровень, оба входа движения замкнутся на GND.</text>
 <text x="23" y="550" class="tag">Плоской стороной к себе, ножками вниз · 1 коллектор · 2 база · 3 эмиттер</text>
 <text x="1055" y="550" text-anchor="end" class="ink tag">Не соединять J2 с плюсом питания.</text></svg>

@@ -20,6 +20,18 @@ class Controller5V(unittest.TestCase):
                            cwd=ROOT, check=True)
             subprocess.run([binary], check=True)
 
+    def test_gate_output_initialization_and_levels(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # Заглушки ESP-IDF доступны только при сборке этого теста.
+            (Path(tmp) / "driver").mkdir()
+            for name in ("Arduino.h", "driver/gpio.h", "esp_timer.h"):
+                (Path(tmp) / name).touch()
+            binary = Path(tmp) / "outputs"
+            subprocess.run(["c++", "-std=c++11", "-Wall", "-Wextra", "-Werror",
+                            "-I" + tmp, "-Iinclude", "tests/cpp/test_gate_outputs.cpp",
+                            "-o", str(binary)], cwd=ROOT, check=True)
+            subprocess.run([binary], check=True)
+
     @classmethod
     def setUpClass(cls):
         with (HW / "wiring.csv").open() as f:
@@ -56,7 +68,7 @@ class Controller5V(unittest.TestCase):
     def test_gpio_and_drivers(self):
         header = (ROOT / "include" / "BoardPins.h").read_text()
         pins = dict(re.findall(r"constexpr int (\w+) = (\d+);", header))
-        with (HW / "wiring.csv").open() as f:
+        with (HW / "wiring-direct.csv").open() as f:
             gpios = {r["net"]: r["function"][2:] for r in csv.DictReader(f)
                      if r["ref"] == "U1" and r["function"].startswith("IO")}
         for name, net in {"Up": "UP_EN", "Down": "DOWN_EN", "Light": "LIGHT_EN",
@@ -64,7 +76,10 @@ class Controller5V(unittest.TestCase):
                           "RadioGDO0": "RF_GDO0", "RadioGDO2": "RF_GDO2", "RadioSCK": "RF_SCK",
                           "RadioMISO": "RF_MISO", "RadioMOSI": "RF_MOSI"}.items():
             self.assertEqual(gpios[net], pins[name])
+        self.assertEqual([pins[k] for k in ("Up","Down","Light")],["4","2","12"])
         self.assertEqual(len(set(pins.values())), len(pins))
+
+    def test_archived_relay_drivers(self):
         for i, label in enumerate(["UP", "DOWN", "LIGHT"], 1):
             q = f"Q{i}"
             control, common = ("2","3") if i < 3 else ("1","2")
@@ -83,14 +98,16 @@ class Controller5V(unittest.TestCase):
 
     def test_30pin_symbol_connects_labels_at_real_pin_endpoints(self):
         # Независимая проверка координат в сохранённой схеме (символ двухсторонний).
-        source=(HW/'gate-5v.kicad_sch').read_text()
+        source=(HW/'gate-5v-direct.kicad_sch').read_text()
+        with (HW / "wiring-direct.csv").open() as f:
+            direct={(r['ref'],r['pin']):r['net'] for r in csv.DictReader(f)}
         pins=source.split('(symbol "U1_1_1"',1)[1].split('(symbol "Gate5V:U2"',1)[0]
         at=re.search(r'\(symbol \(lib_id "Gate5V:U1"\) \(at ([\d.]+) ([\d.]+) 0\)',source)
         cx,cy=map(float,at.groups());found=set()
         for dx,dy,angle,num in re.findall(r'\(pin passive line \(at ([-\d.]+) ([-\d.]+) (0|180)\).*?\(number "([AB]\d+)"',pins):
             found.add(num);left=num[0]=='A';x,y=cx+float(dx),cy-float(dy)
             self.assertEqual(int(angle),0 if left else 180);self.assertEqual(float(dx)<0,left)
-            net=self.nets.get(('U1',num));entry=f'(at {x:.2f} {y:.2f}'
+            net=direct.get(('U1',num));entry=f'(at {x:.2f} {y:.2f}'
             if net:self.assertIn(f'(label "{net}" {entry} {180 if left else 0})',source)
             else:self.assertIn(f'(no_connect {entry})',source)
         self.assertEqual(found,{f'{r}{i}' for r in 'AB' for i in range(1,16)})
@@ -104,7 +121,7 @@ class Controller5V(unittest.TestCase):
             channels=("UP","DOWN","LIGHT")
             if direct:
                 self.assertEqual({ref for ref,_ in rows if ref.startswith("Q")},{"Q1","Q2","Q3"})
-                self.assertEqual({ref for ref,_ in rows if ref.startswith("R")},{f"R{n}" for n in range(1,9)})
+                self.assertEqual({ref for ref,_ in rows if ref.startswith("R")},{f"R{n}" for n in (1,2,3,7,8)})
                 self.assertNotIn("B_LOCK",source)
             for i,channel in enumerate(channels,1):
                 q=f"Q{i}"
@@ -122,7 +139,12 @@ class Controller5V(unittest.TestCase):
                     self.assertIn(f'(name "{name}"',entry)
                     self.assertIn(f'(label "{net}" (at {cx+dx:.2f} {cy-dy:.2f} ',source)
                 self.assertEqual(rows[f"R{i}","1"]["part"],"330 Ω")
-                self.assertEqual(rows[f"R{i+3}","1"]["part"],"47 kΩ")
+                if direct:
+                    self.assertNotIn("47 kΩ",source)
+                    self.assertEqual(rows[f"R{i}","1"]["net"],channel+"_EN")
+                    self.assertEqual(rows[f"R{i}","2"]["net"],"B_"+channel)
+                else:
+                    self.assertEqual(rows[f"R{i+3}","1"]["part"],"47 kΩ")
                 if i<3 and not direct:
                     self.assertEqual(rows[f"K{i}","12" if variant else "16"]["net"],"COIL_"+channel)
                     self.assertEqual(rows[f"D{i}","1"]["net"],"+5V")

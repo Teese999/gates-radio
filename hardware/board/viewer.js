@@ -156,7 +156,7 @@ function substrate(){
  for(const [x,z] of B.mounts){for(const s of [-1,1]){const r=mesh(padRoot,new T.RingGeometry(1.59,2.38,30),ink,x-B.width/2,s<0?.045:-B.thickness-.045,z-B.depth/2);r.rotation.x=s*Math.PI/2;r.castShadow=false}}
  const fx=20, print=tex(B.width*fx,B.depth*fx,(ct)=>{
    ct.scale(fx,fx);ct.lineWidth=.15;ct.strokeStyle='#c8e5ce';ct.fillStyle='#e3f0d9';ct.font='bold 1.65px monospace';ct.textAlign='left';ct.textBaseline='middle';
-   ct.fillText('GATE  /  5V',9,2.28);ct.font='1.38px monospace';ct.fillText('DEVKIT 30   ·   RX',33,2.28);
+   ct.fillText(direct?'GATE  /  5V  F':'GATE  /  5V',9,2.28);ct.font='1.38px monospace';ct.fillText('DEVKIT 30   ·   RX',33,2.28);
    for(const c of data.components){const [x,z]=c.center,[w,d]=c.bounds||c.size;
     ct.setLineDash(c.populated?[]:[.7,.45]);ct.lineWidth=.12;ct.strokeRect(x-w/2-.25,z-d/2-.25,w+.5,d+.5);
     ct.setLineDash([]);ct.font='bold 1.55px monospace';ct.textAlign='center';
@@ -352,7 +352,7 @@ function initUI(){
  const select=$('layout');for(const [id,m] of Object.entries(models.variants)){const op=new Option(m.title+(id==='afe'?' · своя сверловка':''),id);select.add(op)}select.value=layoutId;
  document.body.dataset.layout=layoutId;
 
- $('hardware-type').textContent=direct?'ESP32 · CC1101 · 3 × BC337-40':'Архив · 2 реле';
+ $('hardware-type').textContent=direct?'Плата F · GPIO4 / 2 / 12':'Архив · GPIO25 / 26 / 27';
  $('assembly').hidden=!direct;
  $('reserve-option').hidden=!direct;
  $('reserve').checked=reserve;
@@ -366,7 +366,7 @@ function initUI(){
  const m=data.metrics;
  $('wire-total').textContent=numeric(m.total_mm/1000,2)+' м';$('wire-max').textContent=numeric(m.max_mm/10,1)+' см';
  const spare=Object.values(data.nets).flatMap(n=>n.paths).filter(w=>w.optional).length;
- $('wire-note').textContent=(spare?(m.count-spare)+' основных перемычек + '+spare+' для резерва':m.count+' перемычек')+' · длиннее 5 см — '+m.over50+'. Без запаса на пайку.';$('fit-note').hidden=layoutId!=='afe';
+ $('wire-note').textContent='Перемычки · '+(spare?(m.count-spare)+' + '+spare+' для резерва':m.count)+' · длиннее 5 см — '+m.over50+'. Без запаса на пайку.';$('fit-note').hidden=layoutId!=='afe';
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(state.focus&&state.focus.type!==b.dataset.tab){if(state.closeup)view('iso',false);state.focus=null;document.body.dataset.focus='';refreshScene()}tab(b.dataset.tab);$('inspector').scrollTop=0});
  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
  $('plus').onclick=()=>zoom(1.22);$('minus').onclick=()=>zoom(1/1.22);

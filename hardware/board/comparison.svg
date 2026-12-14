@@ -4,8 +4,8 @@
 <rect width="1080" height="998" fill="#eff5f1"/><text x="28" y="42" font-size="29" font-weight="700">Где короче перемычки</text>
 <text x="29" y="68" class="small">ESP32 DevKit V1 · 30 выводов · плата 100 × 70 мм · длина перемычек без монтажного запаса</text>
 <g transform="translate(24 87)"><rect x="0.5" y="0.5" width="507" height="280" rx="13" fill="#fff" stroke="#c5d5cd"/>
-<text x="18" y="33" font-weight="650" font-size="20">Без реле · 3 × BC337-40</text>
-<text x="489" y="33" text-anchor="end" class="value">1,07 м</text>
+<text x="18" y="33" font-weight="650" font-size="20">F · 3 × BC337-40 · без реле</text>
+<text x="489" y="33" text-anchor="end" class="value">1,01 м</text>
 <text x="18" y="58" class="small">Компоненты · сверху</text><text x="267" y="58" class="small">Перемычки · снизу, зеркально</text>
 <g transform="translate(18 71) scale(2.2)"><rect width="100" height="70" rx="2" fill="#386655"/>
 <circle cx="3.3" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
@@ -18,21 +18,18 @@
 <text x="78.70" y="33.73" class="ref" style="fill:white">CC1101</text>
 <path transform="translate(32.22 52.78) rotate(0)" d="M -2.4 0 A 2.4 1.9 0 0 1 2.4 0 L 1.944 1.9 H -1.944 Z" fill="#20262b" stroke="#d5ded2" stroke-width=".16"><title>Q1 · BC337 · TO-92</title></path>
 <text x="32.22" y="52.78" class="ref" style="fill:white">Q1</text>
-<rect x="26.07" y="42.62" width="2.15" height="7.62" fill="#af8e64" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R1 · 330 Ω</title></rect>
-<rect x="19.52" y="51.70" width="7.62" height="2.15" fill="#af8e64" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R4 · 47 kΩ</title></rect>
+<rect x="31.14" y="40.08" width="2.15" height="7.62" fill="#af8e64" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R1 · 330 Ω</title></rect>
 <path transform="translate(39.84 52.78) rotate(0)" d="M -2.4 0 A 2.4 1.9 0 0 1 2.4 0 L 1.944 1.9 H -1.944 Z" fill="#20262b" stroke="#d5ded2" stroke-width=".16"><title>Q2 · BC337 · TO-92</title></path>
 <text x="39.84" y="52.78" class="ref" style="fill:white">Q2</text>
-<rect x="29.68" y="46.62" width="7.62" height="2.15" fill="#af8e64" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R2 · 330 Ω</title></rect>
-<rect x="39.84" y="46.62" width="7.62" height="2.15" fill="#af8e64" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R5 · 47 kΩ</title></rect>
+<rect x="38.77" y="40.08" width="2.15" height="7.62" fill="#af8e64" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R2 · 330 Ω</title></rect>
 <path transform="translate(47.46 52.78) rotate(0)" d="M -2.4 0 A 2.4 1.9 0 0 1 2.4 0 L 1.944 1.9 H -1.944 Z" fill="#20262b" stroke="#d5ded2" stroke-width=".16"><title>Q3 · BC337 · TO-92</title></path>
 <text x="47.46" y="52.78" class="ref" style="fill:white">Q3</text>
-<rect x="34.76" y="39.00" width="7.62" height="2.15" fill="#af8e64" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R3 · 330 Ω</title></rect>
-<rect x="48.92" y="40.08" width="2.15" height="7.62" fill="#af8e64" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R6 · 47 kΩ</title></rect>
-<rect x="61.62" y="19.76" width="2.15" height="7.62" fill="#dae4dc" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R7 · 10 kΩ · DNP</title></rect>
+<rect x="46.38" y="40.08" width="2.15" height="7.62" fill="#af8e64" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R3 · 330 Ω</title></rect>
+<rect x="59.08" y="32.46" width="2.15" height="7.62" fill="#dae4dc" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R7 · 10 kΩ · DNP</title></rect>
 <rect x="54.00" y="24.84" width="2.15" height="7.62" fill="#dae4dc" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>R8 · 10 kΩ · DNP</title></rect>
 <rect x="7.48" y="47.09" width="6.30" height="6.30" fill="#586873" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>C1 · 100 µF / 10 V</title></rect>
 <rect x="8.53" y="54.32" width="4.20" height="2.00" fill="#be9866" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>C2 · 100 nF</title></rect>
-<rect x="59.16" y="31.63" width="2.00" height="4.20" fill="#be9866" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>C3 · 100 nF</title></rect>
+<rect x="66.95" y="23.84" width="4.20" height="2.00" fill="#be9866" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>C3 · 100 nF</title></rect>
 <rect x="59.18" y="28.72" width="4.50" height="2.40" fill="#be9866" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>C4 · 10 µF</title></rect>
 <rect x="6.82" y="58.69" width="10.16" height="8.50" fill="#32765a" rx=".5" stroke="#d5ded2" stroke-width=".16"><title>J1 · Питание 5 В</title></rect>
 <text x="11.90" y="62.94" class="ref" style="fill:white">J1</text>
@@ -45,70 +42,61 @@
 <circle cx="96.7" cy="3.3" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="96.7" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
 <circle cx="3.3" cy="66.7" r="1.7" fill="white" stroke="#96aa9a" stroke-width=".4"/>
+<polyline points="60.16,52.78 60.16,47.70" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>B_DOWN</title></polyline>
+<circle cx="60.16" cy="52.78" r=".53" fill="#a05d84"/>
+<circle cx="60.16" cy="47.70" r=".53" fill="#a05d84"/>
+<polyline points="52.54,52.78 52.54,47.70" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>B_LIGHT</title></polyline>
+<circle cx="52.54" cy="52.78" r=".53" fill="#a05d84"/>
+<circle cx="52.54" cy="47.70" r=".53" fill="#a05d84"/>
+<polyline points="67.78,52.78 67.78,47.70" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>B_UP</title></polyline>
+<circle cx="67.78" cy="52.78" r=".53" fill="#a05d84"/>
+<circle cx="67.78" cy="47.70" r=".53" fill="#a05d84"/>
 <polyline points="60.16,62.94 60.16,54.05 61.43,54.05 61.43,52.78 62.70,52.78" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>DOWN</title></polyline>
 <circle cx="60.16" cy="62.94" r=".53" fill="#a05d84"/>
 <circle cx="62.70" cy="52.78" r=".53" fill="#a05d84"/>
-<polyline points="70.32,47.70 70.32,36.27 71.59,36.27 71.59,10.87 74.13,10.87 74.13,9.60 75.40,9.60" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>DOWN_EN</title></polyline>
-<circle cx="70.32" cy="47.70" r=".53" fill="#a05d84"/>
-<circle cx="75.40" cy="9.60" r=".53" fill="#a05d84"/>
+<polyline points="60.16,40.08 66.51,40.08 66.51,38.81 83.02,38.81 83.02,35.00" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>DOWN_EN</title></polyline>
+<circle cx="60.16" cy="40.08" r=".53" fill="#a05d84"/>
+<circle cx="83.02" cy="35.00" r=".53" fill="#a05d84"/>
 <polyline points="55.08,62.94 55.08,52.78" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>LIGHT</title></polyline>
 <circle cx="55.08" cy="62.94" r=".53" fill="#a05d84"/>
 <circle cx="55.08" cy="52.78" r=".53" fill="#a05d84"/>
-<polyline points="65.24,40.08 76.67,40.08 76.67,33.73 77.94,33.73 77.94,9.60" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>LIGHT_EN</title></polyline>
-<circle cx="65.24" cy="40.08" r=".53" fill="#a05d84"/>
-<circle cx="77.94" cy="9.60" r=".53" fill="#a05d84"/>
+<polyline points="52.54,40.08 58.89,40.08 58.89,38.81 65.24,38.81 65.24,37.54 81.75,37.54 81.75,33.73 83.02,33.73 83.02,9.60" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>LIGHT_EN</title></polyline>
+<circle cx="52.54" cy="40.08" r=".53" fill="#a05d84"/>
+<circle cx="83.02" cy="9.60" r=".53" fill="#a05d84"/>
 <polyline points="65.24,35.00 63.97,35.00 63.97,33.73 29.68,33.73 29.68,32.46" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_CSN</title></polyline>
 <circle cx="65.24" cy="35.00" r=".53" fill="#3294b6"/>
 <circle cx="29.68" cy="32.46" r=".53" fill="#3294b6"/>
 <polyline points="67.78,35.00 66.51,35.00 66.51,33.73 65.24,33.73 65.24,32.46 46.19,32.46 46.19,31.19 32.22,31.19 32.22,32.46" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_GDO0</title></polyline>
 <circle cx="67.78" cy="35.00" r=".53" fill="#3294b6"/>
 <circle cx="32.22" cy="32.46" r=".53" fill="#3294b6"/>
-<polyline points="55.08,35.00 41.11,35.00 41.11,36.27 29.68,36.27 29.68,37.54" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_GDO2</title></polyline>
+<polyline points="55.08,35.00 33.49,35.00 33.49,36.27 29.68,36.27 29.68,37.54" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_GDO2</title></polyline>
 <circle cx="55.08" cy="35.00" r=".53" fill="#3294b6"/>
 <circle cx="29.68" cy="37.54" r=".53" fill="#3294b6"/>
-<polyline points="72.86,35.00 71.59,35.00 71.59,36.27 42.38,36.27 42.38,37.54 32.22,37.54" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_MISO</title></polyline>
+<polyline points="72.86,35.00 71.59,35.00 71.59,36.27 34.76,36.27 34.76,37.54 32.22,37.54" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_MISO</title></polyline>
 <circle cx="72.86" cy="35.00" r=".53" fill="#3294b6"/>
 <circle cx="32.22" cy="37.54" r=".53" fill="#3294b6"/>
 <polyline points="57.62,35.00 56.35,35.00 56.35,36.27 30.95,36.27 30.95,35.00 29.68,35.00" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_MOSI</title></polyline>
 <circle cx="57.62" cy="35.00" r=".53" fill="#3294b6"/>
 <circle cx="29.68" cy="35.00" r=".53" fill="#3294b6"/>
-<polyline points="70.32,35.00 69.05,35.00 69.05,33.73 38.57,33.73 38.57,35.00 32.22,35.00" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_SCK</title></polyline>
+<polyline points="70.32,35.00 69.05,35.00 69.05,33.73 53.81,33.73 53.81,35.00 32.22,35.00" fill="none" stroke="#3294b6" stroke-width=".59" opacity=".91"><title>RF_SCK</title></polyline>
 <circle cx="70.32" cy="35.00" r=".53" fill="#3294b6"/>
 <circle cx="32.22" cy="35.00" r=".53" fill="#3294b6"/>
 <polyline points="65.24,62.94 70.32,62.94 70.32,52.78" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>UP</title></polyline>
 <circle cx="65.24" cy="62.94" r=".53" fill="#a05d84"/>
 <circle cx="70.32" cy="52.78" r=".53" fill="#a05d84"/>
-<polyline points="72.86,42.62 72.86,36.27 74.13,36.27 74.13,12.14 74.13,12.14 72.86,12.14 72.86,9.60" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>UP_EN</title></polyline>
-<circle cx="72.86" cy="42.62" r=".53" fill="#a05d84"/>
-<circle cx="72.86" cy="9.60" r=".53" fill="#a05d84"/>
-<polyline points="60.16,52.78 60.16,47.70" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>B_DOWN</title></polyline>
-<circle cx="60.16" cy="52.78" r=".53" fill="#a05d84"/>
-<circle cx="60.16" cy="47.70" r=".53" fill="#a05d84"/>
-<polyline points="60.16,47.70 62.70,47.70" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>B_DOWN</title></polyline>
-<circle cx="60.16" cy="47.70" r=".53" fill="#a05d84"/>
-<circle cx="62.70" cy="47.70" r=".53" fill="#a05d84"/>
-<polyline points="52.54,52.78 52.54,48.97 51.27,48.97 51.27,40.08 50.00,40.08" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>B_LIGHT</title></polyline>
-<circle cx="52.54" cy="52.78" r=".53" fill="#a05d84"/>
-<circle cx="50.00" cy="40.08" r=".53" fill="#a05d84"/>
-<polyline points="50.00,40.08 57.62,40.08" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>B_LIGHT</title></polyline>
-<circle cx="50.00" cy="40.08" r=".53" fill="#a05d84"/>
-<circle cx="57.62" cy="40.08" r=".53" fill="#a05d84"/>
-<polyline points="67.78,52.78 69.05,52.78 69.05,51.51 72.86,51.51 72.86,52.78" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>B_UP</title></polyline>
-<circle cx="67.78" cy="52.78" r=".53" fill="#a05d84"/>
-<circle cx="72.86" cy="52.78" r=".53" fill="#a05d84"/>
-<polyline points="72.86,52.78 72.86,50.24" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>B_UP</title></polyline>
-<circle cx="72.86" cy="52.78" r=".53" fill="#a05d84"/>
-<circle cx="72.86" cy="50.24" r=".53" fill="#a05d84"/>
-<polyline points="67.78,9.60 66.51,9.60 66.51,10.87 37.30,10.87 37.30,19.76" fill="none" stroke="#8479c1" stroke-width=".59" opacity=".91"><title>FB_A</title></polyline>
+<polyline points="67.78,40.08 67.78,36.27 79.21,36.27 79.21,35.00 80.48,35.00" fill="none" stroke="#a05d84" stroke-width=".59" opacity=".91"><title>UP_EN</title></polyline>
+<circle cx="67.78" cy="40.08" r=".53" fill="#a05d84"/>
+<circle cx="80.48" cy="35.00" r=".53" fill="#a05d84"/>
+<polyline points="67.78,9.60 67.78,32.46 52.54,32.46 52.54,33.73 39.84,33.73 39.84,33.73 39.84,40.08" fill="none" stroke="#8479c1" stroke-width=".59" opacity=".91"><title>FB_A</title></polyline>
 <circle cx="67.78" cy="9.60" r=".53" fill="#8479c1"/>
-<circle cx="37.30" cy="19.76" r=".53" fill="#8479c1"/>
-<polyline points="37.30,19.76 37.30,26.11 36.03,26.11 36.03,33.73 28.41,33.73 28.41,62.94 29.68,62.94" fill="none" stroke="#8479c1" stroke-width=".59" opacity=".91"><title>FB_A</title></polyline>
-<circle cx="37.30" cy="19.76" r=".53" fill="#8479c1"/>
+<circle cx="39.84" cy="40.08" r=".53" fill="#8479c1"/>
+<polyline points="39.84,40.08 39.84,61.67 30.95,61.67 30.95,62.94 29.68,62.94" fill="none" stroke="#8479c1" stroke-width=".59" opacity=".91"><title>FB_A</title></polyline>
+<circle cx="39.84" cy="40.08" r=".53" fill="#8479c1"/>
 <circle cx="29.68" cy="62.94" r=".53" fill="#8479c1"/>
-<polyline points="70.32,9.60 69.05,9.60 69.05,10.87 67.78,10.87 67.78,12.14 44.92,12.14 44.92,24.84" fill="none" stroke="#8479c1" stroke-width=".59" opacity=".91"><title>FB_B</title></polyline>
+<polyline points="70.32,9.60 69.05,9.60 69.05,10.87 44.92,10.87 44.92,24.84" fill="none" stroke="#8479c1" stroke-width=".59" opacity=".91"><title>FB_B</title></polyline>
 <circle cx="70.32" cy="9.60" r=".53" fill="#8479c1"/>
 <circle cx="44.92" cy="24.84" r=".53" fill="#8479c1"/>
-<polyline points="44.92,24.84 27.14,24.84 27.14,24.84 27.14,62.94" fill="none" stroke="#8479c1" stroke-width=".59" opacity=".91"><title>FB_B</title></polyline>
+<polyline points="44.92,24.84 44.92,31.19 38.57,31.19 38.57,33.73 28.41,33.73 28.41,62.94 27.14,62.94" fill="none" stroke="#8479c1" stroke-width=".59" opacity=".91"><title>FB_B</title></polyline>
 <circle cx="44.92" cy="24.84" r=".53" fill="#8479c1"/>
 <circle cx="27.14" cy="62.94" r=".53" fill="#8479c1"/>
 <polyline points="90.64,50.24 90.64,55.32" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+5V</title></polyline>
@@ -120,35 +108,32 @@
 <polyline points="90.64,50.24 90.64,36.27 89.37,36.27 89.37,9.60 90.64,9.60" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+5V</title></polyline>
 <circle cx="90.64" cy="50.24" r=".53" fill="#d48211"/>
 <circle cx="90.64" cy="9.60" r=".53" fill="#d48211"/>
-<polyline points="39.84,32.46 39.84,31.19 38.57,31.19 38.57,29.92 37.30,29.92" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
-<circle cx="39.84" cy="32.46" r=".53" fill="#d48211"/>
-<circle cx="37.30" cy="29.92" r=".53" fill="#d48211"/>
-<polyline points="37.30,29.92 33.49,29.92 33.49,28.65 29.68,28.65 29.68,29.92" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
-<circle cx="37.30" cy="29.92" r=".53" fill="#d48211"/>
+<polyline points="29.68,24.84 29.68,29.92" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
+<circle cx="29.68" cy="24.84" r=".53" fill="#d48211"/>
 <circle cx="29.68" cy="29.92" r=".53" fill="#d48211"/>
-<polyline points="39.84,32.46 43.65,32.46 43.65,33.73 90.64,33.73 90.64,35.00" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
-<circle cx="39.84" cy="32.46" r=".53" fill="#d48211"/>
+<polyline points="29.68,29.92 30.95,29.92 30.95,28.65 39.84,28.65 39.84,29.92" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
+<circle cx="29.68" cy="29.92" r=".53" fill="#d48211"/>
+<circle cx="39.84" cy="29.92" r=".53" fill="#d48211"/>
+<polyline points="39.84,29.92 81.75,29.92 81.75,29.92 81.75,33.73 84.29,33.73 84.29,33.73 90.64,33.73 90.64,35.00" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
+<circle cx="39.84" cy="29.92" r=".53" fill="#d48211"/>
 <circle cx="90.64" cy="35.00" r=".53" fill="#d48211"/>
-<polyline points="37.30,29.92 37.30,27.38" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
-<circle cx="37.30" cy="29.92" r=".53" fill="#d48211"/>
-<circle cx="37.30" cy="27.38" r=".53" fill="#d48211"/>
+<polyline points="39.84,29.92 39.84,32.46" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
+<circle cx="39.84" cy="29.92" r=".53" fill="#d48211"/>
+<circle cx="39.84" cy="32.46" r=".53" fill="#d48211"/>
 <polyline points="39.84,32.46 44.92,32.46" fill="none" stroke="#d48211" stroke-width=".59" opacity=".91"><title>+3V3</title></polyline>
 <circle cx="39.84" cy="32.46" r=".53" fill="#d48211"/>
 <circle cx="44.92" cy="32.46" r=".53" fill="#d48211"/>
 <polyline points="88.10,50.24 88.10,55.32" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
 <circle cx="88.10" cy="50.24" r=".53" fill="#9eacb4"/>
 <circle cx="88.10" cy="55.32" r=".53" fill="#9eacb4"/>
-<polyline points="88.10,50.24 80.48,50.24 80.48,52.78" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
-<circle cx="88.10" cy="50.24" r=".53" fill="#9eacb4"/>
-<circle cx="80.48" cy="52.78" r=".53" fill="#9eacb4"/>
 <polyline points="88.10,55.32 85.56,55.32 85.56,62.94" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
 <circle cx="88.10" cy="55.32" r=".53" fill="#9eacb4"/>
 <circle cx="85.56" cy="62.94" r=".53" fill="#9eacb4"/>
 <polyline points="88.10,50.24 88.10,35.00" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
 <circle cx="88.10" cy="50.24" r=".53" fill="#9eacb4"/>
 <circle cx="88.10" cy="35.00" r=".53" fill="#9eacb4"/>
-<polyline points="80.48,52.78 74.13,52.78 74.13,54.05 66.51,54.05 66.51,52.78 65.24,52.78" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
-<circle cx="80.48" cy="52.78" r=".53" fill="#9eacb4"/>
+<polyline points="88.10,50.24 69.05,50.24 69.05,54.05 65.24,54.05 65.24,52.78" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
+<circle cx="88.10" cy="50.24" r=".53" fill="#9eacb4"/>
 <circle cx="65.24" cy="52.78" r=".53" fill="#9eacb4"/>
 <polyline points="65.24,52.78 63.97,52.78 63.97,54.05 57.62,54.05 57.62,52.78" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
 <circle cx="65.24" cy="52.78" r=".53" fill="#9eacb4"/>
@@ -156,30 +141,24 @@
 <polyline points="57.62,52.78 56.35,52.78 56.35,54.05 50.00,54.05 50.00,52.78" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
 <circle cx="57.62" cy="52.78" r=".53" fill="#9eacb4"/>
 <circle cx="50.00" cy="52.78" r=".53" fill="#9eacb4"/>
-<polyline points="50.00,52.78 50.00,47.70" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
-<circle cx="50.00" cy="52.78" r=".53" fill="#9eacb4"/>
-<circle cx="50.00" cy="47.70" r=".53" fill="#9eacb4"/>
-<polyline points="50.00,47.70 52.54,47.70" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
-<circle cx="50.00" cy="47.70" r=".53" fill="#9eacb4"/>
-<circle cx="52.54" cy="47.70" r=".53" fill="#9eacb4"/>
-<polyline points="50.00,47.70 39.84,47.70 39.84,35.00" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
-<circle cx="50.00" cy="47.70" r=".53" fill="#9eacb4"/>
-<circle cx="39.84" cy="35.00" r=".53" fill="#9eacb4"/>
-<polyline points="39.84,35.00 39.84,33.73 38.57,33.73 38.57,31.19 39.84,31.19 39.84,29.92" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
-<circle cx="39.84" cy="35.00" r=".53" fill="#9eacb4"/>
-<circle cx="39.84" cy="29.92" r=".53" fill="#9eacb4"/>
-<polyline points="39.84,29.92 38.57,29.92 38.57,28.65 32.22,28.65 32.22,29.92" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
-<circle cx="39.84" cy="29.92" r=".53" fill="#9eacb4"/>
-<circle cx="32.22" cy="29.92" r=".53" fill="#9eacb4"/>
 <polyline points="88.10,35.00 88.10,9.60" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
 <circle cx="88.10" cy="35.00" r=".53" fill="#9eacb4"/>
 <circle cx="88.10" cy="9.60" r=".53" fill="#9eacb4"/>
+<polyline points="50.00,52.78 50.00,37.54 37.30,37.54 37.30,37.54 37.30,29.92" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
+<circle cx="50.00" cy="52.78" r=".53" fill="#9eacb4"/>
+<circle cx="37.30" cy="29.92" r=".53" fill="#9eacb4"/>
+<polyline points="37.30,29.92 32.22,29.92" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
+<circle cx="37.30" cy="29.92" r=".53" fill="#9eacb4"/>
+<circle cx="32.22" cy="29.92" r=".53" fill="#9eacb4"/>
+<polyline points="32.22,29.92 32.22,24.84" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
+<circle cx="32.22" cy="29.92" r=".53" fill="#9eacb4"/>
+<circle cx="32.22" cy="24.84" r=".53" fill="#9eacb4"/>
 <polyline points="50.00,52.78 32.22,52.78 32.22,62.94" fill="none" stroke="#9eacb4" stroke-width=".59" opacity=".91"><title>GND</title></polyline>
 <circle cx="50.00" cy="52.78" r=".53" fill="#9eacb4"/>
 <circle cx="32.22" cy="62.94" r=".53" fill="#9eacb4"/>
 </g>
-<text x="18" y="250" class="small">Длиннее 5 см — 3 из 44 · самая длинная — 6,1 см</text>
-<text x="18" y="269" class="small">Экономия 88,1 см относительно исходной платы.</text></g>
+<text x="18" y="250" class="small">Длиннее 5 см — 4 из 38 · самая длинная — 6,6 см</text>
+<text x="18" y="269" class="small">Экономия 94,6 см относительно исходной платы.</text></g>
 <g transform="translate(24 381)"><rect x="0.5" y="0.5" width="507" height="280" rx="13" fill="#fff" stroke="#c5d5cd"/>
 <text x="18" y="33" font-weight="650" font-size="20">Hongfa HFD3/5</text>
 <text x="489" y="33" text-anchor="end" class="value">1,25 м</text>
@@ -1057,10 +1036,10 @@
 <text x="18" y="250" class="small">Длиннее 5 см — 12 из 56 · самая длинная — 10,6 см</text>
 <text x="18" y="269" class="small">Исходная расстановка для сравнения.</text></g>
 <g transform="translate(550 87)"><rect width="507" height="280" rx="13" fill="#163e37"/>
-<g style="font-size:16px"><text x="26" y="46" style="fill:#9ee3c9;font-weight:650">ДЛЯ СБОРКИ · РЕВИЗИЯ E</text>
+<g style="font-size:16px"><text x="26" y="46" style="fill:#9ee3c9;font-weight:650">ДЛЯ СБОРКИ · РЕВИЗИЯ F</text>
 <text x="26" y="89" style="fill:white;font-size:26px;font-weight:700">Три выхода без реле</text>
 <text x="26" y="132" style="fill:white">Q1, Q2 и Q3 замыкают UP, DOWN и LIGHT на GND.</text>
 <text x="26" y="161" style="fill:white">Направления блокирует только прошивка.</text>
-<text x="26" y="190" style="fill:white">Три BC337-40 стоят плоской гранью к клеммам.</text>
+<text x="26" y="190" style="fill:white">Вверх GPIO4　·　Вниз GPIO2　·　Свет GPIO12.</text>
 <text x="26" y="244" style="fill:#9ee3c9">Ниже — четыре прежних варианта с реле.</text></g></g>
 <text x="28" y="985"  class="small">Клеммы J1 и J2 остаются на передней кромке. Точные цепи, номера выводов и длины доступны в 3D и в таблице перемычек.</text></svg>

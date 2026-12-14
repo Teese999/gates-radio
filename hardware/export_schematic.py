@@ -21,7 +21,7 @@ def part(ref, value, x, y, pins):
 
 
 part("J1", "Питание 5 В", 26, 23, [("1", "+5V", "+5V"), ("2", "0V", "GND")])
-part("U1", devkit.NAME, 34, 72, devkit.PINS)
+part("U1", devkit.NAME, 34, 72, devkit.RELAY_PINS)
 part("U2", "CC1101 3V3", 26, 136, [
     (name, name, net) for name, net in [
         ("VCC", "+3V3"), ("GND", "GND"), ("CSN", "RF_CSN"), ("GDO0", "RF_GDO0"),
@@ -63,13 +63,13 @@ HONGFA_PINS = (("1","COIL+"), ("3","NC_A"), ("4","COM_A"), ("5","NO_A"),
 
 
 def direct_design():
-    """Ревизия E. Три независимых выхода, выбор направления выполняет прошивка."""
+    """Ревизия F. Три независимых выхода, выбор направления выполняет прошивка."""
     design = {ref: spec for ref, spec in parts.items() if ref.startswith(("U", "J", "C")) or ref in ("R7", "R8")}
+    design["U1"] = (*parts["U1"][:3], devkit.PINS)
     for i, (signal, x) in enumerate([("UP", 98), ("DOWN", 167), ("LIGHT", 236)], 1):
         base = "B_" + signal
         design[f"Q{i}"] = ("BC337-40", x, 96, [("1", "C", signal), ("2", "B", base), ("3", "E", "GND")])
         design[f"R{i}"] = ("330 Ω", x, 116, [("1", "1", signal+"_EN"), ("2", "2", base)])
-        design[f"R{i+3}"] = ("47 kΩ", x, 136, [("1", "1", base), ("2", "2", "GND")])
     return design
 
 
@@ -143,8 +143,8 @@ def write_design(destination, project, csv_name, design):
   (instances (project "{project}" (path "/{root}" (reference "{ref}") (unit 1)))))''')
     direct = "K1" not in design
     title = "Открытый коллектор · BC337-40" if direct else design["K1"][0]
-    revision = "E-OC" if direct else "C-BC337"
-    note = ("Q1–Q3 замыкают J2 на GND. Блокировка направлений только в прошивке. Проверить токи входов."
+    revision = "F-OC" if direct else "C-BC337"
+    note = ("GPIO4/2/12, внутренние подтяжки вниз. Блокировка только в прошивке. Проверить запуск без привода."
             if direct else "Q1 и Q2 — BC337. Q3 — AO3400A для LIGHT. J2 замыкается на GND.")
     for x, label in [(26, "Питание, ESP32, радио"), (98, "Q1 · вверх" if direct else "K1 · вверх"),
                      (167, "Q2 · вниз" if direct else "K2 · вниз"), (236, "Клеммы и свет")]:

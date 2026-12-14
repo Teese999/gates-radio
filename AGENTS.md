@@ -16,9 +16,9 @@
 
 ## Ветка нового привода 5 В
 
-В ревизии E все выходы без реле. Для монтажа используйте [отдельный лист](hardware/board/assembly.html), [PDF](hardware/board/assembly.pdf), `hardware/gate-5v-direct.kicad_sch` и `hardware/wiring-direct.csv`. Все три BC337-40 выводные, 1=C, 2=B, 3=E. Базы Q1–Q3 подключены к GPIO через 330 Ом. Между каждой базой и GND стоит 47 кОм. Блокировка только в прошивке. GateMotion отклоняет встречную команду и выдерживает 500 мс после остановки. Если GPIO25 и GPIO26 одновременно высокие, оба выхода замкнутся на GND. Схемы и рисунки пересобирает `python3 hardware/export_schematic.py`.
+В ревизии F все выходы без реле. Для монтажа используйте [отдельный лист](hardware/board/assembly.html), [PDF](hardware/board/assembly.pdf), `hardware/gate-5v-direct.kicad_sch` и `hardware/wiring-direct.csv`. Все три BC337-40 выводные, 1=C, 2=B, 3=E. Базы Q1–Q3 подключены к GPIO через 330 Ом. Подтяжки к GND внутренние. R4–R6 удалены. Для GPIO2 и GPIO12 проверяйте загрузку и сброс с отключёнными проводами привода. Блокировка только в прошивке. GateMotion отклоняет встречную команду и выдерживает 500 мс после остановки. Если GPIO4 и GPIO2 одновременно высокие, оба выхода замкнутся на GND. Схемы и рисунки пересобирает `python3 hardware/export_schematic.py`.
 
-[3D-модель](hardware/board/index.html), монтажный HTML и CSV собирает `python3 hardware/board/build_viewer.py`. Для сборки достаточно соединений 01–37, резерв 38–44 оставлен на листе 09. В 3D резерв отключён по умолчанию. Четыре старые раскладки на реле сохранены [для сравнения](hardware/board/comparison.md). Пересборка печатного PDF описана в [руководстве](hardware/board/README.md).
+[3D-модель](hardware/board/index.html), монтажный HTML и CSV собирает `python3 hardware/board/build_viewer.py`. Для сборки достаточно соединений 01–31, резерв 32–38 оставлен на листе 09. В 3D резерв отключён по умолчанию. Четыре старые раскладки на реле сохранены [для сравнения](hardware/board/comparison.md). Пересборка печатного PDF описана в [руководстве](hardware/board/README.md).
 
 U1 в этой ветке — ESP32 DevKit V1 CP2102 USB-C, 2×15. При USB слева A1 = VIN, B1 = 3V3, оба вторых контакта — GND. Распиновка выведена из `hardware/esp32_devkit30.py`. Между рядами модели принято 25,4 мм, экземпляр не измерен.
 
@@ -26,7 +26,7 @@ U1 в этой ветке — ESP32 DevKit V1 CP2102 USB-C, 2×15. При USB с
 
 | Функция | GPIO |
 |---|---|
-| Q1 вверх / Q2 вниз / Q3 свет | 25 / 26 / 27 |
+| Q1 вверх / Q2 вниз / Q3 свет | 4 / 2 / 12 |
 | Резерв FB_A / FB_B, без опроса | 32 / 33 |
 | CC1101 CSN / GDO0 / GDO2 | 21 / 19 / 23 |
 | CC1101 SCK / MISO / MOSI | 18 / 5 / 22 |
@@ -55,7 +55,7 @@ src/
   main.cpp              # веб-сервер (:80) + WebSocket (:81) + бизнес-логика + userdata NVS
   CC1101Manager.cpp/.h  # ядро RF: RAW OOK приём, захват импульсов, прогон через мультидекодер
   SubGhzProtocols.cpp/.h# legacy config-массив ALL_PROTOCOLS[] (17 шт), большинство — алиасы
-  GateControl.cpp/.h    # таймер ESP-IDF и выходы GPIO25/26/27
+  GateControl.cpp/.h    # таймер ESP-IDF и выходы GPIO4/2/12
   ../include/GateMotion.h # команды привода, ограничение времени и свет
   WiFiManager.cpp/.h    # Wi-Fi
   infrastructure/Logger # логи в Serial + WebSocket
