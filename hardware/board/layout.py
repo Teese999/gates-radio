@@ -29,7 +29,8 @@ STAGES = [
 
 
 DIRECT_STAGES = [
-    *STAGES[:2],
+    ('Ввод питания', ['J1','C1'], 'C1 · 100 мкФ. Плюс к J1.1 (+5 В), полоса минуса к J1.2 (GND).'),
+    ('Контроллер и радио', ['U1','U2','C3'], '3,3 В с U1.B1 на VCC радио. C3 · 100 нФ между VCC и GND у гребёнки CC1101.'),
     ('Выходы на минус', ['Q1','Q2','Q3','R1','R2','R3'],
      'Вверх — GPIO4, вниз — GPIO2, свет — GPIO12. Три резистора по 330 Ом, подтяжки внутри ESP32. Встречные команды блокирует только прошивка.'),
     ('Клеммы команд', ['J2'], '1 — вверх, 2 — вниз, 3 — свет. На эти клеммы не подают питание.'),
@@ -117,6 +118,8 @@ def placement(direct=False):
             'Место под подтяжку','Оставлено пустым до выбора датчика. Предусмотрена подтяжка входа к 3,3 В.')
     for i,(cx,row,kind,size) in enumerate([(8.5,23,'electro',[6.3,6.3,9]),(10.5,25,'ceramic',[4.2,2,4.4]),
                                             (25.5,3,'ceramic',[4.2,2,4.4]),(29.5,3,'ceramic',[4.5,2.4,5.5])],1):
+        if f'C{i}' not in schematic:
+            continue
         add(f'C{i}',kind,(cx,row),size,{'1':(int(cx),row),'2':(int(cx)+1,row)},'Фильтр питания' if i<=2 else 'Развязка радио',
             'У входа питания 5 В.' if i<=2 else 'У гребёнки CC1101, между 3,3 В и общим минусом.')
     for ref,kind,cols,sz,title,about in [
@@ -134,7 +137,8 @@ def topology(components):
     pads = {}
     offsets = {}
     # В новой версии резерв можно пропустить целиком, не прерывая питание CC1101.
-    optional = set(DIRECT_STAGES[-1][1]) if not any(c['kind']=='relay' for c in components) else set()
+    direct = not any(c['kind']=='relay' for c in components)
+    optional = set(DIRECT_STAGES[-1][1]) if direct else set()
     for c in components:
         for p in c['pins']:
             pos=tuple(2*(i-1) for i in p['hole'])
@@ -173,8 +177,12 @@ def topology(components):
     result={}
     for net,ends in sorted(nets.items(),key=lambda item:(len(item[1]),item[0])):
         ends=sorted(ends,key=lambda e:(e[0] in optional,e));linked=[ends[0]];free=ends[1:];paths=[]
+        # На F2 ведём минус радио прямо к GND рядом с 3V3 на DevKit.
+        # Иначе кратчайший остов отправляет обратный ток через все три эмиттера.
+        sources = {('U2','GND'):('U1','B2'), ('C3','2'):('U2','GND')} if direct and net=='GND' else {}
         while free:
-            _,_,a,b=min((b[0] in optional,abs(a[2][0]-b[2][0])+abs(a[2][1]-b[2][1]),a,b) for a in linked for b in free)
+            _,_,a,b=min((b[0] in optional,abs(a[2][0]-b[2][0])+abs(a[2][1]-b[2][1]),a,b)
+                        for a in linked for b in free if sources.get(b[:2],a[:2])==a[:2])
             route=path(a[2],b[2],net)
             for s in route:occupied[s]=net
             reduced=[route[0]]
@@ -212,7 +220,7 @@ def model(variant='direct'):
         comp=placement(); name='Исходная · Omron'; trials=None
     else:
         trials=json.loads(Path(__file__).with_name('placements.json').read_text())[variant]
-        comp=assemble(templates(variant),trials['poses']); name='F · 3 × BC337-40 · без реле' if variant=='direct' else RELAYS[variant][0]
+        comp=assemble(templates(variant),trials['poses']); name='F2 · без реле · C1 и C3' if variant=='direct' else RELAYS[variant][0]
     nets=topology(comp)
     for n in nets.values():
         for wire in n['paths']:wire['length_mm']=round(length_mm(wire),3)

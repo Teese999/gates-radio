@@ -129,10 +129,34 @@ function axial(c,g){
  if(c.kind==='diode'){tube(middle,1.25,5.45,mats.dark);tube(middle-1.88,1.30,.72,mats.silver)}
  else {tube(middle,.99,5.1,material(0xc4a97b));const bands={'330 Ω':[0xdf8639,0xdf8639,0x714730,0xc3a24e],'47 kΩ':[0xe9c355,0x996caa,0xdf8639,0xc3a24e]}[c.value];bands.forEach((b,i)=>tube(middle-1.72+i*1.03,1.008,.34,material(b)))}
 }
-function cap(c,g){if(c.kind==='electro'){const [w,,h]=c.size;cylinder(g,0,.32,0,w*.48,.6,mats.dark);cylinder(g,0,h/2+.3,0,w/2,h-.6,material(0x263e47));cylinder(g,0,h+.04,0,w*.46,.2,mats.silver);
- for(const a of [-.8,.8]){const cut=box(g,0,h+.15,0,3.5,.06,.12,mats.dark);cut.rotation.y=a}
- const stripe=mesh(g,new T.CylinderGeometry(w/2+.02,w/2+.02,h-.8,24,1,true,1.0,.95),mats.steel,0,h/2+.3,0);stripe.castShadow=false;
- }else{const [w,d,h]=c.size;plate(g,0,1.25,0,w,d,h-1.3,material(0xb78a58),.7);for(const p of c.pins){const [x,z]=pinLocal(c,p);rod(g,V(x,0,z),V(x,1.9,z),.19,mats.lead)}}}
+function cap(c,g){
+ const [w,d,h]=c.size;
+ if(c.kind==='electro'){
+  cylinder(g,0,.32,0,w*.48,.6,mats.dark);
+  cylinder(g,0,h/2+.3,0,w/2,h-.6,material(0x263e47));
+  cylinder(g,0,h+.04,0,w*.46,.2,mats.silver);
+  for(const a of [-.8,.8]){const cut=box(g,0,h+.15,0,3.5,.06,.12,mats.dark);cut.rotation.y=a}
+  // Угол отсчитывается от +Z. Полоса должна быть над отрицательным выводом.
+  const [x,z]=coords(c,'2'), angle=Math.atan2(x,z);
+  const jacket=tex(1024,432,(ctx,W,H)=>{
+   ctx.fillStyle='#213944';ctx.fillRect(0,0,W,H);
+   ctx.fillStyle='#e2e8de';ctx.fillRect(W/2-70,0,140,H);
+   ctx.fillStyle='#253a42';
+   for(const y of [76,216,356])ctx.fillRect(W/2-37,y-7,74,14);
+   ctx.fillStyle='#f3eee1';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.font='bold 54px monospace';
+   for(const u of [W/2-225,W/2+225]){
+    ctx.fillText('100 µF',u,173);ctx.fillText('10 V',u,247);
+   }
+  });
+  const sleeve=new T.MeshStandardMaterial({map:jacket,roughness:.43});
+  mesh(g,new T.CylinderGeometry(w/2+.025,w/2+.025,h-.8,64,1,true,angle-Math.PI),sleeve,0,h/2+.3,0);
+ }else{
+  plate(g,0,1.25,0,w,d,h-1.3,material(0xb78a58),.7);
+  if(c.value==='100 nF')inscription(g,0,(1.25+h)/2,d/2+.09,2.95,1.85,['104'],'#392614').rotation.x=0;
+  for(const p of c.pins){const [x,z]=pinLocal(c,p);rod(g,V(x,0,z),V(x,1.9,z),.19,mats.lead)}
+ }
+}
 function buildPart(c){const g=group();g.userData.ref=c.ref;g.rotation.y=-(c.turn||0)*Math.PI/2;g.position.set(c.center[0]-B.width/2,0,c.center[1]-B.depth/2);partsRoot.add(g);partMesh.set(c.ref,g);
  if(c.populated){const fn={esp,radio,relay,terminal,header,npn,mos,diode:axial,res:axial,electro:cap,ceramic:cap}[c.kind];fn(c,g);addLegs(c,g,['esp','radio'].includes(c.kind)?5.5:c.kind==='mos'?2:.6)}
  else{for(const p of c.pins){const [x,z]=pinLocal(c,p);const o=mesh(g,new T.RingGeometry(.48,.96,20),mats.gold,x,.07,z);o.rotation.x=-Math.PI/2}
@@ -156,13 +180,17 @@ function substrate(){
  for(const [x,z] of B.mounts){for(const s of [-1,1]){const r=mesh(padRoot,new T.RingGeometry(1.59,2.38,30),ink,x-B.width/2,s<0?.045:-B.thickness-.045,z-B.depth/2);r.rotation.x=s*Math.PI/2;r.castShadow=false}}
  const fx=20, print=tex(B.width*fx,B.depth*fx,(ct)=>{
    ct.scale(fx,fx);ct.lineWidth=.15;ct.strokeStyle='#c8e5ce';ct.fillStyle='#e3f0d9';ct.font='bold 1.65px monospace';ct.textAlign='left';ct.textBaseline='middle';
-   ct.fillText(direct?'GATE  /  5V  F':'GATE  /  5V',9,2.28);ct.font='1.38px monospace';ct.fillText('DEVKIT 30   ·   RX',33,2.28);
+   ct.fillText(direct?'GATE  /  5V  F2':'GATE  /  5V',9,2.28);ct.font='1.38px monospace';ct.fillText('DEVKIT 30   ·   RX',33,2.28);
    for(const c of data.components){const [x,z]=c.center,[w,d]=c.bounds||c.size;
     ct.setLineDash(c.populated?[]:[.7,.45]);ct.lineWidth=.12;ct.strokeRect(x-w/2-.25,z-d/2-.25,w+.5,d+.5);
     ct.setLineDash([]);ct.font='bold 1.55px monospace';ct.textAlign='center';
     let where=z-d/2-1.10;if(c.kind==='diode')where=z+.10;if(c.kind==='res'||c.kind==='empty')where=z-.02;
     let lx=x;if(['diode','res','empty'].includes(c.kind)){lx=x-w/2-1.90}
-    if(c.ref==='C1')lx=x-3.1;if(c.ref==='C2')where=z-2;
+    if(direct && (c.ref==='C1'||c.ref==='C3')){
+      // Печатаем обозначение между рядами отверстий.
+      where=z-1.5*B.pitch;
+    }else if(c.ref==='C1')lx=x-3.1;
+    else if(c.ref==='C2')where=z-2;
     const label=({J1:'J1  5V IN',J2:'J2  UP / DOWN / LIGHT',J3:'J3  GND / A / B',U1:'U1',U2:'U2  CC1101',K1:'K1   UP',K2:'K2   DOWN'})[c.ref]||c.ref;
     ct.fillText(label,lx,where);
    }
@@ -225,7 +253,8 @@ function view(name,animate=true){leaveCloseup();state.view=name;const preset={is
 function manual(){leaveCloseup();fly=null;state.view='free';document.querySelectorAll('[data-view]').forEach(e=>e.setAttribute('aria-pressed','false'));$('viewname').textContent='Свободный вид'}
 function focusPart(c){
  manual();form.target.set(c.center[0]-B.width/2,c.size[2]*.48,c.center[1]-B.depth/2);
- form.theta=.2-(c.turn||0)*Math.PI/2;form.phi=c.kind==='npn'?1.03:.7;
+ form.theta=(c.kind==='electro'?1.09:.2)-(c.turn||0)*Math.PI/2;
+ form.phi=['npn','electro','ceramic'].includes(c.kind)?1.03:.7;
  form.zoom=Math.min(5,Math.max(1.25,53/Math.max(...c.size)));
  if(c.kind==='npn'){
   // В тесном ряду соседний TO-92 перекрывает выводы и маркировку выбранного корпуса.
@@ -352,7 +381,7 @@ function initUI(){
  const select=$('layout');for(const [id,m] of Object.entries(models.variants)){const op=new Option(m.title+(id==='afe'?' · своя сверловка':''),id);select.add(op)}select.value=layoutId;
  document.body.dataset.layout=layoutId;
 
- $('hardware-type').textContent=direct?'Плата F · GPIO4 / 2 / 12':'Архив · GPIO25 / 26 / 27';
+ $('hardware-type').textContent=direct?'Плата F2 · GPIO4 / 2 / 12':'Архив · GPIO25 / 26 / 27';
  $('assembly').hidden=!direct;
  $('reserve-option').hidden=!direct;
  $('reserve').checked=reserve;

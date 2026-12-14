@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Макетка 5 В · монтаж без реле · ревизия F</title>
+<title>Макетка 5 В · монтаж без реле · ревизия F2</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#153a37;background:#e6eeea;font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 nav{z-index:5;position:sticky;top:0;display:flex;align-items:center;gap:16px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#143c38;color:#fff;box-shadow:0 2px 6px #19332c33;flex-wrap:wrap}
@@ -40,7 +40,7 @@ const all=groups.flatMap(g=>g.wires),required=all.filter(w=>!w.optional);
 function page(title,side,body,foot){
  const number=pad(main.children.length+1), section=document.createElement('section');
  section.className='sheet';section.id='page'+number;
- section.innerHTML='<header><div><small>ВОРОТА　 /　 5 В　 /　 БЕЗ РЕЛЕ　 /　 РЕВИЗИЯ F</small><h1>'+title+'</h1></div><div class="page">'+side+'<b>'+number+'</b></div></header>'+body+'<footer><span>'+foot+'</span><b>100 × 70 мм　 /　 Шаг 2,54 мм　 /　 ESP32 30 pin</b></footer>';
+ section.innerHTML='<header><div><small>ВОРОТА　 /　 5 В　 /　 БЕЗ РЕЛЕ　 /　 РЕВИЗИЯ F2</small><h1>'+title+'</h1></div><div class="page">'+side+'<b>'+number+'</b></div></header>'+body+'<footer><span>'+foot+'</span><b>100 × 70 мм　 /　 Шаг 2,54 мм　 /　 ESP32 30 pin</b></footer>';
  main.append(section);jump.add(new Option(number+'　'+title,section.id));return section;
 }
 jump.onchange=()=>document.getElementById(jump.value).scrollIntoView();
@@ -105,7 +105,7 @@ function grid(bottom,rows=[]){
     else out.push(text(x,y-20,'J3',12));
   }else{
     if(ref==='C1')out.push(dot(x,y,23,'#224451'),text(x,y-13,ref,12,'white'));
-    else out.push(rect(x-w/2-1,y-h/2,w+2,h,'#ffd3ab','#ad7541'),text(ref==='C2'?x+31:ref==='C3'?x-22:x,ref==='C4'?y-17:y,ref,12));
+    else out.push(rect(x-w/2-1,y-h/2,w+2,h,'#ffd3ab','#ad7541'),text(x-29,y,ref,12));
     for(const p of c.pins)out.push(dot(...xy(p),6,'white'),text(...xy(p),ref==='C1'?p.name:p.id,10));
   }
  }
@@ -143,7 +143,7 @@ function area(art,aside,caption){
  return '<div class="area"><div><div class="gridbox">'+art+'</div><div class="under">'+caption+'</div></div><aside>'+aside+'</aside></div>';
 }
 const count=required.length;
-const bom=[['Q1–Q3','3 × BC337-40'],['R1–R3','3 × 330 Ом'],['C1','100 мкФ ≥10 В'],['C2, C3','2 × 100 нФ'],['C4','10 мкФ, керамика']];
+const bom=[['Q1–Q3','3 × BC337-40'],['R1–R3','3 × 330 Ом'],['C1','100 мкФ ≥10 В'],['C3','100 нФ · 104']];
 page('Размещение деталей','Вид сверху',area(grid(false),'<h2>Перед пайкой</h2>'+info('Ориентир','USB-C слева, клеммы внизу. Отметьте сетку 37 × 25 отдельных площадок. Слева вверху 01·01.')+
  '<div style="height:10px"></div>'+bom.map(([name,value])=>'<p class="comp"><b>'+name+'</b>'+value+'</p>').join('')+
  info('Три одинаковых корпуса','Плоская грань к клеммам. Слева направо C, B, E. У C1 плюс слева. Сверьте маркировку.')+
@@ -157,7 +157,7 @@ const u=parts.U2.pins;
 const left='<h2>Выводы BC337-40</h2>'+table(['Деталь','Назначение','1 · C','2 · B','3 · E'],['Вверх','Вниз','Свет'].map((role,i)=>['Q'+(i+1),role,...positions('Q'+(i+1))]))+
  info('Нумерация сквозная','Например, 11·20 означает столбец 11, ряд 20 с лицевой стороны. Переверните плату слева направо. Номера на обратной стороне уже зеркальны.')+
  '<h2>Резисторы · выводы взаимозаменяемы</h2>'+table(['Деталь','Номинал','Вывод 1','Вывод 2'],resistors.map(r=>[r,parts[r].value,...positions(r)]))+
- '<h2>Команды ESP32 · прошивка F</h2>'+table(['Канал','Вывод','Контакт','К базе'],['UP','DOWN','LIGHT'].map((name,i)=>{
+ '<h2 style="margin-top:12px">Команды ESP32 · прошивка F</h2>'+table(['Канал','Вывод','Контакт','К базе'],['UP','DOWN','LIGHT'].map((name,i)=>{
     const pin=parts.U1.pins.find(p=>p.net===name+'_EN');
     return [name,pin.mark,pin.id+' · '+coords(pin.hole),'R'+(i+1)+' → Q'+(i+1)]
  }))+
@@ -165,7 +165,8 @@ const left='<h2>Выводы BC337-40</h2>'+table(['Деталь','Назнач�
 const right='<h2>ESP32 · USB-C слева</h2>'+table(['Ряд','Начало','Конец','Контакт 2'],['A','B'].map(k=>[k,k+'1 '+coords(ph('U1',k+1)),k+'15 '+coords(ph('U1',k+15)),k+'2 GND']))+
  info('U1 · две гребёнки 1 × 15','Сверху A1 = VIN, снизу B1 = 3V3. В модели между осями 25,4 мм. Сперва примерьте свой модуль в гнёздах.')+
  '<h2>CC1101 · гребёнка 2 × 4, SMA справа</h2>'+table(['№','Слева','№','Справа'],[0,2,4,6].map(j=>[j+1,u[j].name+' '+coords(u[j].hole),j+2,u[j+1].name+' '+coords(u[j+1].hole)]))+
- '<h2 style="margin-top:15px">Питание, выходы и конденсаторы</h2>'+table(['Поз.','Назначение','Отверстия от вывода 1'],['J1','J2','C1','C2','C3','C4'].map((r,i)=>[r,['+5 В / GND','UP / DOWN / LIGHT','100 мкФ · + / −','100 нФ','100 нФ','10 мкФ'][i],positions(r).join('　')]));
+ '<h2 style="margin-top:15px">Питание, выходы и конденсаторы</h2>'+table(['Поз.','Назначение','Отверстия от вывода 1'],['J1','J2','C1','C3'].map((r,i)=>[r,['+5 В / GND','UP / DOWN / LIGHT','100 мкФ · + / −','100 нФ · 104'][i],positions(r).join('　')]))+
+ info('Два конденсатора','Полоса на C1 у минуса. C3 без полярности. См. листы 03 и 05.');
 page('Координаты выводов','Вид сверху','<div class="tables"><div>'+left+'</div><div>'+right+'</div></div>',
  'Сначала установите перемычки и низкие детали. Проверьте питание до установки ESP32 и CC1101.');
 for(const group of groups){
@@ -192,8 +193,8 @@ page('Схема выходов и проверка','Без привода','<d
  info('1　Питание','На J1 подайте стабилизированные 5 В. Исключите одновременное питание от USB. Проверьте 3,3 В на VCC радио.')+
  info('2　Имитация входов','Для каждой линии соберите цепь +5 В → 1 кОм → светодиод → J2. Анод к резистору. При сбросе все индикаторы погашены.')+
  info('3　До подключения','Проверьте старт, EN и прошивку USB. GPIO2 и GPIO12 участвуют в загрузке. Не подключайте к J2 мотор или лампу.',true)+'</div>',
- 'Проверьте токи команд, реакцию на конфликт и отсутствие импульсов при запуске. Привод отключён.');
-const picks=[...document.querySelectorAll('.pick input')],key='gate-f-'+all.map(w=>w.a.join('.')+'-'+w.b.join('.')).join('|');
+ 'Без привода проверьте стабильность 5 В и 3,3 В при работе Wi-Fi, приём брелока и отсутствие ложных команд.');
+const picks=[...document.querySelectorAll('.pick input')],key='gate-f2-'+all.map(w=>w.a.join('.')+'-'+w.b.join('.')).join('|');
 let saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
 function update(){const ready=picks.map(n=>n.checked);document.getElementById('done').textContent='Спаяно '+ready.slice(0,count).filter(Boolean).length+' из '+count+' · резерв отдельно';try{localStorage.setItem(key,JSON.stringify(ready))}catch{}}
 picks.forEach((n,i)=>{n.checked=!!saved[i];n.onchange=update});update();

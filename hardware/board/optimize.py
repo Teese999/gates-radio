@@ -13,7 +13,7 @@ FIXED={'U1','J1','J2','J3'}  # USB и передняя кромка остают
 
 def search(variant, seeds):
     ts=templates(variant); rng=random.Random(); n=len(ts)
-    # В ревизии F сохраняем ряд транзисторов и ставим по резистору над каждой базой.
+    # В F2 сохраняем ряд транзисторов и ставим по резистору над каждой базой.
     fixed={ref:0 for ref in FIXED}
     if variant=='direct':
         fixed.update(Q1=0,Q2=0,Q3=0,R1=1,R2=1,R3=1)
@@ -34,11 +34,13 @@ def search(variant, seeds):
         for r in ((k,) if variant=="direct" else (k,k+3)):
             i=idx['R'+str(r)]; pin=next(p['name'] for p in ts[i]['pins'] if p['net']==net)
             near('R'+str(r),'Q'+str(k),[(pin,control)],6)
-    for k in range(1,5):
-        a=idx['C'+str(k)]; b=idx['J1' if k<3 else 'U2']
+    for ref,a in idx.items():
+        if not ref.startswith('C'): continue
+        inlet=ref in ('C1','C2')
+        b=idx['J1' if inlet else 'U2']
         for j,p in enumerate(ts[a]['pins']):
             h=next(h for h,t in enumerate(ts[b]['pins']) if t['net']==p['net'])
-            links.append((a,j,b,h,6 if k<=2 else 4.5))
+            links.append((a,j,b,h,6 if inlet else (2 if variant=='direct' else 4.5)))
     physical={}
     for i,c in enumerate(ts):
         for q in range(4):

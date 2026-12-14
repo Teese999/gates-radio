@@ -1,12 +1,10 @@
 net,ref,pin,function,part
 +3V3,C3,1,1,100 nF
-+3V3,C4,1,1,10 µF
 +3V3,R7,1,1,10 kΩ · DNP
 +3V3,R8,1,1,10 kΩ · DNP
 +3V3,U1,B1,3V3,ESP32 DevKit V1 30P · CP2102 USB-C
 +3V3,U2,VCC,VCC,CC1101 3V3
 +5V,C1,1,+,100 µF / 10 V
-+5V,C2,1,1,100 nF
 +5V,J1,1,+5V,Питание 5 В
 +5V,U1,A1,VIN,ESP32 DevKit V1 30P · CP2102 USB-C
 B_DOWN,Q2,2,B,BC337-40
@@ -26,9 +24,7 @@ FB_B,J3,3,FB_B,Резерв датчика
 FB_B,R8,2,2,10 kΩ · DNP
 FB_B,U1,A9,IO33,ESP32 DevKit V1 30P · CP2102 USB-C
 GND,C1,2,−,100 µF / 10 V
-GND,C2,2,2,100 nF
 GND,C3,2,2,100 nF
-GND,C4,2,2,10 µF
 GND,J1,2,0V,Питание 5 В
 GND,J3,1,GND,Резерв датчика
 GND,Q1,3,E,BC337-40

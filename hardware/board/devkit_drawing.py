@@ -8,9 +8,9 @@ from esp32_devkit30 import NET_BY_MARK, ROWS
 
 def pinout_svg():
     out=['''<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="394" viewBox="0 0 1060 394" role="img" aria-labelledby="title desc">
-<title id="title">ESP32 DevKit V1 · 30 выводов · ревизия F</title><desc id="desc">Вид со стороны компонентов. USB-C слева, антенна справа. Ряд A сверху от VIN до EN, ряд B снизу от 3V3 до D23. У каждого вывода подписана цепь проекта.</desc>
+<title id="title">ESP32 DevKit V1 · 30 выводов · ревизия F2</title><desc id="desc">Вид со стороны компонентов. USB-C слева, антенна справа. Ряд A сверху от VIN до EN, ряд B снизу от 3V3 до D23. У каждого вывода подписана цепь проекта.</desc>
 <style>text{font-family:system-ui,sans-serif;fill:#173b35}.pin,.net,.id{text-anchor:middle;font-family:ui-monospace,monospace}.pin{font-size:15px;font-weight:700}.net,.id{font-size:10px}.id{fill:#63776f} .white{fill:#e2eee7;font-weight:600}.sub{fill:#4b675c;font-size:15px}</style>
-<rect width="1060" height="394" rx="12" fill="#eff5f1"/><text x="28" y="39" font-size="26" font-weight="680">ESP32 DevKit V1 · 30 выводов · ревизия F</text><text x="28" y="66" class="sub">Вид сверху. Отсчёт в каждом ряду — от USB-C к антенне. Под надписью вывода указана цепь блока ворот.</text>
+<rect width="1060" height="394" rx="12" fill="#eff5f1"/><text x="28" y="39" font-size="26" font-weight="680">ESP32 DevKit V1 · 30 выводов · ревизия F2</text><text x="28" y="66" class="sub">Вид сверху. Отсчёт в каждом ряду — от USB-C к антенне. Под надписью вывода указана цепь блока ворот.</text>
 <rect x="55" y="142" width="953" height="101" rx="12" fill="#325d50"/><rect x="35" y="173" width="69" height="41" rx="13" fill="#c0ced0"/><rect x="36" y="181" width="9" height="25" rx="4" fill="#25434a"/>
 <text x="115" y="200" class="white">USB-C</text><rect x="256" y="170" width="90" height="47" rx="4" fill="#283b3c"/><text x="271" y="199" class="white">CP2102</text>
 <rect x="566" y="158" width="214" height="68" rx="5" fill="#abc0b9"/><text x="606" y="198" font-size="17" font-weight="650">ESP-WROOM-32</text>
