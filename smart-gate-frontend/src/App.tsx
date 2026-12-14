@@ -148,7 +148,7 @@ const TOAST_ICONS: Record<ToastType, React.ReactNode> = {
 const GATE_STATUS_TEXT: Record<'opening' | 'closing' | 'stopped', string> = {
   opening: 'Команда вверх',
   closing: 'Команда вниз',
-  stopped: 'Реле отпущены',
+  stopped: 'Выходы движения отпущены',
 };
 
 // --- App ---

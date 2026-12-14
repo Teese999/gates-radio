@@ -19,8 +19,7 @@ def rot(x, y, q):
     return ((x,y),(-y,x),(-x,-y),(y,-x))[q % 4]
 
 def templates(variant):
-    parts = placement()
-    name,size,columns,rows,cx,ids,roles = RELAYS[variant]
+    parts = placement(variant=='direct')
     for c in parts:
         anchor = c['pins'][0]['hole']
         orig = mm(anchor)
@@ -28,6 +27,7 @@ def templates(variant):
         for p in c['pins']:
             p['offset'] = [v-o for v,o in zip(p['hole'],anchor)]
         if c['kind'] == 'relay':
+            name,size,columns,rows,cx,ids,roles = RELAYS[variant]
             by_role = {p['name']:p for p in c['pins']}
             c.update(value=name, size=size, marking=LABELS[variant], anchorPin=ids[0]); center=[cx,-rows/2]
             c['pins']=[dict(id=i, name=role, net=by_role[role]['net'], schematicPin=by_role[role]['id'],

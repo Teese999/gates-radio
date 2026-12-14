@@ -8,7 +8,7 @@ from uuid import NAMESPACE_URL, uuid5
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import esp32_devkit30 as devkit
-from driver_drawing import relay_drivers_svg
+from driver_drawing import relay_drivers_svg, direct_drivers_svg
 
 PROJECT = "gate-5v"
 # Номер вывода, обозначение на символе, имя электрической цепи.
@@ -62,6 +62,23 @@ HONGFA_PINS = (("1","COIL+"), ("3","NC_A"), ("4","COM_A"), ("5","NO_A"),
                ("12","COIL−"), ("10","NC_B"), ("9","COM_B"), ("8","NO_B"))
 
 
+def direct_design():
+    """Ревизия D. Только коллекторы Q1–Q3 выходят на J2. Q4/Q5 шунтируют базы."""
+    design = {ref: spec for ref, spec in parts.items() if ref.startswith(("U", "J", "C")) or ref in ("R7", "R8")}
+    def stage(qn, series, bias, command, base, collector, x, y, resistance):
+        design[f"Q{qn}"] = ("BC337-40", x, y, [("1", "C", collector), ("2", "B", base), ("3", "E", "GND")])
+        design[f"R{series}"] = (resistance, x, y+20, [("1", "1", command), ("2", "2", base)])
+        design[f"R{bias}"] = ("47 kΩ", x, y+40, [("1", "1", base), ("2", "2", "GND")])
+    for i, (signal, x) in enumerate([("UP", 98), ("DOWN", 167), ("LIGHT", 236)], 1):
+        stage(i, i, i+3, signal+"_EN", "B_"+signal, signal, x, 96, "330 Ω")
+    stage(4, 9, 11, "DOWN_EN", "B_LOCK_UP", "B_UP", 98, 29, "1 kΩ")
+    stage(5, 10, 12, "UP_EN", "B_LOCK_DOWN", "B_DOWN", 167, 29, "1 kΩ")
+    return design
+
+
+direct_parts = direct_design()
+
+
 def q(s):
     return json.dumps(s, ensure_ascii=False)
 
@@ -86,7 +103,7 @@ def write_design(destination, project, csv_name, design):
         lib = f"Gate5V:{ref}"
         ref_prefix = ref.rstrip("0123456789")
         outline = f'(rectangle (start {xy(-10,h)}) (end {xy(10,-h)}) {stroke} (fill (type background)))'
-        npn = value == "BC337"
+        npn = value in ("BC337", "BC337-40")
         if npn:
             # База слева, коллектор справа сверху, стрелка эмиттера направлена наружу.
             def line(points, fill="none"):
@@ -127,12 +144,18 @@ def write_design(destination, project, csv_name, design):
   (property "Value" {q(value)} (at {xy(x,y+h+2)} 0) {font})
   {' '.join(instancepins)}
   (instances (project "{project}" (path "/{root}" (reference "{ref}") (unit 1)))))''')
-    for x, label in [(26, "Питание, ESP32, радио"), (98, "K1 · вверх"), (167, "K2 · вниз"), (236, "Клеммы и свет")]:
+    direct = "K1" not in design
+    title = "Открытый коллектор · BC337-40" if direct else design["K1"][0]
+    revision = "D-OC" if direct else "C-BC337"
+    note = ("Q1–Q3 замыкают J2 на GND. Q4 и Q5 блокируют встречную команду. Проверить токи входов."
+            if direct else "Q1 и Q2 — BC337. Q3 — AO3400A для LIGHT. J2 замыкается на GND.")
+    for x, label in [(26, "Питание, ESP32, радио"), (98, "Q1 / Q4 · вверх" if direct else "K1 · вверх"),
+                     (167, "Q2 / Q5 · вниз" if direct else "K2 · вниз"), (236, "Клеммы и свет")]:
         body.append(f'(text {q(label)} (at {xy(x,9)} 0) (effects (font (size 2 2))) (uuid "{uid(label)}"))')
     (destination / f"{project}.kicad_sch").write_text(
         f'''(kicad_sch (version 20230121) (generator eeschema)
   (uuid "{root}") (paper "A3")
-  (title_block (title "Контроллер ворот · 5 В · {design['K1'][0]}") (rev "C-BC337") (comment 1 "Q1 и Q2 — BC337. Q3 — AO3400A для LIGHT. J2 замыкается на GND."))
+  (title_block (title "Контроллер ворот · 5 В · {title}") (rev "{revision}") (comment 1 "{note}"))
   (lib_symbols\n''' + "\n".join(libs) + ")\n" + "\n".join(body)
         + '\n  (sheet_instances (path "/" (page "1")))\n)\n', encoding="utf-8")
     with (destination / csv_name).open("w", newline="", encoding="utf-8") as file:
@@ -143,6 +166,8 @@ def write_design(destination, project, csv_name, design):
 
 
 def generate(destination=HERE):
+    write_design(destination, PROJECT+"-direct", "wiring-direct.csv", direct_parts)
+    (destination / "direct-drivers.svg").write_text(direct_drivers_svg(direct_parts), encoding="utf-8")
     write_design(destination, PROJECT, "wiring.csv", parts)
     hongfa = parts.copy()
     for ref in ("K1", "K2"):

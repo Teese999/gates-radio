@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import esp32_devkit30 as devkit
-from export_schematic import parts as schematic  # электрическая схема новой ревизии
+from export_schematic import parts as relay_parts, direct_parts
 
 BOARD = dict(width=100, depth=70, thickness=1.6, pitch=2.54, cols=37, rows=25,
              mounts=[[3.3, 3.3], [96.7, 3.3], [96.7, 66.7], [3.3, 66.7]])
@@ -28,6 +28,16 @@ STAGES = [
 ]
 
 
+DIRECT_STAGES = [
+    *STAGES[:2],
+    ('Выходы на минус', ['Q1','Q2','Q3','R1','R2','R3','R4','R5','R6'],
+     'Q1, Q2 и Q3 подключают к минусу только сигналы UP, DOWN и LIGHT. Все три эмиттера идут к общему GND.'),
+    ('Блокировка направлений', ['Q4','Q5','R9','R10','R11','R12'],
+     'Q4 при команде вниз блокирует Q1. Q5 при команде вверх блокирует Q2. При двух командах оба направления отпущены.'),
+    STAGES[-1],
+]
+
+
 def category(net):
     if net.startswith('+'): return 'power'
     if net == 'GND': return 'return'
@@ -41,7 +51,8 @@ def mm(hole):
             for w, n, v in zip(('width', 'depth'), ('cols', 'rows'), hole)]
 
 
-def placement():
+def placement(direct=False):
+    schematic = direct_parts if direct else relay_parts
     result = []
     def add(ref, kind, center, size, holes, title, about, extra=None):
         value, _, _, pins = schematic[ref]
@@ -65,32 +76,50 @@ def placement():
         pin=pad['id'];pad['mark']=devkit.ROWS[pin[0]][int(pin[1:])-1]
     radio = {key:(26+i%2,5+i//2) for i,key in enumerate(('GND','VCC','GDO0','CSN','SCK','MOSI','MISO','GDO2'))}
     add('U2','radio',(30.3,6.5),[26.5,14,9],radio,'Приёмник CC1101','Гнездо 2×4 и SMA справа. Порядок выводов взят из модели модуля исходного проекта. Сверить маркировку своего CC1101.')
-    for i,c in enumerate((3,13),1):
-        # Вид сверху. В паспорте G5V-2 выводы изображены со стороны пайки.
-        pins={str(n):(c+dx,row) for dx,a,b in [(0,1,16),(3,4,13),(5,6,11),(7,8,9)] for n,row in [(a,20),(b,17)]}
-        direction='вверх' if i==1 else 'вниз'
-        add(f'K{i}','relay',(c+3.5,18.5),[20.5,10.1,11.5],pins,'Реле '+direction,
-            f'Удерживает команду «{direction}» на общем минусе. Вторая группа контактов блокирует противоположное направление.')
-        add(f'D{i}','diode',(c+3.5,15),[10.16,2.7,3.8],{'1':(c+1,15),'2':(c+6,15)},
-            'Диод катушки',f'Полоса у катода. Катод подключён к +5 В, анод к коллектору Q{i}.')
-    for i,c in enumerate((24,29,34),1):
-        role=('ключ реле вверх','ключ реле вниз','ключ света')[i-1]
-        holes = {'1':(c-1,15),'2':(c,15),'3':(c+1,15)}
-        if i < 3:
-            control_net=schematic[f'R{i}'][3][0][2]
-            gpio=next(mark for _,mark,net in schematic['U1'][3] if net==control_net)
-            add(f'Q{i}','npn',(c,15),[4.8,3.8,7.6],holes,'BC337 · '+role,
-                f'Держите TO-92 плоской гранью к себе и ножками вниз. Слева коллектор (1) к K{i}, в центре база (2) через R{i} к {gpio}, справа эмиттер (3) на GND. Крайние ножки разведены под шаг 2,54 мм.')
-        else:
-            add('Q3','mos',(c,14),[8.0,7.5,4.0],holes,'AO3400A · '+role,
-                'SOT-23 на переходнике G/S/D с шагом 2,54 мм. Перед подключением проверить напряжение и ток LIGHT и распиновку переходника.')
-        a=c-1
-        contact='базы' if i<3 else 'затвора'
-        series='Ограничивает ток базы BC337.' if i<3 else 'Последовательно между IO27 и затвором Q3.'
-        bias='Между базой и эмиттером BC337. Удерживает реле выключенным при сбросе ESP32.' if i<3 else 'Между затвором и истоком Q3. Удерживает свет выключенным при сбросе ESP32.'
-        for ri,row,desc,about in ((i,18,'Резистор '+contact,series),(i+3,20,'Подтяжка '+contact,bias)):
-            add(f'R{ri}','res',(a+1.5,row),[7.62,2.15,2.6],{'1':(a,row),'2':(a+3,row)},desc,
-                about)
+    if direct:
+        # Координаты служат исходными точками поиска. Расстановка и повороты в placements.json.
+        stages = [
+            (1, 1, 4,  4, 16, 'Вверх', 'J2.1 / UP'),
+            (2, 2, 5,  9, 16, 'Вниз', 'J2.2 / DOWN'),
+            (3, 3, 6, 14, 16, 'Свет', 'J2.3 / LIGHT'),
+            (4, 9, 11, 19, 16, 'Запрет движения вверх', 'база Q1'),
+            (5,10, 12, 24, 16, 'Запрет движения вниз', 'база Q2'),
+        ]
+        for i, series, bias, col, row, role, target in stages:
+            net=schematic[f'R{series}'][3][0][2]
+            gpio=next(mark for _,mark,n in schematic['U1'][3] if n==net)
+            add(f'Q{i}','npn',(col,row),[4.8,3.8,7.6],{str(k):(col+k-2,row) for k in (1,2,3)},
+                f'BC337-40 · {role}', f'Плоской гранью к себе, ножками вниз. Слева коллектор (1) — {target}, в центре база (2) через R{series} к {gpio}, справа эмиттер (3) на GND.')
+            for ri,dy,title,about in [(series,2,'Резистор базы',f'От {gpio} к базе Q{i}.'),
+                                       (bias,4,'Подтяжка базы',f'От базы Q{i} к GND. При сбросе ключ закрыт.')]:
+                add(f'R{ri}','res',(col+.5,row+dy),[7.62,2.15,2.6],{'1':(col-1,row+dy),'2':(col+2,row+dy)},title,about)
+    else:
+        for i,c in enumerate((3,13),1):
+            # Вид сверху. В паспорте G5V-2 выводы изображены со стороны пайки.
+            pins={str(n):(c+dx,row) for dx,a,b in [(0,1,16),(3,4,13),(5,6,11),(7,8,9)] for n,row in [(a,20),(b,17)]}
+            direction='вверх' if i==1 else 'вниз'
+            add(f'K{i}','relay',(c+3.5,18.5),[20.5,10.1,11.5],pins,'Реле '+direction,
+                f'Удерживает команду «{direction}» на общем минусе. Вторая группа контактов блокирует противоположное направление.')
+            add(f'D{i}','diode',(c+3.5,15),[10.16,2.7,3.8],{'1':(c+1,15),'2':(c+6,15)},
+                'Диод катушки',f'Полоса у катода. Катод подключён к +5 В, анод к коллектору Q{i}.')
+        for i,c in enumerate((24,29,34),1):
+            role=('ключ реле вверх','ключ реле вниз','ключ света')[i-1]
+            holes = {'1':(c-1,15),'2':(c,15),'3':(c+1,15)}
+            if i < 3:
+                control_net=schematic[f'R{i}'][3][0][2]
+                gpio=next(mark for _,mark,net in schematic['U1'][3] if net==control_net)
+                add(f'Q{i}','npn',(c,15),[4.8,3.8,7.6],holes,'BC337 · '+role,
+                    f'Держите TO-92 плоской гранью к себе и ножками вниз. Слева коллектор (1) к K{i}, в центре база (2) через R{i} к {gpio}, справа эмиттер (3) на GND. Крайние ножки разведены под шаг 2,54 мм.')
+            else:
+                add('Q3','mos',(c,14),[8.0,7.5,4.0],holes,'AO3400A · '+role,
+                    'SOT-23 на переходнике G/S/D с шагом 2,54 мм. Перед подключением проверить напряжение и ток LIGHT и распиновку переходника.')
+            a=c-1
+            contact='базы' if i<3 else 'затвора'
+            series='Ограничивает ток базы BC337.' if i<3 else 'Последовательно между IO27 и затвором Q3.'
+            bias='Между базой и эмиттером BC337. Удерживает реле выключенным при сбросе ESP32.' if i<3 else 'Между затвором и истоком Q3. Удерживает свет выключенным при сбросе ESP32.'
+            for ri,row,desc,about in ((i,18,'Резистор '+contact,series),(i+3,20,'Подтяжка '+contact,bias)):
+                add(f'R{ri}','res',(a+1.5,row),[7.62,2.15,2.6],{'1':(a,row),'2':(a+3,row)},desc,
+                    about)
     for i,row in ((7,23),(8,25)):
         add(f'R{i}','empty',(33.5,row),[7.62,2.15,0],{'1':(32,row),'2':(35,row)},
             'Место под подтяжку','Оставлено пустым до выбора датчика. Предусмотрена подтяжка входа к 3,3 В.')
@@ -112,6 +141,8 @@ def topology(components):
     nets = {}
     pads = {}
     offsets = {}
+    # В новой версии резерв можно пропустить целиком, не прерывая питание CC1101.
+    optional = {'J3','R7','R8'} if any(c['ref']=='Q4' for c in components) else set()
     for c in components:
         for p in c['pins']:
             pos=tuple(2*(i-1) for i in p['hole'])
@@ -149,15 +180,16 @@ def topology(components):
         raise ValueError(f'Нет пути {net} {a} {b}')
     result={}
     for net,ends in sorted(nets.items(),key=lambda item:(len(item[1]),item[0])):
-        ends=sorted(ends);linked=[ends[0]];free=ends[1:];paths=[]
+        ends=sorted(ends,key=lambda e:(e[0] in optional,e));linked=[ends[0]];free=ends[1:];paths=[]
         while free:
-            _,a,b=min((abs(a[2][0]-b[2][0])+abs(a[2][1]-b[2][1]),a,b) for a in linked for b in free)
+            _,_,a,b=min((b[0] in optional,abs(a[2][0]-b[2][0])+abs(a[2][1]-b[2][1]),a,b) for a in linked for b in free)
             route=path(a[2],b[2],net)
             for s in route:occupied[s]=net
             reduced=[route[0]]
             for p,q,r in zip(route,route[1:],route[2:]):
                 if tuple(q[i]-p[i] for i in range(3))!=tuple(r[i]-q[i] for i in range(3)):reduced.append(q)
             reduced.append(route[-1]); wire=dict(ends=[list(a[:2]),list(b[:2])],points=reduced)
+            if b[0] in optional: wire['optional']=True
             if a[2] in offsets or b[2] in offsets: wire['offsets']=[offsets.get(t,[0,0]) for t in (a[2],b[2])]
             paths.append(wire)
             linked.append(b);free.remove(b)
@@ -182,16 +214,16 @@ def measurements(nets):
                 adjacent=sum(adjacent_bridge(w) for n in nets.values() for w in n['paths']))
 
 
-def model(variant='omron'):
+def model(variant='direct'):
     from footprints import RELAYS, assemble, templates
     if variant=='original':
         comp=placement(); name='Исходная · Omron'; trials=None
     else:
         trials=json.loads(Path(__file__).with_name('placements.json').read_text())[variant]
-        comp=assemble(templates(variant),trials['poses']); name=RELAYS[variant][0]
+        comp=assemble(templates(variant),trials['poses']); name='Без реле · BC337-40' if variant=='direct' else RELAYS[variant][0]
     nets=topology(comp)
     for n in nets.values():
         for wire in n['paths']:wire['length_mm']=round(length_mm(wire),3)
-    return dict(board=BOARD, components=comp, nets=nets, groups=GROUPS, stages=STAGES,
+    return dict(board=BOARD, components=comp, nets=nets, groups=GROUPS, stages=DIRECT_STAGES if variant=='direct' else STAGES,
                 variant=variant,title=name,metrics=measurements(nets),trials=trials and trials['routed'],
                 seeds=trials and trials['seeds'])

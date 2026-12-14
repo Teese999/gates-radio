@@ -107,7 +107,7 @@ function npn(c,g){
  s.bezierCurveTo(a,b*.49,a*.56,b,0,b);s.bezierCurveTo(-a*.56,b,-a,b*.49,-a,-b*.22);
  s.quadraticCurveTo(-a,-b*.89,-a*.81,-b);s.closePath();
  extrude(g,s,mats.ic,0,base,0,h-base-.06,.06);
- const mark=inscription(g,0,base+2.55,b+.07,3.65,1.2,['BC337']);mark.rotation.x=0;
+ const mark=inscription(g,0,base+2.55,b+.07,3.65,1.2,[c.value]);mark.rotation.x=0;
  // Снизу прямые ножки входят через плату в площадки. Выше крайние сходятся к шагу корпуса 1,27 мм.
  for(const p of c.pins){
   const [x,z]=pinLocal(c,p), neck=(Number(p.id)-2)*1.27, mid=V(neck,2.35,z);
@@ -126,7 +126,7 @@ function axial(c,g){
  rod(g,V(a,-.08,z),V(a,y,z),.25,mats.lead);rod(g,V(b,-.08,z),V(b,y,z),.25,mats.lead);rod(g,V(a,y,z),V(b,y,z),.24,mats.lead);
  function tube(x,r,len,m){const obj=cylinder(g,x,y,z,r,len,m);obj.rotation.z=Math.PI/2}
  if(c.kind==='diode'){tube(middle,1.25,5.45,mats.dark);tube(middle-1.88,1.30,.72,mats.silver)}
- else {tube(middle,.99,5.1,material(0xc4a97b));const bands=c.ref.match(/^R[123]$/)?[0xdf8639,0xdf8639,0x714730,0xc3a24e]:[0xe9c355,0x996caa,0xde8c3d,0xc3a24e];bands.forEach((b,i)=>tube(middle-1.72+i*1.03,1.008,.34,material(b)))}
+ else {tube(middle,.99,5.1,material(0xc4a97b));const bands={'330 Ω':[0xdf8639,0xdf8639,0x714730,0xc3a24e],'1 kΩ':[0x714730,0x181818,0xcc3a2b,0xc3a24e],'47 kΩ':[0xe9c355,0x996caa,0xdf8639,0xc3a24e]}[c.value];bands.forEach((b,i)=>tube(middle-1.72+i*1.03,1.008,.34,material(b)))}
 }
 function cap(c,g){if(c.kind==='electro'){const [w,,h]=c.size;cylinder(g,0,.32,0,w*.48,.6,mats.dark);cylinder(g,0,h/2+.3,0,w/2,h-.6,material(0x263e47));cylinder(g,0,h+.04,0,w*.46,.2,mats.silver);
  for(const a of [-.8,.8]){const cut=box(g,0,h+.15,0,3.5,.06,.12,mats.dark);cut.rotation.y=a}
@@ -212,18 +212,25 @@ function render(){frame=0;if(!renderer)return;if(fly){const k=Math.min(1,(perfor
  form.target.lerpVectors(fly.startTarget,V(0,3.8,0),s);if(k>=1)fly=null}
  setCamera();renderer.render(scene,camera);projectTags();if(fly)invalidate()}
 function invalidate(){if(!frame&&renderer)frame=requestAnimationFrame(render)}
-function view(name,animate=true){state.view=name;const preset={iso:[.34,.72],top:[0,.0001],bottom:[Math.PI,Math.PI-.0001]}[name];
+function leaveCloseup(){
+ if(state.closeup){state.closeup=null;for(const g of partMesh.values())g.visible=state.layers.parts}
+}
+function view(name,animate=true){leaveCloseup();state.view=name;const preset={iso:[.34,.72],top:[0,.0001],bottom:[Math.PI,Math.PI-.0001]}[name];
  let delta=preset[0]-form.theta;delta=Math.atan2(Math.sin(delta),Math.cos(delta));const to=[form.theta+delta,preset[1],1];
  if(animate&&renderer&&!matchMedia('(prefers-reduced-motion: reduce)').matches)fly={from:[form.theta,form.phi,form.zoom],to,t0:performance.now(),startTarget:form.target.clone()};
  else{fly=null;[form.theta,form.phi,form.zoom]=to;form.target.set(0,3.8,0)}
  document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.view===name)));
  $('viewname').textContent=({iso:'Общий вид',top:'Сторона компонентов',bottom:'Сторона пайки · зеркально'})[name];invalidate()}
-function manual(){fly=null;state.view='free';document.querySelectorAll('[data-view]').forEach(e=>e.setAttribute('aria-pressed','false'));$('viewname').textContent='Свободный вид'}
+function manual(){leaveCloseup();fly=null;state.view='free';document.querySelectorAll('[data-view]').forEach(e=>e.setAttribute('aria-pressed','false'));$('viewname').textContent='Свободный вид'}
 function focusPart(c){
  manual();form.target.set(c.center[0]-B.width/2,c.size[2]*.48,c.center[1]-B.depth/2);
  form.theta=.2-(c.turn||0)*Math.PI/2;form.phi=c.kind==='npn'?1.03:.7;
  form.zoom=Math.min(5,Math.max(1.25,53/Math.max(...c.size)));
- $('viewname').textContent=c.ref+' · крупный план';invalidate();
+ if(c.kind==='npn'){
+  // В тесном ряду соседний TO-92 перекрывает выводы и маркировку выбранного корпуса.
+  state.closeup=c.ref;refreshScene();
+ }
+ $('viewname').textContent=c.ref+' · крупный план'+(state.closeup?' · отдельно':'');invalidate();
 }
 function zoom(f){fly=null;form.zoom=Math.min(5,Math.max(.5,form.zoom*f));invalidate()}
 function size(){if(!renderer)return;const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();invalidate()}
@@ -296,9 +303,10 @@ function showCard(){
  }
  wrap.append(list);
  if(f.type==='nets'){const n=data.nets[f.id],detail=mk('details','wire-detail');detail.append(mk('summary','','Длины перемычек · мм'));
- for(const w of n.paths)detail.append(mk('p','',w.ends.map(e=>e.join('.')).join(' → ')+' · '+numeric(w.length_mm,1)));wrap.append(detail)}
+ for(const w of n.paths)detail.append(mk('p','',w.ends.map(e=>e.join('.')).join(' → ')+' · '+numeric(w.length_mm,1)+(w.optional?' · резерв':'')));wrap.append(detail)}
 }
 function choose(type,id){
+ if(state.closeup)view('iso',false);
  state.focus=type?{type,id}:null;
  if(type==='parts'||type==='steps'){state.layers.parts=true;if(state.view==='bottom')view('iso')}
  if(type==='nets'){state.layers[data.nets[id].group]=true;if(state.view!=='bottom')view('bottom')}
@@ -330,7 +338,7 @@ function refreshScene(){
   const p=pins.get(end.join('/'));markPin(p);if(data.nets[f.id].ends.length<=5){const [x,z]=pinWorld(p);tag(end[0]+' · '+p.id,V(x,-B.thickness-.85,z))}
  }}
  for(const ref of refs){const c=parts.get(ref);if(state.layers.parts){outline(c);tag(ref,V(c.center[0]-B.width/2,c.size[2]+.55,c.center[1]-B.depth/2))}for(const p of c.pins)if(p.net)selected.add(p.net)}
- for(const g of partMesh.values())g.visible=state.layers.parts;
+ for(const [ref,g] of partMesh)g.visible=state.layers.parts&&(!state.closeup||state.closeup===ref);
  for(const [name,g] of wireMesh){
   const m=wireMaterials.get(name),dim=selected.size>0&&!selected.has(name);g.visible=state.layers[data.nets[name].group];
   if(m.transparent!==dim){m.transparent=dim;m.needsUpdate=true}m.color.set(dim?'#53716a':colorNet(name));m.opacity=dim ? .10 : 1;m.depthWrite=!dim;if(g.children[2])g.children[2].visible=!dim;m.emissive.setHex(0);
@@ -342,11 +350,15 @@ function refreshScene(){
 function initUI(){
  const select=$('layout');for(const [id,m] of Object.entries(models.variants)){const op=new Option(m.title+(id==='afe'?' · своя сверловка':''),id);select.add(op)}select.value=layoutId;
  document.body.dataset.layout=layoutId;
+ const direct=layoutId==='direct';
+ $('hardware-type').textContent=direct?'ESP32 · CC1101 · 5 × BC337-40':'Архив · 2 реле';
+ $('assembly').hidden=!direct;
  select.onchange=()=>{const url=new URL(location.href);url.searchParams.set('layout',select.value);url.searchParams.set('view',state.view==='free'?'iso':state.view);location.assign(url.href)};
  const m=data.metrics;
  $('wire-total').textContent=numeric(m.total_mm/1000,2)+' м';$('wire-max').textContent=numeric(m.max_mm/10,1)+' см';
- $('wire-note').textContent=m.count+' перемычек · длиннее 5 см — '+m.over50+'. Без запаса на пайку.';$('fit-note').hidden=layoutId!=='afe';
- document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(state.focus&&state.focus.type!==b.dataset.tab){state.focus=null;document.body.dataset.focus='';refreshScene()}tab(b.dataset.tab);$('inspector').scrollTop=0});
+ const spare=Object.values(data.nets).flatMap(n=>n.paths).filter(w=>w.optional).length;
+ $('wire-note').textContent=(spare?(m.count-spare)+' основных перемычек + '+spare+' для резерва':m.count+' перемычек')+' · длиннее 5 см — '+m.over50+'. Без запаса на пайку.';$('fit-note').hidden=layoutId!=='afe';
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(state.focus&&state.focus.type!==b.dataset.tab){if(state.closeup)view('iso',false);state.focus=null;document.body.dataset.focus='';refreshScene()}tab(b.dataset.tab);$('inspector').scrollTop=0});
  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
  $('plus').onclick=()=>zoom(1.22);$('minus').onclick=()=>zoom(1/1.22);
  $('reset').onclick=()=>{state.xray=false;for(const k in state.layers)state.layers[k]=true;state.focus=null;document.body.dataset.focus='';tab('parts');$('inspector').scrollTop=0;closeLayers();view('iso');refreshScene()};

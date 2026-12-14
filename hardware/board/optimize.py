@@ -22,11 +22,15 @@ def search(variant, seeds):
     def near(a,b,functions,limit):
         i,j=idx[a],idx[b]
         for fa,fb in functions: links.append((i,roles[i,fa],j,roles[j,fb],limit))
-    for k in (1,2): near('D'+str(k),'K'+str(k),[('K','COIL+'),('A','COIL−')],6)
-    for k in (1,2,3):
-        control = 'B' if k<3 else 'G'
+    if variant=='direct':
+        near('Q4','Q1',[('C','B')],5)
+        near('Q5','Q2',[('C','B')],5)
+    else:
+        for k in (1,2): near('D'+str(k),'K'+str(k),[('K','COIL+'),('A','COIL−')],6)
+    for k in range(1,6 if variant=='direct' else 4):
+        control = 'G' if k==3 and variant!='direct' else 'B'
         net = next(p['net'] for p in ts[idx[f'Q{k}']]['pins'] if p['name']==control)
-        for r in (k,k+3):
+        for r in ((k,k+3) if k<=3 else (k+5,k+7)):
             i=idx['R'+str(r)]; pin=next(p['name'] for p in ts[i]['pins'] if p['net']==net)
             near('R'+str(r),'Q'+str(k),[(pin,control)],6)
     for k in range(1,5):
@@ -55,6 +59,8 @@ def search(variant, seeds):
             for x in range(1,38):
                 for y in range(1,26):
                     if c['ref'] in FIXED and (x,y,q)!=(*c['origin'],0): continue
+                    # Одинаковая ориентация всех пяти TO-92 упрощает ручную сборку.
+                    if variant=='direct' and c['kind']=='npn' and q: continue
                     if c['ref']=='U2' and (q!=0 or x!=26 or not 4<=y<=17): continue
                     ps,bb=geometry(i,x,y,q); l,t,r,b=bb
                     if l<1-(o[0]-.25)/PITCH or t<1-(o[1]-.25)/PITCH or r>37+(o[0]-.25)/PITCH or b>25+(o[1]-.25)/PITCH: continue
@@ -127,5 +133,6 @@ def search(variant, seeds):
 if __name__=='__main__':
     from concurrent.futures import ProcessPoolExecutor
     n=int(sys.argv[1]) if len(sys.argv)>1 else 90
-    with ProcessPoolExecutor(max_workers=3) as pool: results=list(pool.map(search,RELAYS,[n]*len(RELAYS)))
-    (HERE/'placements.json').write_text(json.dumps(dict(zip(RELAYS,results)),indent=1)+'\n')
+    variants=('direct',*RELAYS)
+    with ProcessPoolExecutor(max_workers=3) as pool: results=list(pool.map(search,variants,[n]*len(variants)))
+    (HERE/'placements.json').write_text(json.dumps(dict(zip(variants,results)),indent=1)+'\n')

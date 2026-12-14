@@ -14,6 +14,7 @@ HW = ROOT / 'hardware'
 VIEW = HW / 'board'
 sys.path.insert(0, str(VIEW))
 from build_viewer import bundle, render
+from assembly import exports
 from devkit_drawing import pinout_svg
 from report import comparison, cutlist, drawings
 from layout import mm, model, length_mm
@@ -65,8 +66,11 @@ class BoardView5V(unittest.TestCase):
         cls.parts = {c['ref']: c for c in cls.model['components']}
         cls.pads = {(c['ref'], p['id']): tuple(p['hole']) for c in cls.parts.values() for p in c['pins']}
         cls.nets = cls.model['nets']
-        with (HW / 'wiring.csv').open(encoding='utf-8') as f:
+        with (HW / ('wiring-direct.csv' if cls.variant=='direct' else 'wiring.csv')).open(encoding='utf-8') as f:
             rows=list(csv.DictReader(f))
+        if cls.variant=='direct':
+            cls.wiring = {(r['ref'],r['pin']):(r['net'],r['function']) for r in rows}
+            return
         plus,minus,contacts=cls.relays[cls.variant];c,n,o=contacts[0];C,N,O=contacts[1]
         remap=dict(zip(('1','16','4','6','8','13','11','9'),(plus,minus,c,n,o,C,N,O)))
         cls.wiring = {(r['ref'],remap[r['pin']] if r['ref'] in ('K1','K2') else r['pin']): (r['net'],r['function']) for r in rows}
@@ -75,9 +79,9 @@ class BoardView5V(unittest.TestCase):
         actual = {(c['ref'], p['id']): (p['net'], p['name'])
                   for c in self.parts.values() for p in c['pins'] if p['net']}
         self.assertEqual(self.wiring, actual)
-        self.assertEqual(len(actual), 80)
+        self.assertEqual(len(actual), 78 if self.variant=="direct" else 80)
         self.assertEqual({ref for ref, pin in actual}, set(self.parts))
-        self.assertEqual(len(self.parts), 24)
+        self.assertEqual(len(self.parts), 26 if self.variant=="direct" else 24)
         self.assertEqual({c['ref'] for c in self.parts.values() if not c['populated']}, {'R7', 'R8'})
         stages = [ref for _, refs, _ in self.model['stages'] for ref in refs]
         self.assertEqual(Counter(stages), Counter(self.parts.keys()))
@@ -133,6 +137,7 @@ class BoardView5V(unittest.TestCase):
         for c in self.parts.values():
             x,y=c['center'];w,h=c.get('bounds',c['size'])[:2]
             self.assertTrue(0<=x-w/2<=x+w/2<=board['width'] and 0<=y-h/2<=y+h/2<=board['depth'])
+        if self.variant=='direct':return
         for ref in ('K1','K2'):
             dxs, height, pins=self.geometry[self.variant]; pins=pins.split(); comp=self.parts[ref]; q=comp.get('turn',0)
             pad={p['id']:p for p in comp['pins']}
@@ -208,6 +213,68 @@ class BoardView5V(unittest.TestCase):
         self.assertAlmostEqual(sum(lengths),stats['total_mm'],places=3)
         self.assertAlmostEqual(max(lengths),stats['max_mm'],places=3)
         self.assertEqual(sum(v>50 for v in lengths),stats['over50'])
+
+
+class DirectBoard(BoardView5V):
+    variant='direct'
+
+    def test_output_packages_and_orientation(self):
+        for i,net in enumerate(('UP','DOWN','LIGHT','B_UP','B_DOWN'),1):
+            c=self.parts[f'Q{i}']
+            self.assertEqual((c['kind'],c['value'],c['turn']),('npn','BC337-40',0))
+            pins=c['pins']
+            names=[(x['id'],x['name'],x['net']) for x in pins]
+            base=('B_UP','B_DOWN','B_LIGHT','B_LOCK_UP','B_LOCK_DOWN')[i-1]
+            self.assertEqual(names,list(zip('123','CBE',(net,base,'GND'))))
+            x,y=pins[0]['hole']
+            self.assertEqual([p['hole'] for p in pins],[[x+j,y] for j in range(3)])
+        self.assertFalse(any(c['kind'] in {'relay','mos','diode'} for c in self.parts.values()))
+
+    def test_contact_interlock(self):
+        # Вычисляем установившееся состояние из реальных цепей CSV, без подстановки целевой функции.
+        nets={k:v[0] for k,v in self.wiring.items()}
+        for i in (1,2,3,4,5):
+            q=f'Q{i}';r=f'R{i if i<=3 else i+5}';b=f'R{i+3 if i<=3 else i+7}'
+            self.assertEqual(nets[q,'2'],nets[r,'2'])
+            self.assertEqual(nets[q,'2'],nets[b,'1'])
+            self.assertEqual(nets[b,'2'],'GND')
+            self.assertEqual(self.parts[b]['value'],'47 kΩ')
+            self.assertEqual(self.parts[r]['value'],'330 Ω' if i<=3 else '1 kΩ')
+        for up,down,light in itertools.product((False,True),repeat=3):
+            high={nets['U1',pin] for pin,state in zip(('A8','A7','A6'),(up,down,light)) if state}
+            driven={nets[r,'2'] for r in ('R1','R2','R3','R9','R10') if nets[r,'1'] in high}
+            low={'GND'}
+            for i in (4,5,1,2,3):
+                q=f'Q{i}'
+                if nets[q,'2'] in driven-low:low.add(nets[q,'1'])
+            self.assertEqual([nets['J2',str(i)] in low for i in (1,2,3)],
+                             [up and not down, down and not up, light])
+            self.assertFalse({'+5V','+3V3'} & low)
+
+    def test_assembly_without_reserve(self):
+        files=exports(self.model,(HW/'direct-drivers.svg').read_text())
+        for name,content in files.items():self.assertEqual((VIEW/name).read_text(),content)
+        rows=list(csv.DictReader(files['assembly.csv'].splitlines()))
+        self.assertEqual([int(r['wire']) for r in rows],list(range(1,57)))
+        self.assertEqual([int(r['wire']) for r in rows if int(r['optional'])],list(range(50,57)))
+        reserve={'R7','R8','J3'}
+        fixed={e for e in self.wiring if e[0] not in reserve}
+        edges={}
+        for row in rows:
+            a,b=[tuple(row[k].split('.')) for k in ('from','to')]
+            for k,e in zip(('from','to'),(a,b)):
+                self.assertEqual(self.pads[e],(int(row[k+'_col']),int(row[k+'_row'])))
+                self.assertEqual(self.wiring[e][0],row['net'])
+            self.assertEqual(row['optional']=='1',bool({a[0],b[0]} & reserve))
+            if row['optional']=='0':
+                edges.setdefault(a,set()).add(b);edges.setdefault(b,set()).add(a)
+        for net in self.nets:
+            ends={p for p in fixed if self.wiring[p][0]==net}
+            live={next(iter(ends))}
+            for _ in ends:
+                live.update(*(edges.get(p,set()) for p in list(live)))
+            self.assertEqual(live,ends)
+        self.assertEqual(len(edges),len(fixed)-2)  # FB_A/B остаются только на U1.
 
 
 class HongfaBoard(BoardView5V): variant='hongfa'

@@ -83,7 +83,7 @@ struct SystemState {
   int outputPower;
   uint32_t gateOpenCount;
 
-  // Максимальное удержание реле, с. При истечении оба контакта размыкаются.
+  // Лимит движения в секундах. По истечении оба выхода отпускаются.
   int gateOpenSec = 3;
   int gateCloseSec = 3;
 

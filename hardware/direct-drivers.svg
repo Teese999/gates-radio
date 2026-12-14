@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="circuit" width="1080" height="574" viewBox="0 0 1080 574" role="img" aria-labelledby="title description">
+<title id="title">Три выхода с открытым коллектором и взаимная блокировка</title>
+<desc id="description">Q1, Q2 и Q3 замыкают управляющие входы на GND. Сигнал вниз через Q4 блокирует Q1. Сигнал вверх через Q5 блокирует Q2.</desc>
+<style>.circuit text{font:14px system-ui,sans-serif;fill:#173c36}.circuit .head{font-size:22px;font-weight:700}.circuit .tag{font-weight:700}.circuit .label{font:600 13px ui-monospace,monospace}.circuit .small{font-size:12px;fill:#42655f}.wire,.symbol{fill:none;stroke:#284f49;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.block{stroke:#ad5719}.circuit .ink{fill:#934711}.node{fill:#173c36}.component{fill:white;stroke:#284f49;stroke-width:2}</style>
+<defs><g id="npn">
+<path class="wire" d="M16 0H63 M105 0H201 M121 0V37 M121 71V88 M231 30V88"/>
+<rect class="component" x="63" y="-7" width="42" height="14"/><rect class="component" x="114" y="37" width="14" height="34"/>
+<circle class="symbol" cx="215" cy="0" r="28"/><path class="symbol" d="M201 -16V16 M201 -9L231 -30 M201 9L231 30"/>
+<path class="node" d="M229 29l-13 -4 5 -7z"/><path class="symbol" d="M110 88h22m-18 5h14m-10 5h6 M220 88h22m-18 5h14m-10 5h6"/>
+<circle class="node" cx="121" cy="0" r="3"/><circle class="node" cx="16" cy="0" r="3"/>
+<text x="192" y="-33" class="small">1 · C</text><text x="159" y="-10" class="small">2 · B</text><text x="239" y="40" class="small">3 · E</text><text x="245" y="95" class="small">GND</text>
+</g></defs>
+<rect class="circuit" width="1080" height="574" rx="14" fill="#eff5f1"/>
+<text x="23" y="34" class="head">BC337-40 · управление по минусу</text><text x="1055" y="33" text-anchor="end" class="tag">J1.1 +5 В → VIN　 ·　 J1.2 → GND</text>
+<g transform="translate(16 54)"><rect width="344" height="461" rx="10" fill="#fff" stroke="#bfd3cb"/>
+<text x="16" y="32" class="head">Вверх</text><text x="326" y="31" text-anchor="end" class="label">J2.1 · UP</text>
+<path class="wire" d="M231 89V57H325"/><circle class="node" cx="325" cy="57" r="4"/>
+<g transform="translate(0 119)"><use href="#npn"/>
+<text x="11" y="-21" class="label">IO25</text><text x="61" y="-21" class="small">R1 · 330 Ом</text>
+<text x="105" y="59" text-anchor="end" class="small">R4 · 47 кОм</text>
+<text x="257" y="6" class="tag">Q1</text></g>
+<path class="wire block" d="M152 119V282H231V311"/><circle cx="152" cy="119" r="3.5" class="ink"/>
+<text x="163" y="252" class="ink label">B_UP</text><text x="16" y="252" class="ink tag">Блокировка</text>
+<g transform="translate(0 341)"><use href="#npn"/>
+<text x="11" y="-21" class="label">IO26</text><text x="61" y="-21" class="small">R9 · 1 кОм</text>
+<text x="105" y="59" text-anchor="end" class="small">R11 · 47 кОм</text>
+<text x="257" y="6" class="tag">Q4</text></g>
+</g>
+<g transform="translate(368 54)"><rect width="344" height="461" rx="10" fill="#fff" stroke="#bfd3cb"/>
+<text x="16" y="32" class="head">Вниз</text><text x="326" y="31" text-anchor="end" class="label">J2.2 · DOWN</text>
+<path class="wire" d="M231 89V57H325"/><circle class="node" cx="325" cy="57" r="4"/>
+<g transform="translate(0 119)"><use href="#npn"/>
+<text x="11" y="-21" class="label">IO26</text><text x="61" y="-21" class="small">R2 · 330 Ом</text>
+<text x="105" y="59" text-anchor="end" class="small">R5 · 47 кОм</text>
+<text x="257" y="6" class="tag">Q2</text></g>
+<path class="wire block" d="M152 119V282H231V311"/><circle cx="152" cy="119" r="3.5" class="ink"/>
+<text x="163" y="252" class="ink label">B_DOWN</text><text x="16" y="252" class="ink tag">Блокировка</text>
+<g transform="translate(0 341)"><use href="#npn"/>
+<text x="11" y="-21" class="label">IO25</text><text x="61" y="-21" class="small">R10 · 1 кОм</text>
+<text x="105" y="59" text-anchor="end" class="small">R12 · 47 кОм</text>
+<text x="257" y="6" class="tag">Q5</text></g>
+</g>
+<g transform="translate(720 54)"><rect width="344" height="461" rx="10" fill="#fff" stroke="#bfd3cb"/>
+<text x="16" y="32" class="head">Свет</text><text x="326" y="31" text-anchor="end" class="label">J2.3 · LIGHT</text>
+<path class="wire" d="M231 89V57H325"/><circle class="node" cx="325" cy="57" r="4"/>
+<g transform="translate(0 119)"><use href="#npn"/>
+<text x="11" y="-21" class="label">IO27</text><text x="61" y="-21" class="small">R3 · 330 Ом</text>
+<text x="105" y="59" text-anchor="end" class="small">R6 · 47 кОм</text>
+<text x="257" y="6" class="tag">Q3</text></g>
+<path d="M18 238H326" stroke="#c4d6ce"/><text x="16" y="271" class="tag">Свет работает независимо</text>
+<text x="16" y="298">60 с от последнего старта.</text><text x="16" y="339" class="tag">Обе команды движения</text>
+<text x="16" y="365">Q4 и Q5 отводят ток баз Q1 и Q2</text><text x="16" y="387">на GND. Оба выхода отпущены.</text>
+<text x="16" y="430" class="small">Выходы подключают только к входам команд.</text>
+</g>
+<text x="23" y="550" class="tag">Плоской стороной к себе, ножками вниз · 1 коллектор · 2 база · 3 эмиттер</text>
+<text x="1055" y="550" text-anchor="end" class="ink tag">Не соединять J2 с плюсом питания.</text></svg>

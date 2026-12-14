@@ -16,17 +16,17 @@
 
 ## Ветка нового привода 5 В
 
-Q1 и Q2 — выводные NPN BC337, 1=C, 2=B, 3=E. Базы соединены с GPIO через 330 Ом и с GND через 47 кОм. Только Q3 для LIGHT остаётся AO3400A на переходнике. Для выбранных Hongfa HFD3/5 2Z собирать по `hardware/gate-5v-hongfa.kicad_sch` и `hardware/wiring-hongfa.csv`. Вариант `gate-5v.kicad_sch` использует другие номера выводов реле Omron. Обе схемы и рисунок каскадов пересобирает `python3 hardware/export_schematic.py`.
+В ревизии D все выходы без реле. Для монтажа используйте [отдельный лист](hardware/board/assembly.html), [PDF](hardware/board/assembly.pdf), `hardware/gate-5v-direct.kicad_sch` и `hardware/wiring-direct.csv`. Все пять BC337-40 выводные, 1=C, 2=B, 3=E. Базы Q1–Q3 подключены к GPIO через 330 Ом, Q4 и Q5 через 1 кОм к GPIO26 и GPIO25 соответственно. Между каждой базой и GND стоит 47 кОм. Q4 и Q5 прижимают базы Q1 и Q2 к GND при встречной команде. Схемы и рисунки пересобирает `python3 hardware/export_schematic.py`.
 
-Интерактивная [3D-модель платы](hardware/board/index.html) собирается скриптом `python3 hardware/board/build_viewer.py` из геометрии и цепей. Модель сравнивает Omron, Hongfa, AFE на 5 В и исходную компоновку на плате 100 × 70 мм. У реле разные распиновки. [Сравнение разводки](hardware/board/comparison.md) и CSV создаются из тех же маршрутов. Подробности в [описании модели](hardware/board/README.md).
+[3D-модель](hardware/board/index.html), монтажный HTML и CSV собирает `python3 hardware/board/build_viewer.py`. Для сборки достаточно перемычек 01–49, резерв 50–56 оставлен на листе 10. Четыре старые раскладки на реле сохранены [для сравнения](hardware/board/comparison.md). Пересборка печатного PDF описана в [руководстве](hardware/board/README.md).
 
 U1 в этой ветке — ESP32 DevKit V1 CP2102 USB-C, 2×15. При USB слева A1 = VIN, B1 = 3V3, оба вторых контакта — GND. Распиновка выведена из `hardware/esp32_devkit30.py`. Между рядами модели принято 25,4 мм, экземпляр не измерен.
 
-Актуальная схема и назначение клемм в [hardware/connections.md](hardware/connections.md). Источник пинов прошивки в `include/BoardPins.h`. Питание +5 В и GND поступает с внешней платы, CC1101 получает 3,3 В от DevKit. Два реле с катушками 5 В замыкают UP и DOWN на общий минус. Q3 отдельно замыкает LIGHT на минус на 60 с от начала каждого движения.
+Актуальная схема и назначение клемм в [hardware/connections.md](hardware/connections.md). Источник пинов прошивки в `include/BoardPins.h`. Питание +5 В и GND поступает с внешней платы, CC1101 получает 3,3 В от DevKit. Q1 и Q2 замыкают UP и DOWN на общий минус. Токи трёх входов внешней платы пока неизвестны. Q3 отдельно замыкает LIGHT на минус на 60 с от начала каждого движения.
 
 | Функция | GPIO |
 |---|---|
-| K1 вверх / K2 вниз / Q3 свет | 25 / 26 / 27 |
+| Q1 вверх / Q2 вниз / Q3 свет | 25 / 26 / 27 |
 | Резерв FB_A / FB_B, без опроса | 32 / 33 |
 | CC1101 CSN / GDO0 / GDO2 | 21 / 19 / 23 |
 | CC1101 SCK / MISO / MOSI | 18 / 5 / 22 |
@@ -99,7 +99,7 @@ ASK/OOK, полный профиль **Momentum AM270**: **битрейт 3.7937
 
 ## Веб-API (HTTP :80, WebSocket :81)
 
-`GET/POST /api/keys`, `/api/keys/learn|stop|status|delete|update`, `/api/wifi/scan|connect`, `/api/frequency[/set]`, `/api/cc1101/config`, `/api/gate/trigger`, `GET/POST /api/gate/config` (лимиты удержания реле, с). WebSocket-события: `log`, `key_received`, `key_added`, `wifi_status`. Статика — из SPIFFS. Wi-Fi: всегда AP `SmartGate-5V` / `12345678` (`192.168.4.1`) + mDNS `smartgate-5v.local`; при сохранённых креды — коннект к роутеру.
+`GET/POST /api/keys`, `/api/keys/learn|stop|status|delete|update`, `/api/wifi/scan|connect`, `/api/frequency[/set]`, `/api/cc1101/config`, `/api/gate/trigger`, `GET/POST /api/gate/config` (лимиты удержания выходов, с). WebSocket-события: `log`, `key_received`, `key_added`, `wifi_status`. Статика — из SPIFFS. Wi-Fi: всегда AP `SmartGate-5V` / `12345678` (`192.168.4.1`) + mDNS `smartgate-5v.local`; при сохранённых креды — коннект к роутеру.
 
 ## Известные ограничения / TODO
 

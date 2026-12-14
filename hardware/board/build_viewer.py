@@ -8,9 +8,8 @@ HERE = Path(__file__).resolve().parent
 
 
 def bundle():
-    variants={key:model(key) for key in (*RELAYS,'original')}
-    winner=min(('omron','hongfa'),key=lambda k:variants[k]['metrics']['total_mm'])
-    return dict(default=winner,variants=variants)
+    variants={key:model(key) for key in ('direct',*RELAYS,'original')}
+    return dict(default='direct',variants=variants)
 
 
 def render(models=None):

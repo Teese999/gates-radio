@@ -1,6 +1,6 @@
 #pragma once
 
-// ESP32 DevKit, ревизия с внешним питанием 5 В. GPIO управляют затворами.
+// ESP32 DevKit, ревизия с внешним питанием 5 В. GPIO управляют ключами активным высоким уровнем.
 namespace BoardPins {
 constexpr int Up = 25;
 constexpr int Down = 26;

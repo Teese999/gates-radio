@@ -23,50 +23,51 @@ a{color:#005a77;text-underline-offset:.18em}.links{display:flex;flex-wrap:wrap;g
 @media print{body{background:white}main{padding:0}.panel,.card{break-inside:avoid}.controls,.links{display:none}}
 </style></head><body><main>
 <header><div class="kicker">ESP32 DEVKIT V1 · 30 PIN · CC1101 · РЕВИЗИЯ 5 В</div>
-<h1>Блок управления воротами</h1><p class="lead">Отдельная плата уже питает привод и лампу. Этот блок удерживает нужный управляющий провод на общем минусе. Размыкание контакта останавливает движение.</p>
-<a class="view3d" href="hardware/board/index.html"><img src="hardware/board/preview.webp" alt=""><span><strong>Открыть плату в 3D</strong><em>Четыре раскладки, провода со стороны пайки и длины перемычек</em></span><b aria-hidden="true">↗</b></a></header>
+<h1>Блок управления воротами</h1><p class="lead">Отдельная плата уже питает привод и лампу. Этот блок удерживает нужный управляющий провод на общем минусе. При отпускании провода движение прекращается.</p>
+<div class="links"><a href="hardware/board/assembly.html"><strong>Собрать на макетке по шагам</strong></a><a href="hardware/board/assembly.pdf">Монтажный лист · PDF</a><a href="hardware/board/assembly.csv">Перемычки · CSV</a></div>
+<a class="view3d" href="hardware/board/index.html"><img src="hardware/board/preview.webp" alt=""><span><strong>Открыть плату в 3D</strong><em>Без реле · пять BC337-40 · вид со стороны пайки и подсветка цепей</em></span><b aria-hidden="true">↗</b></a></header>
 <div class="intro">
-<section class="card"><small>J1 · ВХОД</small><h2>Питание от готовой платы</h2><div class="ports"><span class="port">1 &nbsp;+5 В</span><span class="port">2 &nbsp;GND</span></div><p>+5 В идут на VIN (U1.A1) 30-контактного DevKit и катушки K1/K2. От вывода 3V3 (U1.B1) питается CC1101.</p></section>
+<section class="card"><small>J1 · ВХОД</small><h2>Питание от готовой платы</h2><div class="ports"><span class="port">1 &nbsp;+5 В</span><span class="port">2 &nbsp;GND</span></div><p>+5 В идут на VIN (U1.A1) 30-контактного DevKit. От вывода 3V3 (U1.B1) питается CC1101.</p></section>
 <section class="card"><small>J2 · ВЫХОДЫ</small><h2>Три провода управления</h2><div class="ports"><span class="port">1 &nbsp;Вверх</span><span class="port">2 &nbsp;Вниз</span><span class="port">3 &nbsp;Свет</span></div><p>У всех трёх возврат через J1.2. При отпущенном выходе контроллер не подаёт на провод напряжение.</p></section>
 </div>
-<section class="panel diagram"><small>КОНТАКТЫ · ЛОКАЛЬНАЯ МОДЕЛЬ</small><h2>Путь от каждого провода до минуса</h2>
-<p class="note">NO замыкается при включении реле, NC размыкается. Выберите положение катушек. Переключатели ниже меняют только рисунок.</p>
+<section class="panel diagram"><small>КОМАНДЫ ESP32 · ЛОКАЛЬНАЯ МОДЕЛЬ</small><h2>Путь от каждого провода до минуса</h2>
+<p class="note">При двух командах движения Q4 и Q5 блокируют оба направления. Переключатели показывают работу схемы на рисунке. С приводом они не связаны.</p>
 <div class="scroll"><svg viewBox="0 0 730 278" role="img" aria-labelledby="dt dd">
-<title id="dt">Контакты двух реле и ключ света</title><desc id="dd">Вверх проходит через NO реле K1 и NC реле K2. Вниз проходит через NO K2 и NC K1. Свет имеет отдельный транзисторный ключ на минус.</desc>
+<title id="dt">Открытые коллекторы трёх выходов</title><desc id="dd">Замыкается только одно направление. Свет работает независимо. Условные ключи показывают путь тока до общего минуса.</desc>
 <g id="up" transform="translate(0 63)"><text x="16" y="-12">Вверх</text><text x="16" y="12" class="code">J2.1</text>
-<path class="wire" d="M92 0H178 M225 0H362 M409 0H508"/><path id="upNO" class="blade" d="M178 0l44 -15"/><path id="upNC" class="blade" d="M362 0h47"/>
-<g class="terminal"><circle cx="92" cy="0" r="4"/><circle cx="178" cy="0" r="3"/><circle cx="225" cy="0" r="3"/><circle cx="362" cy="0" r="3"/><circle cx="409" cy="0" r="3"/></g>
-<text x="164" y="-24" class="code">K1 · NO</text><text x="348" y="-24" class="code">K2 · NC</text><text x="535" y="5" class="state">Разомкнут</text></g>
+<path class="wire" d="M92 0H265 M312 0H508"/><path id="upSwitch" class="blade" d="M265 0l44 -15"/>
+<g class="terminal"><circle cx="92" cy="0" r="4"/><circle cx="265" cy="0" r="3"/><circle cx="312" cy="0" r="3"/></g>
+<text x="227" y="-24" class="code">Q1 · C → E</text><text x="535" y="5" class="state">Отпущен</text></g>
 <g id="down" transform="translate(0 146)"><text x="16" y="-12">Вниз</text><text x="16" y="12" class="code">J2.2</text>
-<path class="wire" d="M92 0H178 M225 0H362 M409 0H508"/><path id="downNO" class="blade" d="M178 0l44 -15"/><path id="downNC" class="blade" d="M362 0h47"/>
-<g class="terminal"><circle cx="92" cy="0" r="4"/><circle cx="178" cy="0" r="3"/><circle cx="225" cy="0" r="3"/><circle cx="362" cy="0" r="3"/><circle cx="409" cy="0" r="3"/></g>
-<text x="164" y="-24" class="code">K2 · NO</text><text x="348" y="-24" class="code">K1 · NC</text><text x="535" y="5" class="state">Разомкнут</text></g>
+<path class="wire" d="M92 0H265 M312 0H508"/><path id="downSwitch" class="blade" d="M265 0l44 -15"/>
+<g class="terminal"><circle cx="92" cy="0" r="4"/><circle cx="265" cy="0" r="3"/><circle cx="312" cy="0" r="3"/></g>
+<text x="227" y="-24" class="code">Q2 · C → E</text><text x="535" y="5" class="state">Отпущен</text></g>
 <g id="lamp" transform="translate(0 229)"><text x="16" y="-12">Свет</text><text x="16" y="12" class="code">J2.3</text>
 <path class="wire" d="M92 0H265 M312 0H508"/><path id="lampSwitch" class="blade" d="M265 0l44 -15"/>
 <g class="terminal"><circle cx="92" cy="0" r="4"/><circle cx="265" cy="0" r="3"/><circle cx="312" cy="0" r="3"/></g>
-<text x="227" y="-24" class="code">Q3 · D ↔ S</text><text x="535" y="5" class="state">Разомкнут</text></g>
+<text x="227" y="-24" class="code">Q3 · C → E</text><text x="535" y="5" class="state">Разомкнут</text></g>
 <path class="wire" d="M508 63V251m-10 0h20m-16 5h12m-9 5h6"/><text x="535" y="262" class="code">GND · J1.2</text></svg></div>
-<div class="controls"><fieldset id="coils"><legend>Положение реле</legend>
-<label><input type="radio" name="coil" value="0" checked> Оба отпущены</label>
-<label><input type="radio" name="coil" value="1"> Только K1</label>
-<label><input type="radio" name="coil" value="2"> Только K2</label>
-<label><input type="radio" name="coil" value="3"> Оба включены</label></fieldset>
+<div class="controls"><fieldset id="drive"><legend>Сигналы на GPIO25 и GPIO26</legend>
+<label><input type="radio" name="command" value="0" checked> Стоп</label>
+<label><input type="radio" name="command" value="1"> Вверх</label>
+<label><input type="radio" name="command" value="2"> Вниз</label>
+<label><input type="radio" name="command" value="3"> Обе команды</label></fieldset>
 <label><input type="checkbox" id="light"> Замкнуть ключ света на рисунке</label></div>
 <p class="status" id="summary" aria-live="polite">Оба направления отпущены. Свет выключен.</p>
 </section>
-<section class="panel"><small>Q1 И Q2 · ВЫВОДНЫЕ TO-92</small><h2>Как ESP32 включает катушки</h2>
-<p>GPIO25 включает реле «вверх», GPIO26 — «вниз». В каждом канале BC337 замыкает катушку на GND. У Hongfa HFD3/5 вывод 1 катушки идёт к +5 В, вывод 12 — к коллектору. У Omron это выводы 1 и 16.</p>
-<a href="hardware/relay-drivers.svg" aria-label="Открыть схему обоих ключей BC337 в полном размере"><img src="hardware/relay-drivers.svg" width="800" height="312" style="display:block;width:100%;height:auto" alt="Два BC337 с резисторами базы 330 Ом, подтяжками 47 кОм и защитными диодами 1N4007"></a></section>
-<div class="bottom"><section class="card"><small>СВЕТ · IO27</small><h2>Минута от старта</h2><p>При начале движения вверх или вниз отдельный AO3400A (Q3) замыкает провод света на 60 секунд. Стоп не продлевает свет. Новый старт начинает минуту заново. Перед подключением к внешней плате проверьте напряжение и ток линии LIGHT.</p></section>
-<section class="card"><small>J3 · GND / IO32 / IO33</small><h2>Резерв для конца хода</h2><p>Тип датчика ещё не выбран. Входы пока свободны. По истечении лимита прошивка отпускает реле. Положение ворот остаётся неизвестным.</p></section></div>
-<footer class="links"><a href="hardware/shopping-5v.md">Что докупить</a><a href="hardware/connections.md">Распиновка и проверка</a><a href="hardware/gate-5v-hongfa.kicad_sch" download>KiCad · Hongfa</a><a href="hardware/wiring-hongfa.csv" download>Цепи Hongfa · CSV</a><a href="hardware/gate-5v.kicad_sch" download>KiCad · Omron</a></footer>
+<section class="panel"><small>Q1–Q5 · ВЫВОДНЫЕ TO-92</small><h2>Как подключить пять BC337-40</h2>
+<p>GPIO25 включает Q1 и блокирует Q2 через Q5. GPIO26 включает Q2 и блокирует Q1 через Q4. Внешние провода UP, DOWN и LIGHT идут на коллекторы Q1, Q2 и Q3. Напряжение на отпущенных линиях задаёт внешняя плата.</p>
+<a href="hardware/direct-drivers.svg" aria-label="Открыть схему пяти транзисторов"><img src="hardware/direct-drivers.svg" width="1080" height="574" style="display:block;width:100%;height:auto" alt="Три выхода с открытым коллектором и перекрёстная блокировка направлений на Q4 и Q5"></a></section>
+<div class="bottom"><section class="card"><small>СВЕТ · IO27</small><h2>Минута от старта</h2><p>При начале движения Q3 замыкает провод света на 60 секунд. Стоп не продлевает свет. Новый старт начинает минуту заново. До подключения привода проверьте токи всех трёх командных входов.</p></section>
+<section class="card"><small>J3 · GND / IO32 / IO33</small><h2>Резерв для конца хода</h2><p>Тип датчика ещё не выбран. Входы пока свободны. По истечении лимита прошивка отпускает выход. Положение ворот остаётся неизвестным.</p></section></div>
+<footer class="links"><a href="hardware/shopping-5v.md">Что докупить</a><a href="hardware/connections.md">Распиновка и проверка</a><a href="hardware/gate-5v-direct.kicad_sch" download>KiCad · без реле</a><a href="hardware/wiring-direct.csv" download>Цепи · CSV</a></footer>
 </main><script>
 const byId=id=>document.getElementById(id);
 function blade(id,x,closed){byId(id).setAttribute('d',closed?'M'+x+' 0h47':'M'+x+' 0l44 -15')}
 function row(id,closed){const el=byId(id);el.classList.toggle('active',closed);el.querySelector('.state').textContent=closed?'Замкнут на GND':'Разомкнут'}
-function draw(){const value=Number(document.querySelector('[name=coil]:checked').value), a=!!(value&1), b=!!(value&2), light=byId('light').checked;
-  blade('upNO',178,a);blade('upNC',362,!b);blade('downNO',178,b);blade('downNC',362,!a);blade('lampSwitch',265,light);
+function draw(){const value=Number(document.querySelector('[name=command]:checked').value), a=!!(value&1), b=!!(value&2), light=byId('light').checked;
+  blade('upSwitch',265,a&&!b);blade('downSwitch',265,b&&!a);blade('lampSwitch',265,light);
   row('up',a&&!b);row('down',b&&!a);row('lamp',light);
-  byId('summary').textContent=['Оба направления отпущены.','Провод «вверх» замкнут на минус.','Провод «вниз» замкнут на минус.','Обе катушки включены. Контакты NC разорвали оба направления.'][value]+(light?' Свет включён.':' Свет выключен.')}
+  byId('summary').textContent=['Оба направления отпущены.','Провод «вверх» замкнут на минус.','Провод «вниз» замкнут на минус.','Q4 и Q5 блокируют Q1 и Q2. Оба направления отпущены.'][value]+(light?' Свет включён.':' Свет выключен.')}
 document.querySelectorAll('input').forEach(el=>el.addEventListener('change',draw));draw();
 </script></body></html>

@@ -1,0 +1,248 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Макетка 5 В · монтаж без реле · ревизия D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#153a37;background:#e6eeea;font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+nav{z-index:5;position:sticky;top:0;display:flex;align-items:center;gap:16px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#143c38;color:#fff;box-shadow:0 2px 6px #19332c33;flex-wrap:wrap}
+select,button{font:inherit;color:inherit;cursor:pointer}select,nav button{background:#234e49;border:1px solid #799e95;border-radius:6px;padding:7px 12px}
+nav span{margin-left:auto;color:#b9f4d0}nav a{color:inherit}main{overflow:auto}
+.sheet{position:relative;width:1120px;height:790px;margin:20px auto;background:#fff;padding:24px 30px 21px;box-shadow:0 2px 12px #16352c14;break-after:page;scroll-margin-top:82px}
+.sheet:last-child{break-after:auto}.sheet>header{height:82px;display:flex;justify-content:space-between;border-top:4px solid #164f44;padding-top:13px;align-items:flex-start}
+h1,h2,p{margin:0}h1{font-size:30px;letter-spacing:-.7px;line-height:1.2}small,.tag{font:650 12px/1.55 ui-monospace,Menlo,monospace;letter-spacing:1.05px;color:#427467}
+.page{font-size:17px;font-weight:650;display:flex;align-items:center;gap:15px}.page b{font:700 29px ui-monospace,Menlo,monospace;padding-left:15px;border-left:1px solid #b2c7bf}
+.sheet>footer{position:absolute;bottom:19px;left:30px;right:30px;border-top:1px solid #b8cbc2;display:flex;justify-content:space-between;padding-top:10px;font-size:12px;color:#3d625a}
+.area{display:grid;grid-template-columns:780px 262px;gap:18px;align-items:start}.grid{width:100%;height:auto;display:block}.grid text{font-family:ui-monospace,Menlo,monospace;text-anchor:middle;dominant-baseline:central;font-weight:600;user-select:none}
+aside{padding:10px 0 0}.gridbox{border:1px solid #c9dcd3;border-radius:9px;overflow:hidden}.under{font-size:14px;display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:#315d52}
+h2{font-size:18px;letter-spacing:-.3px}.note{border-radius:8px;background:#eef5f1;padding:10px 12px;margin-top:10px;font-size:13.6px;line-height:1.38}.note strong{display:block;color:#175847;margin-bottom:3px}.caution{color:#7d4017;background:#fdf2e4}.caution strong{color:#8b471d}
+.comp{display:flex;gap:6px;justify-content:space-between;font-size:14px;margin:0;padding:6px 0;border-bottom:1px solid #dae6df}.comp b{font-weight:620}.code,td, .ends{font:600 13px ui-monospace,Menlo,monospace}
+.wirelist{display:grid;grid-template-columns:1fr;margin-top:6px;gap:0}.pick{display:grid;grid-template-columns:32px 1fr 1fr 19px;gap:4px;align-items:center;cursor:pointer;min-height:46px;border-bottom:1px solid #d5e0dc;padding:3px 4px}
+.pick:hover,.pick.selected{background:#e8f4ed}.pick.selected{box-shadow:inset 3px 0 var(--wire)}.pick button{border:0;background:transparent;display:contents;text-align:left}.pick b,.pick strong{background:var(--wire);color:white;display:flex;width:27px;height:26px;justify-content:center;align-items:center;border-radius:6px;font:650 13px ui-monospace,monospace}
+.pick .ends span{display:block;font:normal 12px/1.5 ui-monospace,monospace;color:#435c58}.pick input{width:15px;height:15px;accent-color:#196246;margin:0}.pick:has(input:checked) .ends{text-decoration:line-through;color:#638179}
+.pick:focus-within{outline:2px solid #45876d}.key{display:grid;grid-template-columns:32px 1fr 1fr 19px;gap:4px;padding:6px 4px;background:#edf3ef;font-size:12px;font-weight:600;margin-top:9px}
+.grid .route{cursor:pointer;transition:opacity .1s}.focus .route:not(.selected){opacity:.11}.focus .route.selected .trace{stroke-width:4.7}
+.tables{display:grid;grid-template-columns:1.04fr 1fr;gap:28px}.tables h2{margin-bottom:8px}table{width:100%;border-collapse:collapse;text-align:left}
+td,th{padding:4px 9px;border-bottom:1px solid #d7e3dd}th{font-size:13px;background:#e4efe9}
+tr:nth-child(even){background:#f6faf8}.tables .note{margin:8px 0}.tables .note+h2{margin-top:16px}.tables p{line-height:1.44}.diagram>svg{width:94%;display:block;margin:0 auto 6px;height:auto}.tests{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.tests .note{margin:0;font-size:13px}
+@page{size:A4 landscape;margin:0}
+@media print{html,body{background:white;margin:0;padding:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}nav{display:none}main{overflow:visible}.sheet{margin:0;box-shadow:none}.focus .route:not(.selected){opacity:1}.pick.selected{background:white;box-shadow:none}.pick:has(input:checked) .ends{text-decoration:none;color:inherit}}
+</style></head>
+<body><nav><b>Макетка 5 В</b><select id="jump" aria-label="Перейти к листу"></select><span id="done"></span><button onclick="print()">Печать</button><a href="index.html">3D ↗</a></nav>
+<main id="pages"></main>
+<template id="circuit"><svg xmlns="http://www.w3.org/2000/svg" class="circuit" width="1080" height="574" viewBox="0 0 1080 574" role="img" aria-labelledby="title description">
+<title id="title">Три выхода с открытым коллектором и взаимная блокировка</title>
+<desc id="description">Q1, Q2 и Q3 замыкают управляющие входы на GND. Сигнал вниз через Q4 блокирует Q1. Сигнал вверх через Q5 блокирует Q2.</desc>
+<style>.circuit text{font:14px system-ui,sans-serif;fill:#173c36}.circuit .head{font-size:22px;font-weight:700}.circuit .tag{font-weight:700}.circuit .label{font:600 13px ui-monospace,monospace}.circuit .small{font-size:12px;fill:#42655f}.wire,.symbol{fill:none;stroke:#284f49;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.block{stroke:#ad5719}.circuit .ink{fill:#934711}.node{fill:#173c36}.component{fill:white;stroke:#284f49;stroke-width:2}</style>
+<defs><g id="npn">
+<path class="wire" d="M16 0H63 M105 0H201 M121 0V37 M121 71V88 M231 30V88"/>
+<rect class="component" x="63" y="-7" width="42" height="14"/><rect class="component" x="114" y="37" width="14" height="34"/>
+<circle class="symbol" cx="215" cy="0" r="28"/><path class="symbol" d="M201 -16V16 M201 -9L231 -30 M201 9L231 30"/>
+<path class="node" d="M229 29l-13 -4 5 -7z"/><path class="symbol" d="M110 88h22m-18 5h14m-10 5h6 M220 88h22m-18 5h14m-10 5h6"/>
+<circle class="node" cx="121" cy="0" r="3"/><circle class="node" cx="16" cy="0" r="3"/>
+<text x="192" y="-33" class="small">1 · C</text><text x="159" y="-10" class="small">2 · B</text><text x="239" y="40" class="small">3 · E</text><text x="245" y="95" class="small">GND</text>
+</g></defs>
+<rect class="circuit" width="1080" height="574" rx="14" fill="#eff5f1"/>
+<text x="23" y="34" class="head">BC337-40 · управление по минусу</text><text x="1055" y="33" text-anchor="end" class="tag">J1.1 +5 В → VIN　 ·　 J1.2 → GND</text>
+<g transform="translate(16 54)"><rect width="344" height="461" rx="10" fill="#fff" stroke="#bfd3cb"/>
+<text x="16" y="32" class="head">Вверх</text><text x="326" y="31" text-anchor="end" class="label">J2.1 · UP</text>
+<path class="wire" d="M231 89V57H325"/><circle class="node" cx="325" cy="57" r="4"/>
+<g transform="translate(0 119)"><use href="#npn"/>
+<text x="11" y="-21" class="label">IO25</text><text x="61" y="-21" class="small">R1 · 330 Ом</text>
+<text x="105" y="59" text-anchor="end" class="small">R4 · 47 кОм</text>
+<text x="257" y="6" class="tag">Q1</text></g>
+<path class="wire block" d="M152 119V282H231V311"/><circle cx="152" cy="119" r="3.5" class="ink"/>
+<text x="163" y="252" class="ink label">B_UP</text><text x="16" y="252" class="ink tag">Блокировка</text>
+<g transform="translate(0 341)"><use href="#npn"/>
+<text x="11" y="-21" class="label">IO26</text><text x="61" y="-21" class="small">R9 · 1 кОм</text>
+<text x="105" y="59" text-anchor="end" class="small">R11 · 47 кОм</text>
+<text x="257" y="6" class="tag">Q4</text></g>
+</g>
+<g transform="translate(368 54)"><rect width="344" height="461" rx="10" fill="#fff" stroke="#bfd3cb"/>
+<text x="16" y="32" class="head">Вниз</text><text x="326" y="31" text-anchor="end" class="label">J2.2 · DOWN</text>
+<path class="wire" d="M231 89V57H325"/><circle class="node" cx="325" cy="57" r="4"/>
+<g transform="translate(0 119)"><use href="#npn"/>
+<text x="11" y="-21" class="label">IO26</text><text x="61" y="-21" class="small">R2 · 330 Ом</text>
+<text x="105" y="59" text-anchor="end" class="small">R5 · 47 кОм</text>
+<text x="257" y="6" class="tag">Q2</text></g>
+<path class="wire block" d="M152 119V282H231V311"/><circle cx="152" cy="119" r="3.5" class="ink"/>
+<text x="163" y="252" class="ink label">B_DOWN</text><text x="16" y="252" class="ink tag">Блокировка</text>
+<g transform="translate(0 341)"><use href="#npn"/>
+<text x="11" y="-21" class="label">IO25</text><text x="61" y="-21" class="small">R10 · 1 кОм</text>
+<text x="105" y="59" text-anchor="end" class="small">R12 · 47 кОм</text>
+<text x="257" y="6" class="tag">Q5</text></g>
+</g>
+<g transform="translate(720 54)"><rect width="344" height="461" rx="10" fill="#fff" stroke="#bfd3cb"/>
+<text x="16" y="32" class="head">Свет</text><text x="326" y="31" text-anchor="end" class="label">J2.3 · LIGHT</text>
+<path class="wire" d="M231 89V57H325"/><circle class="node" cx="325" cy="57" r="4"/>
+<g transform="translate(0 119)"><use href="#npn"/>
+<text x="11" y="-21" class="label">IO27</text><text x="61" y="-21" class="small">R3 · 330 Ом</text>
+<text x="105" y="59" text-anchor="end" class="small">R6 · 47 кОм</text>
+<text x="257" y="6" class="tag">Q3</text></g>
+<path d="M18 238H326" stroke="#c4d6ce"/><text x="16" y="271" class="tag">Свет работает независимо</text>
+<text x="16" y="298">60 с от последнего старта.</text><text x="16" y="339" class="tag">Обе команды движения</text>
+<text x="16" y="365">Q4 и Q5 отводят ток баз Q1 и Q2</text><text x="16" y="387">на GND. Оба выхода отпущены.</text>
+<text x="16" y="430" class="small">Выходы подключают только к входам команд.</text>
+</g>
+<text x="23" y="550" class="tag">Плоской стороной к себе, ножками вниз · 1 коллектор · 2 база · 3 эмиттер</text>
+<text x="1055" y="550" text-anchor="end" class="ink tag">Не соединять J2 с плюсом питания.</text></svg>
+</template>
+<script id="data" type="application/json">{"groups":[{"name":"Питание модулей","note":"Сначала прозвоните +5 В и 3,3 В. Шины разделены. На VCC радиомодуля подают только 3,3 В.","wires":[{"id":1,"net":"+5V","a":["C1.1",3,19],"b":["C2.1",3,21],"points":[[4,36,0],[4,40,0]],"mm":6.92,"optional":false},{"id":2,"net":"+5V","a":["C2.1",3,21],"b":["J1.1",3,24],"points":[[4,40,1],[4,46,1]],"mm":12.16,"optional":false},{"id":3,"net":"+5V","a":["C1.1",3,19],"b":["U1.A1",3,3],"points":[[4,36,1],[4,25,1],[5,25,1],[5,4,1],[4,4,1]],"mm":47.72,"optional":false},{"id":4,"net":"+3V3","a":["C3.1",25,10],"b":["C4.1",27,10],"points":[[48,18,0],[49,18,0],[49,19,0],[52,19,0],[52,18,0]],"mm":9.46,"optional":false},{"id":5,"net":"+3V3","a":["C4.1",27,10],"b":["U2.VCC",27,12],"points":[[52,18,1],[52,22,1]],"mm":9.62,"optional":false},{"id":6,"net":"+3V3","a":["C3.1",25,10],"b":["U1.B1",3,13],"points":[[48,18,0],[47,18,0],[47,19,0],[15,19,0],[15,19,1],[15,23,1],[13,23,1],[13,23,0],[4,23,0],[4,24,0]],"mm":68.04,"optional":false}]},{"name":"Общий минус · 1 из 2","note":"Начните у входа J1. Все точки на этом листе входят в одну цепь GND.","wires":[{"id":7,"net":"GND","a":["C1.2",4,19],"b":["C2.2",4,21],"points":[[6,36,0],[6,40,0]],"mm":6.92,"optional":false},{"id":8,"net":"GND","a":["C2.2",4,21],"b":["J1.2",5,24],"points":[[6,40,0],[8,40,0],[8,46,0]],"mm":12.0,"optional":false},{"id":9,"net":"GND","a":["J1.2",5,24],"b":["R4.2",7,24],"points":[[8,46,0],[12,46,0]],"mm":6.92,"optional":false},{"id":10,"net":"GND","a":["C1.2",4,19],"b":["Q4.3",9,19],"points":[[6,36,1],[11,36,1],[11,37,1],[15,37,1],[15,36,1],[16,36,1]],"mm":19.78,"optional":false},{"id":11,"net":"GND","a":["Q4.3",9,19],"b":["Q1.3",9,17],"points":[[16,36,0],[16,32,0]],"mm":6.92,"optional":false},{"id":12,"net":"GND","a":["Q1.3",9,17],"b":["R5.2",12,17],"points":[[16,32,0],[22,32,0]],"mm":9.46,"optional":false},{"id":13,"net":"GND","a":["Q1.3",9,17],"b":["R11.2",6,15],"points":[[16,32,1],[16,29,1],[13,29,1],[13,28,1],[10,28,1]],"mm":17.24,"optional":false},{"id":14,"net":"GND","a":["R11.2",6,15],"b":["U1.B2",4,13],"points":[[10,28,0],[6,28,0],[6,24,0]],"mm":12.0,"optional":false}]},{"name":"Общий минус · 2 из 2","note":"Проверьте связь всех пяти эмиттеров, обоих GND платы ESP32 и GND радиомодуля с J1.2.","wires":[{"id":15,"net":"GND","a":["R5.2",12,17],"b":["Q5.3",16,19],"points":[[22,32,0],[27,32,0],[27,37,0],[30,37,0],[30,36,0]],"mm":19.62,"optional":false},{"id":16,"net":"GND","a":["Q5.3",16,19],"b":["Q2.3",16,21],"points":[[30,36,1],[30,40,1]],"mm":9.62,"optional":false},{"id":17,"net":"GND","a":["Q2.3",16,21],"b":["R12.2",17,21],"points":[[30,40,0],[32,40,0]],"mm":4.38,"optional":false},{"id":18,"net":"GND","a":["R12.2",17,21],"b":["Q3.3",21,21],"points":[[32,40,1],[35,40,1],[35,41,1],[39,41,1],[39,40,1],[40,40,1]],"mm":17.24,"optional":false},{"id":19,"net":"GND","a":["Q3.3",21,21],"b":["R6.2",22,19],"points":[[40,40,0],[42,40,0],[42,36,0]],"mm":9.46,"optional":false},{"id":20,"net":"GND","a":["U1.B2",4,13],"b":["U1.A2",4,3],"points":[[6,24,1],[6,4,1]],"mm":29.94,"optional":false},{"id":21,"net":"GND","a":["R6.2",22,19],"b":["C3.2",24,10],"points":[[42,36,2],[46,36,2],[46,27,2],[51,27,2],[51,23,2],[46,23,2],[46,18,2]],"mm":47.88,"optional":false},{"id":22,"net":"GND","a":["C3.2",24,10],"b":["C4.2",26,10],"points":[[46,18,0],[46,17,0],[50,17,0],[50,18,0]],"mm":9.46,"optional":false},{"id":23,"net":"GND","a":["C4.2",26,10],"b":["U2.GND",26,12],"points":[[50,18,1],[50,22,1]],"mm":9.62,"optional":false}]},{"name":"Радиомодуль CC1101","note":"Сверьте подписи своего модуля с листом 02. На виде снизу гребёнка зеркальна. Не меняйте местами MISO и MOSI.","wires":[{"id":24,"net":"RF_CSN","a":["U1.B11",13,13],"b":["U2.CSN",27,13],"points":[[24,24,0],[25,24,0],[25,25,0],[52,25,0],[52,24,0]],"mm":39.94,"optional":false},{"id":25,"net":"RF_GDO0","a":["U1.B10",12,13],"b":["U2.GDO0",26,13],"points":[[22,24,0],[23,24,0],[23,23,0],[50,23,0],[50,24,0]],"mm":39.94,"optional":false},{"id":26,"net":"RF_GDO2","a":["U1.B15",17,13],"b":["U2.GDO2",27,15],"points":[[32,24,1],[32,27,1],[51,27,1],[51,28,1],[52,28,1]],"mm":35.02,"optional":false},{"id":27,"net":"RF_SCK","a":["U1.B9",11,13],"b":["U2.SCK",26,14],"points":[[20,24,2],[21,24,2],[21,25,2],[50,25,2],[50,26,2]],"mm":47.88,"optional":false},{"id":28,"net":"RF_MISO","a":["U1.B8",10,13],"b":["U2.MISO",26,15],"points":[[18,24,0],[19,24,0],[19,25,0],[24,25,0],[24,26,0],[49,26,0],[49,27,0],[50,27,0],[50,28,0]],"mm":47.56,"optional":false},{"id":29,"net":"RF_MOSI","a":["U1.B14",16,13],"b":["U2.MOSI",27,14],"points":[[30,24,1],[31,24,1],[31,23,1],[33,23,1],[33,25,1],[51,25,1],[51,26,1],[52,26,1]],"mm":37.56,"optional":false}]},{"name":"Команды и клеммы","note":"Только коллекторы Q1, Q2 и Q3 идут к J2. Между контактами J2 и питанием +5 В перемычек нет.","wires":[{"id":30,"net":"UP_EN","a":["R1.1",11,15],"b":["R10.1",12,16],"points":[[20,28,0],[20,29,0],[22,29,0],[22,30,0]],"mm":6.92,"optional":false},{"id":31,"net":"UP_EN","a":["R1.1",11,15],"b":["U1.A8",10,3],"points":[[20,28,1],[20,25,1],[19,25,1],[19,4,1],[18,4,1]],"mm":37.56,"optional":false},{"id":32,"net":"DOWN_EN","a":["R2.1",10,21],"b":["R9.1",10,16],"points":[[18,40,1],[18,37,1],[19,37,1],[19,30,1],[18,30,1]],"mm":19.78,"optional":false},{"id":33,"net":"DOWN_EN","a":["R9.1",10,16],"b":["U1.A7",9,3],"points":[[18,30,1],[18,25,1],[17,25,1],[17,4,1],[16,4,1]],"mm":40.1,"optional":false},{"id":34,"net":"LIGHT_EN","a":["R3.1",19,15],"b":["U1.A6",8,3],"points":[[36,28,0],[21,28,0],[21,27,0],[15,27,0],[15,23,0],[14,23,0],[14,4,0]],"mm":60.26,"optional":false},{"id":35,"net":"UP","a":["J2.1",13,24],"b":["Q1.1",7,17],"points":[[24,46,0],[13,46,0],[13,35,0],[12,35,0],[12,32,0]],"mm":34.86,"optional":false},{"id":36,"net":"DOWN","a":["J2.2",15,24],"b":["Q2.1",14,21],"points":[[28,46,0],[26,46,0],[26,40,0]],"mm":12.0,"optional":false},{"id":37,"net":"LIGHT","a":["J2.3",17,24],"b":["Q3.1",19,21],"points":[[32,46,0],[36,46,0],[36,40,0]],"mm":14.54,"optional":false}]},{"name":"Вверх и блокировка Q1","note":"При команде вниз Q4 отводит ток базы Q1 на минус. Не пропустите связь между коллектором Q4 и базой Q1.","wires":[{"id":38,"net":"B_UP","a":["Q1.2",8,17],"b":["R1.2",8,15],"points":[[14,32,0],[14,28,0]],"mm":6.92,"optional":false},{"id":39,"net":"B_UP","a":["Q1.2",8,17],"b":["Q4.1",7,19],"points":[[14,32,2],[13,32,2],[13,33,2],[12,33,2],[12,36,2]],"mm":14.86,"optional":false},{"id":40,"net":"B_UP","a":["Q4.1",7,19],"b":["R4.1",7,21],"points":[[12,36,0],[12,40,0]],"mm":6.92,"optional":false},{"id":41,"net":"B_LOCK_UP","a":["Q4.2",8,19],"b":["R9.2",10,19],"points":[[14,36,0],[15,36,0],[15,37,0],[18,37,0],[18,36,0]],"mm":9.46,"optional":false},{"id":42,"net":"B_LOCK_UP","a":["Q4.2",8,19],"b":["R11.1",6,18],"points":[[14,36,1],[14,34,1],[10,34,1]],"mm":12.16,"optional":false}]},{"name":"Вниз и свет","note":"При команде вверх Q5 блокирует Q2. Свет управляется отдельно через Q3 с GPIO27.","wires":[{"id":43,"net":"B_DOWN","a":["Q2.2",15,21],"b":["R2.2",13,21],"points":[[28,40,0],[27,40,0],[27,39,0],[24,39,0],[24,40,0]],"mm":9.46,"optional":false},{"id":44,"net":"B_DOWN","a":["R2.2",13,21],"b":["R5.1",12,20],"points":[[24,40,0],[22,40,0],[22,38,0]],"mm":6.92,"optional":false},{"id":45,"net":"B_DOWN","a":["Q2.2",15,21],"b":["Q5.1",14,19],"points":[[28,40,0],[28,38,0],[26,38,0],[26,36,0]],"mm":9.46,"optional":false},{"id":46,"net":"B_LOCK_DOWN","a":["Q5.2",15,19],"b":["R10.2",15,16],"points":[[28,36,1],[28,30,1]],"mm":12.16,"optional":false},{"id":47,"net":"B_LOCK_DOWN","a":["Q5.2",15,19],"b":["R12.1",17,18],"points":[[28,36,0],[29,36,0],[29,35,0],[32,35,0],[32,34,0]],"mm":9.46,"optional":false},{"id":48,"net":"B_LIGHT","a":["Q3.2",20,21],"b":["R6.1",19,19],"points":[[38,40,0],[37,40,0],[37,39,0],[36,39,0],[36,36,0]],"mm":9.46,"optional":false},{"id":49,"net":"B_LIGHT","a":["R6.1",19,19],"b":["R3.2",19,18],"points":[[36,36,0],[36,34,0]],"mm":4.38,"optional":false}]},{"name":"Резерв датчика","note":"Сейчас пропустите весь лист. R7 и R8 оставьте пустыми. Перед подключением датчика согласуйте уровни с входами ESP32 на 3,3 В.","wires":[{"id":50,"net":"FB_A","a":["U1.A10",12,3],"b":["R7.2",21,8],"points":[[22,4,0],[23,4,0],[23,5,0],[40,5,0],[40,14,0]],"mm":37.4,"optional":true},{"id":51,"net":"FB_A","a":["R7.2",21,8],"b":["J3.2",27,24],"points":[[40,14,1],[40,19,1],[41,19,1],[41,23,1],[53,23,1],[53,46,1],[52,46,1]],"mm":62.96,"optional":true},{"id":52,"net":"FB_B","a":["U1.A9",11,3],"b":["R8.2",21,15],"points":[[20,4,1],[20,23,1],[21,23,1],[21,26,1],[21,26,0],[23,26,0],[23,27,0],[40,27,0],[40,28,0]],"mm":60.42,"optional":true},{"id":53,"net":"FB_B","a":["R8.2",21,15],"b":["J3.3",28,24],"points":[[40,28,0],[49,28,0],[49,29,0],[54,29,0],[54,46,0]],"mm":42.48,"optional":true},{"id":54,"net":"+3V3","a":["C3.1",25,10],"b":["R7.1",21,11],"points":[[48,18,0],[48,20,0],[40,20,0]],"mm":14.54,"optional":true},{"id":55,"net":"+3V3","a":["R7.1",21,11],"b":["R8.1",21,12],"points":[[40,20,0],[40,22,0]],"mm":4.38,"optional":true},{"id":56,"net":"GND","a":["Q3.3",21,21],"b":["J3.1",26,24],"points":[[40,40,0],[40,41,0],[50,41,0],[50,46,0]],"mm":22.16,"optional":true}]}],"parts":{"U1":{"ref":"U1","kind":"esp","center":[27.14,22.3],"size":[51.0,28.0,12],"pins":[{"id":"A1","name":"VIN","net":"+5V","hole":[3,3],"mark":"VIN"},{"id":"A2","name":"GND","net":"GND","hole":[4,3],"mark":"GND"},{"id":"A3","name":"IO13","net":null,"hole":[5,3],"mark":"D13"},{"id":"A4","name":"IO12","net":null,"hole":[6,3],"mark":"D12"},{"id":"A5","name":"IO14","net":null,"hole":[7,3],"mark":"D14"},{"id":"A6","name":"IO27","net":"LIGHT_EN","hole":[8,3],"mark":"D27"},{"id":"A7","name":"IO26","net":"DOWN_EN","hole":[9,3],"mark":"D26"},{"id":"A8","name":"IO25","net":"UP_EN","hole":[10,3],"mark":"D25"},{"id":"A9","name":"IO33","net":"FB_B","hole":[11,3],"mark":"D33"},{"id":"A10","name":"IO32","net":"FB_A","hole":[12,3],"mark":"D32"},{"id":"A11","name":"IO35","net":null,"hole":[13,3],"mark":"D35"},{"id":"A12","name":"IO34","net":null,"hole":[14,3],"mark":"D34"},{"id":"A13","name":"VN","net":null,"hole":[15,3],"mark":"VN"},{"id":"A14","name":"VP","net":null,"hole":[16,3],"mark":"VP"},{"id":"A15","name":"EN","net":null,"hole":[17,3],"mark":"EN"},{"id":"B1","name":"3V3","net":"+3V3","hole":[3,13],"mark":"3V3"},{"id":"B2","name":"GND","net":"GND","hole":[4,13],"mark":"GND"},{"id":"B3","name":"IO15","net":null,"hole":[5,13],"mark":"D15"},{"id":"B4","name":"IO2","net":null,"hole":[6,13],"mark":"D2"},{"id":"B5","name":"IO4","net":null,"hole":[7,13],"mark":"D4"},{"id":"B6","name":"RX2","net":null,"hole":[8,13],"mark":"RX2"},{"id":"B7","name":"TX2","net":null,"hole":[9,13],"mark":"TX2"},{"id":"B8","name":"IO5","net":"RF_MISO","hole":[10,13],"mark":"D5"},{"id":"B9","name":"IO18","net":"RF_SCK","hole":[11,13],"mark":"D18"},{"id":"B10","name":"IO19","net":"RF_GDO0","hole":[12,13],"mark":"D19"},{"id":"B11","name":"IO21","net":"RF_CSN","hole":[13,13],"mark":"D21"},{"id":"B12","name":"RX0","net":null,"hole":[14,13],"mark":"RX0"},{"id":"B13","name":"TX0","net":null,"hole":[15,13],"mark":"TX0"},{"id":"B14","name":"IO22","net":"RF_MOSI","hole":[16,13],"mark":"D22"},{"id":"B15","name":"IO23","net":"RF_GDO2","hole":[17,13],"mark":"D23"}],"title":"ESP32 DevKit V1 · 30 выводов","value":"ESP32 DevKit V1 30P · CP2102 USB-C","about":"Два гнезда 1×15, CP2102, USB-C слева. A1 (VIN) и B1 (3V3) у USB. A2 и B2 — GND. Шаг 2,54 мм. Для модели между центрами рядов принято 25,4 мм, проверьте на своём экземпляре.","populated":true,"turn":0,"bounds":[51.0,28.0,12]},"U2":{"ref":"U2","kind":"radio","center":[78.702,36.27],"size":[26.5,14,9],"pins":[{"id":"GND","name":"GND","net":"GND","hole":[26,12]},{"id":"VCC","name":"VCC","net":"+3V3","hole":[27,12]},{"id":"GDO0","name":"GDO0","net":"RF_GDO0","hole":[26,13]},{"id":"CSN","name":"CSN","net":"RF_CSN","hole":[27,13]},{"id":"SCK","name":"SCK","net":"RF_SCK","hole":[26,14]},{"id":"MOSI","name":"MOSI","net":"RF_MOSI","hole":[27,14]},{"id":"MISO","name":"MISO","net":"RF_MISO","hole":[26,15]},{"id":"GDO2","name":"GDO2","net":"RF_GDO2","hole":[27,15]}],"title":"Приёмник CC1101","value":"CC1101 3V3","about":"Гнездо 2×4 и SMA справа. Порядок выводов взят из модели модуля исходного проекта. Сверить маркировку своего CC1101.","populated":true,"turn":0,"bounds":[26.5,14,9]},"Q1":{"ref":"Q1","kind":"npn","center":[22.06,45.16],"size":[4.8,3.8,7.6],"pins":[{"id":"1","name":"C","net":"UP","hole":[7,17]},{"id":"2","name":"B","net":"B_UP","hole":[8,17]},{"id":"3","name":"E","net":"GND","hole":[9,17]}],"title":"BC337-40 · Вверх","value":"BC337-40","about":"Плоской гранью к себе, ножками вниз. Слева коллектор (1) — J2.1 / UP, в центре база (2) через R1 к IO25, справа эмиттер (3) на GND.","populated":true,"turn":0,"bounds":[4.8,3.8,7.6]},"R1":{"ref":"R1","kind":"res","center":[25.87,40.08],"size":[7.62,2.15,2.6],"pins":[{"id":"1","name":"1","net":"UP_EN","hole":[11,15]},{"id":"2","name":"2","net":"B_UP","hole":[8,15]}],"title":"Резистор базы","value":"330 Ω","about":"От IO25 к базе Q1.","populated":true,"turn":2,"bounds":[7.62,2.15,2.6]},"R4":{"ref":"R4","kind":"res","center":[19.52,59.13],"size":[7.62,2.15,2.6],"pins":[{"id":"1","name":"1","net":"B_UP","hole":[7,21]},{"id":"2","name":"2","net":"GND","hole":[7,24]}],"title":"Подтяжка базы","value":"47 kΩ","about":"От базы Q1 к GND. При сбросе ключ закрыт.","populated":true,"turn":1,"bounds":[2.15,7.62,2.6]},"Q2":{"ref":"Q2","kind":"npn","center":[39.84,55.32],"size":[4.8,3.8,7.6],"pins":[{"id":"1","name":"C","net":"DOWN","hole":[14,21]},{"id":"2","name":"B","net":"B_DOWN","hole":[15,21]},{"id":"3","name":"E","net":"GND","hole":[16,21]}],"title":"BC337-40 · Вниз","value":"BC337-40","about":"Плоской гранью к себе, ножками вниз. Слева коллектор (1) — J2.2 / DOWN, в центре база (2) через R2 к IO26, справа эмиттер (3) на GND.","populated":true,"turn":0,"bounds":[4.8,3.8,7.6]},"R2":{"ref":"R2","kind":"res","center":[30.95,55.32],"size":[7.62,2.15,2.6],"pins":[{"id":"1","name":"1","net":"DOWN_EN","hole":[10,21]},{"id":"2","name":"2","net":"B_DOWN","hole":[13,21]}],"title":"Резистор базы","value":"330 Ω","about":"От IO26 к базе Q2.","populated":true,"turn":0,"bounds":[7.62,2.15,2.6]},"R5":{"ref":"R5","kind":"res","center":[32.22,48.97],"size":[7.62,2.15,2.6],"pins":[{"id":"1","name":"1","net":"B_DOWN","hole":[12,20]},{"id":"2","name":"2","net":"GND","hole":[12,17]}],"title":"Подтяжка базы","value":"47 kΩ","about":"От базы Q2 к GND. При сбросе ключ закрыт.","populated":true,"turn":3,"bounds":[2.15,7.62,2.6]},"Q3":{"ref":"Q3","kind":"npn","center":[52.54,55.32],"size":[4.8,3.8,7.6],"pins":[{"id":"1","name":"C","net":"LIGHT","hole":[19,21]},{"id":"2","name":"B","net":"B_LIGHT","hole":[20,21]},{"id":"3","name":"E","net":"GND","hole":[21,21]}],"title":"BC337-40 · Свет","value":"BC337-40","about":"Плоской гранью к себе, ножками вниз. Слева коллектор (1) — J2.3 / LIGHT, в центре база (2) через R3 к IO27, справа эмиттер (3) на GND.","populated":true,"turn":0,"bounds":[4.8,3.8,7.6]},"R3":{"ref":"R3","kind":"res","center":[50.0,43.89],"size":[7.62,2.15,2.6],"pins":[{"id":"1","name":"1","net":"LIGHT_EN","hole":[19,15]},{"id":"2","name":"2","net":"B_LIGHT","hole":[19,18]}],"title":"Резистор базы","value":"330 Ω","about":"От IO27 к базе Q3.","populated":true,"turn":1,"bounds":[2.15,7.62,2.6]},"R6":{"ref":"R6","kind":"res","center":[53.81,50.24],"size":[7.62,2.15,2.6],"pins":[{"id":"1","name":"1","net":"B_LIGHT","hole":[19,19]},{"id":"2","name":"2","net":"GND","hole":[22,19]}],"title":"Подтяжка базы","value":"47 kΩ","about":"От базы Q3 к GND. При сбросе ключ закрыт.","populated":true,"turn":0,"bounds":[7.62,2.15,2.6]},"Q4":{"ref":"Q4","kind":"npn","center":[22.06,50.24],"size":[4.8,3.8,7.6],"pins":[{"id":"1","name":"C","net":"B_UP","hole":[7,19]},{"id":"2","name":"B","net":"B_LOCK_UP","hole":[8,19]},{"id":"3","name":"E","net":"GND","hole":[9,19]}],"title":"BC337-40 · Запрет движения вверх","value":"BC337-40","about":"Плоской гранью к себе, ножками вниз. Слева коллектор (1) — база Q1, в центре база (2) через R9 к IO26, справа эмиттер (3) на GND.","populated":true,"turn":0,"bounds":[4.8,3.8,7.6]},"R9":{"ref":"R9","kind":"res","center":[27.14,46.43],"size":[7.62,2.15,2.6],"pins":[{"id":"1","name":"1","net":"DOWN_EN","hole":[10,16]},{"id":"2","name":"2","net":"B_LOCK_UP","hole":[10,19]}],"title":"Резистор базы","value":"1 kΩ","about":"От IO26 к базе Q4.","populated":true,"turn":1,"bounds":[2.15,7.62,2.6]},"R11":{"ref":"R11","kind":"res","center":[16.98,43.89],"size":[7.62,2.15,2.6],"pins":[{"id":"1","name":"1","net":"B_LOCK_UP","hole":[6,18]},{"id":"2","name":"2","net":"GND","hole":[6,15]}],"title":"Подтяжка базы","value":"47 kΩ","about":"От базы Q4 к GND. При сбросе ключ закрыт.","populated":true,"turn":3,"bounds":[2.15,7.62,2.6]},"Q5":{"ref":"Q5","kind":"npn","center":[39.84,50.24],"size":[4.8,3.8,7.6],"pins":[{"id":"1","name":"C","net":"B_DOWN","hole":[14,19]},{"id":"2","name":"B","net":"B_LOCK_DOWN","hole":[15,19]},{"id":"3","name":"E","net":"GND","hole":[16,19]}],"title":"BC337-40 · Запрет движения вниз","value":"BC337-40","about":"Плоской гранью к себе, ножками вниз. Слева коллектор (1) — база Q2, в центре база (2) через R10 к IO25, справа эмиттер (3) на GND.","populated":true,"turn":0,"bounds":[4.8,3.8,7.6]},"R10":{"ref":"R10","kind":"res","center":[36.03,42.62],"size":[7.62,2.15,2.6],"pins":[{"id":"1","name":"1","net":"UP_EN","hole":[12,16]},{"id":"2","name":"2","net":"B_LOCK_DOWN","hole":[15,16]}],"title":"Резистор базы","value":"1 kΩ","about":"От IO25 к базе Q5.","populated":true,"turn":0,"bounds":[7.62,2.15,2.6]},"R12":{"ref":"R12","kind":"res","center":[44.92,51.51],"size":[7.62,2.15,2.6],"pins":[{"id":"1","name":"1","net":"B_LOCK_DOWN","hole":[17,18]},{"id":"2","name":"2","net":"GND","hole":[17,21]}],"title":"Подтяжка базы","value":"47 kΩ","about":"От базы Q5 к GND. При сбросе ключ закрыт.","populated":true,"turn":1,"bounds":[2.15,7.62,2.6]},"R7":{"ref":"R7","kind":"empty","center":[55.08,26.11],"size":[7.62,2.15,0],"pins":[{"id":"1","name":"1","net":"+3V3","hole":[21,11]},{"id":"2","name":"2","net":"FB_A","hole":[21,8]}],"title":"Место под подтяжку","value":"10 kΩ · DNP","about":"Оставлено пустым до выбора датчика. Предусмотрена подтяжка входа к 3,3 В.","populated":false,"turn":3,"bounds":[2.15,7.62,0]},"R8":{"ref":"R8","kind":"empty","center":[55.08,36.27],"size":[7.62,2.15,0],"pins":[{"id":"1","name":"1","net":"+3V3","hole":[21,12]},{"id":"2","name":"2","net":"FB_B","hole":[21,15]}],"title":"Место под подтяжку","value":"10 kΩ · DNP","about":"Оставлено пустым до выбора датчика. Предусмотрена подтяжка входа к 3,3 В.","populated":false,"turn":1,"bounds":[2.15,7.62,0]},"C1":{"ref":"C1","kind":"electro","center":[10.63,50.24],"size":[6.3,6.3,9],"pins":[{"id":"1","name":"+","net":"+5V","hole":[3,19]},{"id":"2","name":"−","net":"GND","hole":[4,19]}],"title":"Фильтр питания","value":"100 µF / 10 V","about":"У входа питания 5 В.","populated":true,"turn":0,"bounds":[6.3,6.3,9]},"C2":{"ref":"C2","kind":"ceramic","center":[10.63,55.32],"size":[4.2,2,4.4],"pins":[{"id":"1","name":"1","net":"+5V","hole":[3,21]},{"id":"2","name":"2","net":"GND","hole":[4,21]}],"title":"Фильтр питания","value":"100 nF","about":"У входа питания 5 В.","populated":true,"turn":0,"bounds":[4.2,2,4.4]},"C3":{"ref":"C3","kind":"ceramic","center":[63.97,27.38],"size":[4.2,2,4.4],"pins":[{"id":"1","name":"1","net":"+3V3","hole":[25,10]},{"id":"2","name":"2","net":"GND","hole":[24,10]}],"title":"Развязка радио","value":"100 nF","about":"У гребёнки CC1101, между 3,3 В и общим минусом.","populated":true,"turn":2,"bounds":[4.2,2,4.4]},"C4":{"ref":"C4","kind":"ceramic","center":[69.05,27.38],"size":[4.5,2.4,5.5],"pins":[{"id":"1","name":"1","net":"+3V3","hole":[27,10]},{"id":"2","name":"2","net":"GND","hole":[26,10]}],"title":"Развязка радио","value":"10 µF","about":"У гребёнки CC1101, между 3,3 В и общим минусом.","populated":true,"turn":2,"bounds":[4.5,2.4,5.5]},"J1":{"ref":"J1","kind":"terminal","center":[11.9,62.94],"size":[10.16,8.5,9.3],"pins":[{"id":"1","name":"+5V","net":"+5V","hole":[3,24]},{"id":"2","name":"0V","net":"GND","hole":[5,24]}],"title":"Питание 5 В","value":"Питание 5 В","about":"Вход от готовой платы. Контакт 1 принимает +5 В, контакт 2 — общий минус.","populated":true,"turn":0,"bounds":[10.16,8.5,9.3]},"J2":{"ref":"J2","kind":"terminal","center":[39.84,62.94],"size":[15.24,8.5,9.3],"pins":[{"id":"1","name":"UP","net":"UP","hole":[13,24]},{"id":"2","name":"DOWN","net":"DOWN","hole":[15,24]},{"id":"3","name":"LIGHT","net":"LIGHT","hole":[17,24]}],"title":"Команды привода","value":"Команды привода","about":"1 — вверх, 2 — вниз, 3 — свет. Все три провода управляются замыканием на минус.","populated":true,"turn":0,"bounds":[15.24,8.5,9.3]},"J3":{"ref":"J3","kind":"header","center":[70.32,62.94],"size":[7.62,2.54,6.0],"pins":[{"id":"1","name":"GND","net":"GND","hole":[26,24]},{"id":"2","name":"FB_A","net":"FB_A","hole":[27,24]},{"id":"3","name":"FB_B","net":"FB_B","hole":[28,24]}],"title":"Резерв датчика","value":"Резерв датчика","about":"1 — GND, 2 — FB_A (IO32), 3 — FB_B (IO33). Датчик и его полярность пока не выбраны.","populated":true,"turn":0,"bounds":[7.62,2.54,6.0]}},"board":{"width":100,"depth":70,"thickness":1.6,"pitch":2.54,"cols":37,"rows":25,"mounts":[[3.3,3.3],[96.7,3.3],[96.7,66.7],[3.3,66.7]]}}</script>
+<script>
+'use strict';
+const {groups,parts,board}=JSON.parse(document.getElementById('data').textContent);
+const pad=n=>String(n).padStart(2,'0'), coords=p=>pad(p[0])+'·'+pad(p[1]);
+const ph=(r,n)=>parts[r].pins.find(p=>p.id===String(n)).hole;
+const main=document.getElementById('pages'), jump=document.getElementById('jump');
+const all=groups.flatMap(g=>g.wires),required=all.filter(w=>!w.optional);
+function page(title,side,body,foot){
+ const number=pad(main.children.length+1), section=document.createElement('section');
+ section.className='sheet';section.id='page'+number;
+ section.innerHTML='<header><div><small>ВОРОТА　 /　 5 В　 /　 БЕЗ РЕЛЕ　 /　 РЕВИЗИЯ D</small><h1>'+title+'</h1></div><div class="page">'+side+'<b>'+number+'</b></div></header>'+body+'<footer><span>'+foot+'</span><b>100 × 70 мм　 /　 Шаг 2,54 мм　 /　 ESP32 30 pin</b></footer>';
+ main.append(section);jump.add(new Option(number+'　'+title,section.id));return section;
+}
+jump.onchange=()=>document.getElementById(jump.value).scrollIntoView();
+const table=(heads,rows)=>'<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(s=>'<td>'+s+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+const info=(title,note,warning=false)=>'<div class="note'+(warning?' caution':'')+'"><strong>'+title+'</strong>'+note+'</div>';
+const colors=['#006d63','#a0441c','#3859aa','#8052a5','#996300','#11769b','#b0335d','#495b20','#3c4c62'];
+function grid(bottom,rows=[]){
+ const step=19, X=c=>400+(bottom?-1:1)*(c-19)*step, Y=r=>296+(r-13)*step;
+ const hole=(c,r)=>[X(c),Y(r)], xy=p=>hole(...p.hole);
+ const text=(x,y,s,size=12,fill='#254c44',turn=0)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+fill+'" transform="rotate('+turn+' '+x+' '+y+')">'+s+'</text>';
+ const rect=(x,y,w,h,fill,stroke='none',radius=3)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+radius+'" fill="'+fill+'" stroke="'+stroke+'"/>';
+ const dot=(x,y,r,fill,stroke='none',width=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'"/>';
+ let out=['<svg class="grid" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 592" role="img" aria-label="'+(bottom?'Вид снизу, USB справа':'Вид сверху, USB слева')+'">',
+ '<defs><pattern id="grid'+(bottom?'b'+rows[0].id:'t')+'" width="19" height="19" x="48.5" y="58.5" patternUnits="userSpaceOnUse"><circle cx="9.5" cy="9.5" r="2.55" stroke="#adbfba" stroke-width=".95" fill="#fff"/></pattern></defs>'];
+ out.push(rect(26,34,748,524,'#f3f7f4','#b1c9bf',13));
+ for(let c=1;c<=37;c++){
+  const x=X(c);if(c%5===0)out.push(rect(x-8,43,16,506,'#dfebe5'));
+  for(const y of [19,574])out.push(text(x,y,c,12,c%5?'#527268':'#133f36'));
+ }
+ for(let r=1;r<=25;r++){
+  const y=Y(r);if(r%5===0)out.push(rect(42,y-8,716,16,'#e1ece7'));
+  for(const x of [13,787])out.push(text(x,y,r,12,r%5?'#527268':'#133f36'));
+ }
+ out.push(rect(48.5,58.5,703,475,'url(#grid'+(bottom?'b'+rows[0].id:'t')+')'));
+ for(const [x,y] of board.mounts)out.push(dot(26+(bottom?100-x:x)*7.48,34+y*7.48,12.5,'white','#acc1b8',1.8));
+ const occupied=[];
+ for(const c of Object.values(parts)){
+  const [x,y]=[(bottom?100-c.center[0]:c.center[0])*7.48+26,c.center[1]*7.48+34], ref=c.ref;
+  const [a,b]=c.pins.map(xy); const [w,h]=c.bounds.map(d=>d*7.48);
+  for(const p of c.pins)occupied.push(xy(p));
+  if(bottom){
+    if(['U1','U2','J1','J2','J3'].includes(ref))out.push(rect(x-w/2,y-h/2,w,h,'#b3c5bf25','#afc6bd',4));
+    for(const p of c.pins)out.push(dot(...xy(p),5,'white','#718d82',1.3));
+    if(ref==='U1'){out.push(text(x,y-14,'ESP32',18,'#8ba299'),text(x,y+12,'USB →',15,'#61857b'))}
+    if(ref==='U2')out.push(text(x-23,y,'CC1101',14,'#67877d'));
+    if(ref==='J1'||ref==='J2')out.push(text(x,y+17,ref,12));
+    if(c.kind==='npn')out.push(text(x,y-10,ref,10,'#55736d'));
+    continue
+  }
+  if(c.kind==='esp'){
+    out.push(rect(x-w/2,y-h/2,w,h,'#24564d','#103e35',5),rect(x-w/2-4,y-32,40,64,'#c4d6ce'),text(x-w/2+17,y,'USB-C',12,'#173e37',-90));
+    out.push(text(x,y-14,'U1 · ESP32',22,'white'),text(x,y+11,'DevKit V1 · 2 × 15',14,'#cfebe2'));
+    for(const p of c.pins){const [u,v]=xy(p),sgn=p.id[0]==='A'?1:-1;out.push(dot(u,v,6.6,p.net?'#fbda91':'#aec6bb'),text(u,v,parseInt(p.id.slice(1)),9),text(u,v+sgn*31,p.mark,11,'white',-90))}
+    out.push(text(x+w/2-17,Y(3),'A',13,'white'),text(x+w/2-17,Y(13),'B',13,'white'));
+  }else if(c.kind==='radio'){
+    out.push(rect(x-w/2,y-h/2,w,h,'#375c65','#163d47'),rect(x+w/2-5,y-20,28,40,'#d7a450'),text(x+12,y-9,'U2 · CC1101',14,'white'),text(x+12,y+13,'3,3 В',13,'#c5edfa'));
+    for(const [i,p] of c.pins.entries())out.push(dot(...xy(p),7.3,i===0?'#ffe4a3':'#d9ece7'),text(...xy(p),i+1,10));
+  }else if(c.kind==='npn'){
+    out.push('<path d="M'+(x-22)+' '+(y+12)+'v-9a22 18 0 0 1 44 0v9Z" fill="#172f35"/>',text(x,y-9,ref,11,'white'));
+    for(const p of c.pins)out.push(dot(...xy(p),6.6,'#ffe3a2'),text(...xy(p),p.name,10));
+    out.push(rect(x-21,y+10,42,2.4,'#ffa33a'));
+  }else if(c.kind==='res'||c.kind==='empty'){
+    const vertical=a[0]===b[0],style=ref==='R9'||ref==='R10'?'#ffdab1':c.value==='330 Ω'?'#f7e6a8':'#d9e8f6';
+    out.push(rect(x-(vertical?8:33),y-(vertical?33:8),vertical?16:66,vertical?66:16,c.populated?style:'#f1eff5',c.populated?'#8f9375':'#c3b5d3',5));
+    out.push(text(x,y,ref,12,c.populated?'#213c41':'#8a789e',vertical?-90:0));
+    for(const p of c.pins)out.push(dot(...xy(p),5,'#fff','#647c72'),text(...xy(p),p.id,8));
+  }else if(c.kind==='terminal'||c.kind==='header'){
+    out.push(rect(x-w/2,y-h/2,w,h,ref==='J3'?'#d6d3e2':'#27705a'));
+    for(const p of c.pins)out.push(dot(...xy(p),7,'#fff'),text(...xy(p),p.id,10));
+    if(ref!=='J3')out.push(text(x,y-18,ref,12,'white'),text(x,y+18,ref==='J1'?'+5  −':'UP  DN  L',12,'white'));
+    else out.push(text(x,y-20,'J3',12));
+  }else{
+    if(ref==='C1')out.push(dot(x,y,23,'#224451'),text(x,y-13,ref,12,'white'));
+    else out.push(rect(x-w/2-1,y-h/2,w+2,h,'#ffd3ab','#ad7541'),text(ref==='C2'?x+31:x,ref==='C2'?y:y-17,ref,12));
+    for(const p of c.pins)out.push(dot(...xy(p),6,'white'),text(...xy(p),ref==='C1'?p.name:p.id,10));
+  }
+ }
+ if(bottom){
+  const paths=rows.map(w=>w.points.map(([u,v])=>hole(1+u/2,1+v/2)));
+  const samples=paths.map(ps=>ps.flatMap(([x,y],j)=>{
+   if(!j)return [[x,y]];const [px,py]=ps[j-1];const n=Math.max(1,Math.ceil(Math.hypot(x-px,y-py)/5));
+   return Array.from({length:n},(_,k)=>[px+(x-px)*(k+1)/n,py+(y-py)*(k+1)/n]);
+  }));
+  const labels=[], dots=samples.flat();
+  rows.forEach((w,i)=>{
+   const ps=paths[i],s=samples[i],col=colors[i],line=ps.map(p=>p.join(',')).join(' ');
+   let best=Infinity,anchor;
+   for(let j=0;j<s.length;j+=2)for(const d of [22,30,40,53,70,88])for(let n=0;n<12;n++){
+    const [u,v]=s[j],a=n*Math.PI/6,x=u+d*Math.cos(a),y=v+d*Math.sin(a);
+    if(x<48||x>752||y<50||y>541)continue;
+    const cost=d+Math.abs(j-s.length/2)*.7+Math.abs(Math.sin(2*a))*3;
+    if(cost>=best||labels.some(([l,t])=>Math.hypot(x-l,y-t)<29)||dots.some(([l,t])=>Math.hypot(x-l,y-t)<17)||occupied.some(([l,t])=>Math.hypot(x-l,y-t)<18))continue;
+    best=cost;anchor=[x,y,u,v];
+   }
+   if(!anchor)throw Error('Метка '+w.id);
+   const [x,y,u,v]=anchor;labels.push([x,y]);
+   out.push('<g class="route" data-wire="'+w.id+'"><title>'+pad(w.id)+' · '+w.net+' · '+w.a[0]+' → '+w.b[0]+'</title>',
+    '<polyline points="'+line+'" fill="none" stroke="white" stroke-width="6.8" stroke-linejoin="round"/>',
+    '<polyline class="trace" points="'+line+'" fill="none" stroke="'+col+'" stroke-width="3.6" stroke-linejoin="round"/>',
+    '<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="'+col+'" stroke-width="1.6"/>',
+    dot(x,y,12,col,'#fff',1.5),text(x,y,pad(w.id),12,'white'));
+   for(const p of [ps[0],ps.at(-1)])out.push(dot(...p,6,'#fff',col,3),dot(...p,2.2,col));
+   out.push('</g>');
+  })
+ }
+ return out.join('')+'</svg>';
+}
+function area(art,aside,caption){
+ return '<div class="area"><div><div class="gridbox">'+art+'</div><div class="under">'+caption+'</div></div><aside>'+aside+'</aside></div>';
+}
+const count=required.length;
+const bom=[['Q1–Q5','5 × BC337-40'],['R1–R3','3 × 330 Ом'],['R4–R6, R11, R12','5 × 47 кОм'],['R9, R10','2 × 1 кОм'],['C1','100 мкФ ≥10 В'],['C2, C3','2 × 100 нФ'],['C4','10 мкФ, керамика']];
+page('Размещение деталей','Вид сверху',area(grid(false),'<h2>Перед пайкой</h2>'+info('Ориентир','USB-C слева, клеммы внизу. Отметьте сетку 37 × 25 отдельных площадок. Слева вверху 01·01.')+
+ '<div style="height:10px"></div>'+bom.map(([name,value])=>'<p class="comp"><b>'+name+'</b>'+value+'</p>').join('')+
+ info('Пять одинаковых корпусов','Плоская грань к клеммам. Слева направо C, B, E. У C1 плюс слева. Сверьте маркировку.')+
+ info('Резерв датчика','Пропустите J3, R7, R8 и лист 10.',true),
+ '<b>USB-C ←　 Сторона компонентов</b><span>J1 · питание　 /　 J2 · вверх, вниз, свет</span>'),
+ 'Проверьте габариты гнёзд до пайки. Рисунок увеличен, для сверления не подходит.');
+function positions(ref){return parts[ref].pins.map(p=>coords(p.hole))}
+const resistors=[1,2,3,4,5,6,9,10,11,12].map(i=>'R'+i);
+const u=parts.U2.pins;
+const left='<h2>Выводы BC337-40</h2>'+table(['Деталь','Назначение','1 · C','2 · B','3 · E'],['Вверх','Вниз','Свет','Запрет вверх','Запрет вниз'].map((role,i)=>['Q'+(i+1),role,...positions('Q'+(i+1))]))+
+ info('Нумерация сквозная','Например, 07·17 означает столбец 7, ряд 17 с лицевой стороны. Переверните плату слева направо. Номера на обратной стороне уже зеркальны.')+
+ '<h2>Резисторы · выводы взаимозаменяемы</h2>'+table(['Деталь','Номинал','Вывод 1','Вывод 2'],resistors.map(r=>[r,parts[r].value,...positions(r)]));
+const right='<h2>ESP32 · USB-C слева</h2>'+table(['Ряд','Начало','Конец','Контакт 2'],['A','B'].map(k=>[k,k+'1 '+coords(ph('U1',k+1)),k+'15 '+coords(ph('U1',k+15)),k+'2 GND']))+
+ info('U1 · две гребёнки 1 × 15','Сверху A1 = VIN, снизу B1 = 3V3. В модели между осями 25,4 мм. Сперва примерьте свой модуль в гнёздах.')+
+ '<h2>CC1101 · гребёнка 2 × 4, SMA справа</h2>'+table(['№','Слева','№','Справа'],[0,2,4,6].map(j=>[j+1,u[j].name+' '+coords(u[j].hole),j+2,u[j+1].name+' '+coords(u[j+1].hole)]))+
+ '<h2 style="margin-top:15px">Питание, выходы и конденсаторы</h2>'+table(['Поз.','Назначение','Отверстия от вывода 1'],['J1','J2','C1','C2','C3','C4'].map((r,i)=>[r,['+5 В / GND','UP / DOWN / LIGHT','100 мкФ · + / −','100 нФ','100 нФ','10 мкФ'][i],positions(r).join('　')]));
+page('Координаты выводов','Вид сверху','<div class="tables"><div>'+left+'</div><div>'+right+'</div></div>',
+ 'Сначала установите перемычки и низкие детали. Проверьте питание до установки ESP32 и CC1101.');
+for(const group of groups){
+ const list=group.wires.map((w,i)=>{
+  const e=([ref,x,y])=>'<span class="ends">'+ref+'<span>'+coords([x,y])+'</span></span>';
+  return '<div class="pick" style="--wire:'+colors[i]+'" data-wire="'+w.id+'"><button aria-pressed="false" title="'+w.net+' · '+w.mm.toFixed(1)+' мм"><b>'+pad(w.id)+'</b>'+e(w.a)+e(w.b)+'</button><input type="checkbox" aria-label="Готова перемычка '+w.id+'"></div>'
+ }).join('');
+ const letter=group.wires[0].optional?'РЕЗЕРВ':'ПАЙКА';
+ const section=page(group.name,'Вид снизу',area(grid(true,group.wires),'<h2>'+letter+'　'+pad(group.wires[0].id)+'–'+pad(group.wires.at(-1).id)+'</h2><div class="key"><b>№</b><b>Откуда</b><b>Куда</b><b>✓</b></div><div class="wirelist">'+list+'</div>'+info('Проверка',group.note,letter==='РЕЗЕРВ'),
+ '<b>Сторона пайки　 USB-C →</b><span>Столбцы идут от 37 к 1　 /　 ряд 01 сверху</span>'),
+ 'Провод с изоляцией. Паяйте только концы. Пересечения без соединения. Столбец · ряд.');
+ function select(id){
+  const was=section.dataset.picked===id;section.dataset.picked=was?'':id;section.classList.toggle('focus',!was);
+  section.querySelectorAll('[data-wire]').forEach(n=>{
+   const active=!was&&n.dataset.wire===id;n.classList.toggle('selected',active);
+   n.querySelector('button')?.setAttribute('aria-pressed',String(active));
+  });
+ }
+ section.querySelectorAll('[data-wire]').forEach(n=>n.onclick=e=>{if(e.target.type!=='checkbox')select(n.dataset.wire)});
+}
+page('Схема выходов и проверка','Без привода','<div class="diagram">'+document.getElementById('circuit').innerHTML+'</div><div class="tests">'+
+ info('1　Питание','На J1 подайте стабилизированные 5 В. Исключите одновременное питание от USB. Проверьте 3,3 В на VCC радио.')+
+ info('2　Имитация входов','Для каждой линии соберите цепь +5 В → 1 кОм → светодиод → J2. Анод к резистору. При сбросе все индикаторы погашены.')+
+ info('3　До подключения','Проверьте обе команды и остановку, таймер света и ток каждого входа. На J2 нельзя подключать двигатель или лампу.',true)+'</div>',
+ 'Проверьте на стенде без ворот. При двух командах движения оба направления отпущены.');
+const picks=[...document.querySelectorAll('.pick input')],key='gate-d-'+all.map(w=>w.a.join('.')+'-'+w.b.join('.')).join('|');
+let saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
+function update(){const ready=picks.map(n=>n.checked);document.getElementById('done').textContent='Спаяно '+ready.slice(0,count).filter(Boolean).length+' из '+count+' · резерв отдельно';try{localStorage.setItem(key,JSON.stringify(ready))}catch{}}
+picks.forEach((n,i)=>{n.checked=!!saved[i];n.onchange=update});update();
+window.addEventListener('beforeprint',()=>document.querySelectorAll('.pick.selected').forEach(n=>n.querySelector('button').click()));
+</script></body></html>
