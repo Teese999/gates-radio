@@ -39,8 +39,36 @@ class Breadboard(unittest.TestCase):
         self.assertEqual(len(bb.LINKS),16)
         self.assertEqual({w[3] for w in bb.LINKS[8:]},{'U2.'+n for n in bb.RADIO})
 
+    def test_capacitors_and_clearance(self):
+        parts={c['ref']:c for c in breadboard_3d.model()['parts']}
+        c1,c3=parts['C1'],parts['C3']
+        self.assertEqual(c1['value'],'1000 µF / 25 V')
+        self.assertEqual(c3['value'],'100 nF')
+        self.assertEqual([(p['address'],p['net']) for p in c1['pins']],
+                         [('В·f14','+5V'),('В·f16','GND')])
+        self.assertEqual([(p['address'],p['net']) for p in c3['pins']],
+                         [('Н·h42','+3V3'),('Н·h40','GND')])
+        for c in (c1,c3):
+            a,b=[p['hole'] for p in c['pins']]
+            self.assertEqual((abs(a[0]-b[0]),a[1]-b[1]),(2,0))
+        occupied=set(bb.PINS.values())|{h for _,_,a,b,*_ in bb.LINKS for h in (a,b)}
+        self.assertFalse({'Вf15','Нh41'} & occupied)
+        # Питание и радио должны попасть в нужные пружины с обеих сторон C3.
+        self.assertEqual([bb.LINKS[i-1][3] for i in (4,5)],['Нj42','Нj40'])
+        self.assertEqual([bb.LINKS[i-1][2] for i in (9,10)],['Нf40','Нf42'])
+        self.assertEqual(bb.PINS['J1.1'],'Вh14')
+        self.assertEqual(bb.LINKS[0][2],'Вg14')
+        # Ширина корпуса перемычки в 3D — 2,22 мм.
+        self.assertGreater(c1['offset']+2.54,c1['size'][0]/2+1.11)
+        self.assertGreater(2*2.54,c3['size'][1]/2+1.11)
+        u1=parts['U1']
+        self.assertGreater(c3['center'][0]-c3['size'][0]/2,u1['center'][0]+u1['size'][0]/2)
+        self.assertGreater(u1['center'][0]-u1['size'][0]/2,c1['center'][0]+c1['size'][0]/2)
+        self.assertEqual(next(p for p in placement(direct=True) if p['ref']=='C1')['value'],
+                         '100 µF / 10 V')
+
     def test_catches_shared_clip_duplicate_hole_and_open_wire(self):
-        for point in ['Нj41','Нg40']:
+        for point in ['Нi42','Нf40']:
             with patch.dict(bb.PINS,{'C3.2':point}),self.assertRaises(AssertionError):
                 bb.check()
         for i in range(len(bb.LINKS)):

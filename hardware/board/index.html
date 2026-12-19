@@ -205,14 +205,15 @@ function cap(c,g){
   // Угол отсчитывается от +Z. Полоса должна быть над отрицательным выводом.
   const [x,z]=coords(c,'2'), angle=Math.atan2(x,z);
   const jacket=tex(1024,432,(ctx,W,H)=>{
-   ctx.fillStyle='#213944';ctx.fillRect(0,0,W,H);
+   ctx.fillStyle=c.sleeve||'#213944';ctx.fillRect(0,0,W,H);
    ctx.fillStyle='#e2e8de';ctx.fillRect(W/2-70,0,140,H);
    ctx.fillStyle='#253a42';
    for(const y of [76,216,356])ctx.fillRect(W/2-37,y-7,74,14);
    ctx.fillStyle='#f3eee1';ctx.textAlign='center';ctx.textBaseline='middle';
    ctx.font='bold 54px monospace';
+   const [capacity,voltage]=c.value.split(' / ');
    for(const u of [W/2-225,W/2+225]){
-    ctx.fillText('100 µF',u,173);ctx.fillText('10 V',u,247);
+    ctx.fillText(capacity,u,173);ctx.fillText(voltage,u,247);
    }
   });
   const sleeve=new T.MeshStandardMaterial({map:jacket,roughness:.43});

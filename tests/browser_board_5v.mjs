@@ -228,8 +228,8 @@ async function checkBreadboard(){
     if(w===1440){
      await shot('transistor',null,false);
      assert.ok(await js("document.querySelector('.tip').getBoundingClientRect().width>100"));
-     assert.match(await hover('[data-part="C1"] > circle'),/100 мкФ[\s\S]*В·f15.*В·f16/);
-     assert.match(await hover('[data-part="C3"] > rect'),/100 нФ/);
+     assert.match(await hover('[data-part="C1"] > circle'),/1000 мкФ · 25 В[\s\S]*В·f14.*В·f16/);
+     assert.match(await hover('[data-part="C3"] > rect'),/100 нФ · 104[\s\S]*Н·h40.*Н·h42/);
      assert.match(await hover('[data-part="U2"] > rect'),/Радиомодуль CC1101/);
      assert.match(await hover('[data-part="J2.2"] > circle'),/DOWN[\s\S]*Н·a23/);
      assert.match(await hover('.ends[data-id="11"] circle:last-of-type'),/Провод 11[\s\S]*контакт 3[\s\S]*Н·g31 → U2.GDO0/);
@@ -293,7 +293,7 @@ async function checkBreadboard(){
   const pdf=await cmd('Page.printToPDF',{printBackground:true,preferCSSPageSize:true,displayHeaderFooter:false,landscape:true,marginTop:0,marginRight:0,marginBottom:0,marginLeft:0});
   await writeFile(fileURLToPath(new URL('breadboard.pdf',url)),Buffer.from(pdf.data,'base64'));
  }
- await cmd('Emulation.setEmulatedMedia',{media:'screen'});loads.length=0;
+ await cmd('Emulation.setEmulatedMedia',{media:'screen',features:[{name:'prefers-reduced-motion',value:'reduce'}]});loads.length=0;
  console.log('OK · две макетки, четыре листа, три размера экрана, подсветка 16 проводов, печать.');
 }
 
@@ -327,7 +327,12 @@ async function checkBreadboard3d(){
  await click('.locate');await click('#all');await click('[data-ref=R2]');
  assert.match(await js("document.querySelector('#selection').innerText"),/Н·f25[\s\S]*Н·e24/);
  await click('[data-item=Q1]');await shot('npn');
- await click('[data-item=C1]');await shot('cap');
+ await click('[data-item=C1]');await shot('cap');await labelsFit();
+ assert.match(await js("document.querySelector('#selection').innerText"),/1000 мкФ · 25 В[\s\S]*В·f14[\s\S]*В·f16/);
+ await click('.locate');await shot('cap-holes');await labelsFit();
+ await click('[data-item=C3]');await shot('ceramic');await labelsFit();
+ assert.match(await js("document.querySelector('#selection').innerText"),/104 · 100 нФ[\s\S]*Н·h42[\s\S]*Н·h40/);
+ await click('.locate');await shot('ceramic-holes');await labelsFit();
  await click('[data-item=U2]');await shot('radio');await labelsFit();
  assert.equal(await js("document.querySelectorAll('#selection li').length"),8);
  await click('[data-tab=wires]');await shot('wired');
@@ -337,7 +342,9 @@ async function checkBreadboard3d(){
  await click('#reset');await click('[data-view=top]');await shot('bb-top');
  await metrics(375,812);await settle();await shot('bb-mobile',null,false);await labelsFit();
  assert.ok(await js("document.documentElement.scrollWidth<=innerWidth"));
- await click('[data-item=R2]');await shot('bb-mobile-r2',null,false);await labelsFit();
+ for(const ref of ['C1','C3','R2']){
+  await click('[data-item='+ref+']');await shot('bb-mobile-'+ref.toLowerCase(),null,false);await labelsFit();
+ }
  await click('[data-item=U2]');await shot('bb-mobile-radio',null,false);await labelsFit();
  await click('[data-tab=wires]');await settle();await labelsFit();
  await click('#names');await settle();assert.ok(await js("document.querySelector('#labels').hidden"));

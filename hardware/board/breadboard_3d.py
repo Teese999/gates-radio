@@ -1,5 +1,6 @@
 """Данные для объёмного вида. Контакты и цвета берём из беспаечной схемы."""
-from breadboard import PINS, LINKS, RADIO, COLOR, check, grid_point, addr
+from breadboard import (PINS, LINKS, RADIO, COLOR, check, grid_point, addr,
+                        C1_DIAMETER, C1_HEIGHT, C1_OFFSET, C3_DIAMETER, C3_DEPTH)
 from layout import BOARD, placement, mm
 
 
@@ -8,6 +9,9 @@ def model():
     pitch = BOARD['pitch']
     board = dict(width=175, depth=85, pitch=pitch, cols=65, rows=30)
     templates = {c['ref']:c for c in placement(direct=True)}
+    # Корпуса для беспаечного стенда отличаются от варианта под пайку.
+    templates['C1'].update(value='1000 µF / 25 V',size=[C1_DIAMETER,C1_DIAMETER,C1_HEIGHT])
+    templates['C3'].update(size=[C3_DIAMETER,C3_DEPTH,C3_DIAMETER+1.5])
     parts = []
 
     def point(h):
@@ -41,11 +45,12 @@ def model():
         add(f'Q{i}','Транзистор BC337-40',name,
             f'Замыкает {signal} на общий минус. На виде сверху плоская грань обращена к нижнему краю макетки.',
             ['C · коллектор','B · база','E · эмиттер'])
-    add('C1','Конденсатор 100 мкФ','5 В',
-        'Электролит от 10 В. Полоса на корпусе со стороны минуса. Отведите корпус к пазу, чтобы освободить ряд g.',
+    add('C1','Электролит 1000 мкФ · 25 В','вход 5 В',
+        'Плюс в f14, полоса минуса к f16. Пропустите f15. Отведите корпус к пазу, освободив ряд g. Размер модели Ø12,5 × 20 мм условный.',
         ['+ · плюс','− · минус'])
-    add('C3','Конденсатор 100 нФ','3,3 В',
-        'Керамический конденсатор с маркировкой 104 у радио. Полярности нет.',
+    parts[-1].update(offset=C1_OFFSET, sleeve='#215497')
+    add('C3','Керамика 104 · 100 нФ','3,3 В',
+        'Рядом с CC1101. Пропустите h41 между выводами, шаг 5,08 мм. Полярности нет.',
         ['3,3 В','GND'])
     add('U1','ESP32 DevKit V1','30 pin',
         'USB-C слева. Верхняя гребёнка в ряду b верхней макетки, нижняя в h нижней. Между рядами принято 25,4 мм. Проверьте посадку без усилия.')

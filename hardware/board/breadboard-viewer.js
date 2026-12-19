@@ -13,7 +13,7 @@ let renderer, scene, camera, marks, frame=0, flight;
 let tab='parts', selected=null, holes=false;
 const form={theta:.15,phi:.57,zoom:1,target:V(0,2,0),view:'iso'};
 const tint=c=>({res:'#ffcd7a',npn:'#a3ddff',electro:'#edb6ff',ceramic:'#edb6ff'}[c.kind]||'#98efca');
-const titles={res:'330 Ом',npn:'BC337',esp:'ESP32',radio:'CC1101',electro:'100 мкФ',ceramic:'100 нФ'};
+const titles={res:'330 Ом',npn:'BC337',esp:'ESP32',radio:'CC1101',electro:'1000 мкФ · 25 В',ceramic:'104 · 100 нФ'};
 /* @COMPONENTS@ */
 
 // Два изолированных поля по 65 столбцов, каждое с пазом в три шага.
@@ -89,12 +89,26 @@ function component(c){
   const local={...c,pins:c.pins.map((pin,i)=>({...pin,hole:[(B.cols+1)/2+(x+(i-.5)*len)/B.pitch,(B.rows-1)/2+z/B.pitch]}))};
   axial(local,body);addLegs(c,g,.1);
  }else if(c.kind==='electro'){
-  const can=group();can.position.set(0,1.9,3.8);g.add(can);cap(c,can);
+  const can=group();can.position.set(0,2.4,c.offset);g.add(can);cap(c,can);
   anchors.set(c.ref,V(x,can.position.y+c.size[2],z+can.position.z));
   for(const p of c.pins){
    const [u,v]=pinLocal(c,p);
    rod(g,V(u,-2,v),V(u,1.2,v),.22,mats.lead);
-   rod(g,V(u,1.2,v),V(u,2.15,3.8),.22,mats.lead);
+   rod(g,V(u,1.2,v),V(u,1.65,c.offset),.22,mats.lead);
+   rod(g,V(u,1.65,c.offset),V(u,2.6,c.offset),.22,mats.lead);
+  }
+ }else if(c.kind==='ceramic'){
+  // Выводная дисковая керамика с надписью на обеих сторонах.
+  const [diameter,depth,h]=c.size, y=h-diameter/2;
+  for(const p of c.pins){
+   const [u,v]=pinLocal(c,p);
+   rod(g,V(u,-2.25,v),V(u,y,v),.22,mats.lead);
+  }
+  const disc=mesh(g,ballGeo,material(0xdd8c36,.04,.5),0,y,0);
+  disc.scale.set(diameter/2,diameter/2,depth/2);
+  for(const sign of [-1,1]){
+   const label=inscription(g,0,y,sign*(depth/2+.03),diameter*.74,diameter*.47,['104'],'#392614');
+   label.rotation.set(0,sign===1?0:Math.PI,0);
   }
  }else if(c.kind==='radio'){
   // Верхний доступ к гребёнке показан условно. Штыри не входят в макетку.
@@ -105,7 +119,7 @@ function component(c){
    box(g,u,8.35,v,.58,3.25,.58,mats.gold);
   }
  }else{
-  ({npn,esp,ceramic:cap}[c.kind])(c,g);
+  ({npn,esp}[c.kind])(c,g);
   addLegs(c,g,c.kind==='esp'?5.5:.6);
  }
 }
@@ -128,9 +142,14 @@ function jumper(c){
   const height=Math.max(a.y,b.y)+Math.min(18,4+span*.22);
   const rise=(point,t)=>point.clone().lerp(mid,t).setY(height-2.2);
   const points=[a,a.clone().add(V(0,2,0)),rise(a,.27),mid.setY(height),rise(b,.27),b.clone().add(V(0,2,0)),b];
+  // На пути к VIN оставляем зазор до синего электролита.
+  if(c.ref==='01'){
+   points[2].z=a.z;points[3].z=a.z+1;
+   points[4].x=b.x-1;
+  }
   // Две длинные перемычки общего минуса огибают разъём USB слева.
   if(c.ref==='03'||c.ref==='07'){
-   const x=mm([c.ref==='03'?10:9,0])[0];
+   const x=mm([c.ref==='03'?8.5:7.5,0])[0];
    points[2].x=x;points[3].x=x-2;points[4].x=x;
   }
   curve=new T.CatmullRomCurve3(points);
@@ -293,9 +312,10 @@ function sync(){
    ring.rotation.x=-Math.PI/2;ring.position.copy(pos);ring.renderOrder=40;marks.add(ring);
    if(c.kind==='esp'&&![0,14,15,29].includes(i))continue;
    const side=c.kind==='esp'?(i<15?-1:1):c.kind==='radio'?(i%2?2:-2):
-              c.kind==='res'?(pos.z<center(c)[1]?-1:1):c.kind==='npn'?1:c.kind==='electro'?-1:i===0?-1:1;
+              c.kind==='res'?(pos.z<center(c)[1]?-1:1):c.kind==='npn'?1:['electro','ceramic'].includes(c.kind)?1:i===0?-1:1;
    let name=p.address;
    if(c.kind==='npn'||c.kind==='electro')name=p.name+' · '+name;
+   if(c.kind==='ceramic')name=p.label+' · '+name;
    if(c.kind==='esp')name=p.mark+' · '+name;
    if(c.kind==='radio')name=p.label;
    if(p.address.startsWith('U2.')&&isWire(c))name=c.caption;
@@ -386,7 +406,7 @@ function view(mode){
   zoom=stage.clientWidth/Math.max(spanX,spanY*aspect)/scale;
   if(holes)target=at(center(c));
  }
- const angles={npn:[-.25,1.04],res:[.10,.19],electro:[.24,.11],ceramic:[.12,.24],radio:[0,.48]};
+ const angles={npn:[-.25,1.04],res:[.10,.19],electro:[2.78,.93],ceramic:[.05,1.05],radio:[0,.48]};
  const [theta,phi]=top?[0,.0001]:angles[c?.kind]||[.15,.57];
  const b={theta,phi,zoom,target};
  const a={...form,target:form.target.clone()};
