@@ -37,7 +37,7 @@ async function until(expr){for(let i=0;i<80;i++){if(await js(expr))return;if(err
 async function click(selector){await js('document.querySelector('+JSON.stringify(selector)+').click()')}
 async function metrics(width,height){await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false})}
 async function settle(){await js('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')}
-async function shot(name,clip){if(!out)return;await settle();const p={format:'png',fromSurface:true,captureBeyondViewport:true};if(clip)p.clip={...clip,scale:1};const r=await cmd('Page.captureScreenshot',p);await writeFile(join(out,name+'.png'),Buffer.from(r.data,'base64'))}
+async function shot(name,clip,captureBeyondViewport=true){if(!out)return;await settle();const p={format:'png',fromSurface:true,captureBeyondViewport};if(clip)p.clip={...clip,scale:1};const r=await cmd('Page.captureScreenshot',p);await writeFile(join(out,name+'.png'),Buffer.from(r.data,'base64'))}
 async function rect(sel){return js('(()=>{const {x,y,width,height}=document.querySelector('+JSON.stringify(sel)+').getBoundingClientRect();return {x,y,width,height}})()')}
 async function mouse(type,x,y,extra={}){await cmd('Input.dispatchMouseEvent',{type,x,y,...extra})}
 try{
@@ -209,12 +209,59 @@ async function checkBreadboard(){
    assert.ok(await js("document.documentElement.scrollWidth<=innerWidth"));
    if(i===1){
     const box=await rect('#step1 svg');
+    const hover=async sel=>{
+     const r=await rect('#step1 '+sel);
+     await mouse('mouseMoved',r.x+r.width/2,r.y+r.height/2);
+     return js("document.querySelector('.tip:not([hidden])')?.innerText");
+    };
+    assert.equal(await js("document.querySelectorAll('.combined .route').length"),16);
+    assert.equal(await js("getComputedStyle(document.querySelector('.all')).display"),'inline');
     await mouse('mouseMoved',box.x+box.width*(76+24*22)/1560,box.y+box.height*(88+10*22)/790);
     assert.match(await js("document.querySelector('#step1 .spring text').textContent"),/В·b25.*a–e/);
+    assert.match(await js("document.querySelector('.tip:not([hidden])').innerText"),/ESP32[\s\S]*U1\.A4 · D12 · В·b25/);
+    assert.match(await hover('[data-part="R3"] > g rect'),/R3 · Резистор 330 Ом[\s\S]*В·e25.*В·f25/);
+    assert.match(await hover('[data-part="Q3"] > path'),/Q3 · Транзистор BC337-40/);
+    if(w===1440){
+     await shot('transistor',null,false);
+     assert.ok(await js("document.querySelector('.tip').getBoundingClientRect().width>100"));
+     assert.match(await hover('[data-part="C1"] > circle'),/100 мкФ[\s\S]*В·f15.*В·f16/);
+     assert.match(await hover('[data-part="C3"] > rect'),/100 нФ/);
+     assert.match(await hover('[data-part="U2"] > rect'),/Радиомодуль CC1101/);
+     assert.match(await hover('[data-part="J2.2"] > circle'),/DOWN[\s\S]*Н·a23/);
+     assert.match(await hover('.ends[data-id="11"] circle:last-of-type'),/Провод 11[\s\S]*контакт 3[\s\S]*Н·g31 → U2.GDO0/);
+    }
     await mouse('mouseMoved',0,0);
+    assert.ok(await js("document.querySelector('.tip').hidden"));
+    if(w===1440){
+     await js("document.querySelector('.overview').focus()");
+     for(const key of ['Tab','Escape']){
+      for(const type of ['keyDown','keyUp'])await cmd('Input.dispatchKeyEvent',{type,key,code:key,windowsVirtualKeyCode:key==='Tab'?9:27});
+      await settle();
+      if(key==='Tab'){
+       assert.equal(await js("document.activeElement.dataset.part"),'U1');
+       assert.match(await js("document.querySelector('.tip:not([hidden]) b')?.textContent"),/ESP32/);
+      }
+      else assert.ok(await js("document.querySelector('.tip').hidden"));
+     }
+    }
+    if(w===375){
+     await cmd('Emulation.setTouchEmulationEnabled',{enabled:true});
+     for(const ref of ['R3','Q3']){
+      const {x,y,width,height}=await rect('#step1 [data-part="'+ref+'"] text:last-of-type');
+      await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x+width/2,y:y+height/2}]});
+      await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await settle();
+      assert.ok(await js("document.querySelector('.tip:not([hidden]) b')?.textContent.startsWith('"+ref+"')"),ref);
+      assert.ok(await js("(()=>{const r=document.querySelector('.tip').getBoundingClientRect();return r.left>=0&&r.right<=document.documentElement.clientWidth&&r.top>=0&&r.bottom<=innerHeight})()"));
+     }
+     await shot('tap',null,false);
+     await cmd('Emulation.setTouchEmulationEnabled',{enabled:false});
+    }
+    await click('#step1 .wire[data-id="1"]');
     await click('.overview');
-    assert.equal(await js("document.querySelectorAll('.combined .route').length"),16);
-    if(w===1440)await shot('complete',await rect('section.active .plot'));
+    assert.equal(await js("getComputedStyle(document.querySelector('.all')).display"),'none');
+    assert.equal(await js("document.querySelectorAll('#step1 .selected,#step1 .wire[aria-pressed=true]').length"),0);
+    if(w===1440)await shot('bare',await rect('section.active .plot'));
     await click('.overview');
    }
    const count=await js("document.querySelectorAll('section.active svg > .route').length");
@@ -232,7 +279,10 @@ async function checkBreadboard(){
  }
  assert.deepEqual(errors,[]);assert.ok(loads.every(u=>u===demo||u.startsWith('data:')));
  await metrics(1120,830);
+ await click('[data-page="1"]');await click('.overview');
  await cmd('Emulation.setEmulatedMedia',{media:'print'});await settle();
+ assert.equal(await js("getComputedStyle(document.querySelector('.all')).display"),'inline');
+ assert.equal(await js("getComputedStyle(document.querySelector('.jumpers')).display"),'none');
  const limits=await js("Array.from(document.querySelectorAll('section'),e=>[e.id,e.getBoundingClientRect().bottom-e.querySelector('footer').getBoundingClientRect().bottom])");
  console.log('Поля до конца листа',limits);assert.ok(limits.every(([,v])=>v>=6));
  if(process.argv.includes('--pdf')&&!process.argv.includes('--assembly-only')){

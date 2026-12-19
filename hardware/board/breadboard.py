@@ -38,7 +38,7 @@ LINKS = [
     (3, 'GND', 'Вe23','Вg26','Эмиттер Q3', [(22.5,7),(22.5,3)]),
     (3, 'GND', 'Вj16','Нb25','Эмиттер Q2', [(9,0),(9,28)]),
     (3, 'GND', 'Нd25','Нd28','Q2 → Q1', []),
-    (4, 'GND', 'Нg40','U2.GND','GND', [(40,21.53),(44,21.53),(44,23)]),
+    (4, 'GND', 'Нg40','U2.GND','GND', [(40,21.57),(44.25,21.57),(44.25,23)]),
     (4, '+3V3','Нg41','U2.VCC','VCC', [(47,21)]),
     (4, 'RF_GDO0','Нg31','U2.GDO0','D19', [(31,24)]),
     (4, 'RF_CSN','Нg32','U2.CSN','D21', [(32,23.46),(48,23.46),(48,24)]),
@@ -148,6 +148,19 @@ def line(coords,color,width=2):
 def badge(x,y,w,label,color):
     return box(x-w/2,y-14,w,28,color,r=8)+text(x,y,label,16,'white')
 
+def pin(ref):
+    return addr(PINS[ref])
+
+def part(ref,title,role,leads):
+    """Корпус, ножки и метка открывают одну подсказку на каждом листе."""
+    name=ref+' · '+title
+    return (f'<g class="part" data-part="{ref}" tabindex="0" role="img" '
+            f'aria-label="{escape(name+". "+role+". "+leads)}" data-name="{escape(name)}" '
+            f'data-note="{escape(role)}" data-leads="{escape(leads)}">')
+
+def terminal(ref,mark,shapes):
+    return f'<g data-pin="{ref} · {mark} · {pin(ref)}">{shapes}</g>'
+
 def grid(page):
     # Один набор отверстий для каждого ряда. Каждый столбец разделён на две группы.
     pat=f'p{page}'
@@ -181,7 +194,9 @@ def grid(page):
 
 def esp():
     x,y=pos(PINS['U1.A1'])
-    a=[box(x-64,y-12,436,244,'#163837','#122f2e',10),
+    a=[part('U1','ESP32 DevKit V1 · 30 pin','Контроллер ворот и света. USB-C слева.',
+            '  /  '.join(f"{pin('U1.'+row+'1')} – {pin('U1.'+row+'15')}" for row in 'AB')),
+       box(x-64,y-12,436,244,'#163837','#122f2e',10),
        box(x-84,y+73,62,74,'#b7c8ca','#5d757b',5),
        box(x-84,y+80,8,60,'#667d84',r=1),text(x-48,y+110,'USB-C',14,INK,'middle',-90),
        text(x+135,y+89,'ESP32   /   DEVKIT V1',22,'white'), text(x+135,y+122,'30 PIN    ·    22 – 36',17,'#90d7c4'),
@@ -194,13 +209,16 @@ def esp():
         for i,mark in enumerate(ROWS[row],1):
             u,v=pos(PINS[f'U1.{row}{i}'])
             color='#ffda8d' if mark in NET_BY_MARK and mark not in ('D32','D33') else '#a7bdb7'
-            a+=[dot(u,v,8.5,color),text(u,v,i,11),text(u,v+step*34,mark,13,color,'middle',-90)]
+            a.append(terminal(f'U1.{row}{i}',mark,box(u-10,min(v,v+step*52)-9,20,70,'transparent')+
+                              dot(u,v,8.5,color)+text(u,v,i,11)+text(u,v+step*34,mark,13,color,'middle',-90)))
         a.append(text(x-27,v,row,15,'#fff'))
-    return ''.join(a)
+    return ''.join(a)+'</g>'
 
 def radio():
     x,y=pos('U2.GND')
-    a=[box(x-22,y-15,240,126,'#d9e6d9','#4f7d71',8),
+    a=[part('U2','Радиомодуль CC1101','Принимает команды пульта. Питание 3,3 В.',
+            'Гребёнка 2 × 4 на проводах 09–16, SMA справа.'),
+       box(x-22,y-15,240,126,'#d9e6d9','#4f7d71',8),
        box(x-14,y-11,224,116,'#265b51','#14443a',7),
        box(x+192,y+26,37,44,'#c79843','#926723',2),
        box(x+228,y+30,52,36,'#e1ba64','#926723',2),
@@ -209,18 +227,18 @@ def radio():
         a.append(line([(x+235+6*k,y+30),(x+235+6*k,y+66)],'#9e732d'))
     for i,name in enumerate(RADIO,1):
         u,v=pos('U2.'+name)
-        a.extend([dot(u,v,9,'#ffdea2' if i==1 else '#e4eee6'),text(u,v,i,12)])
+        a.append(terminal('U2.'+name,f'контакт {i}',dot(u,v,9,'#ffdea2' if i==1 else '#e4eee6')+text(u,v,i,12)))
     a.append(box(x+45,y-86,294,59,'#e1efe8','#c0d8cb',8))
     a.extend([text(x+192,y-69,'U2   /   НА ПРОВОДАХ',17),text(x+192,y-44,'Гребёнка 2 × 4 вне гнёзд',15)])
-    return ''.join(a)
+    return ''.join(a)+'</g>'
 
-def components(page):
-    # В общем виде провода SPI проходят над двумя подписями.
-    def near_spi(tag):
-        return '' if page==4 else '<g class="under-spi">'+tag+'</g>'
+def components():
     a=[esp(),radio()]
-    for i in [1,2,3]:
+    for i,(signal,action) in enumerate([('UP','вверх'),('DOWN','вниз'),('LIGHT','свет')],1):
         r='R'+str(i)
+        gpio=next(mark for mark,net in NET_BY_MARK.items() if net==signal+'_EN')
+        a.append(part(r,'Резистор 330 Ом',f'Ограничивает ток базы Q{i} ({action}).',
+                      f"{gpio} → {pin(r+'.1')}   /   {pin(r+'.2')} → база Q{i}"))
         p,q=[pos(PINS[r+'.'+k]) for k in '12']
         x,y=[(u+v)/2 for u,v in zip(p,q)]
         a.extend([line([p,q],INK,3),dot(*p,7,AMBER,'white',1.5),dot(*q,7,AMBER,'white',1.5)])
@@ -229,66 +247,103 @@ def components(page):
             box(-9,-25,18,50,'#fae2ad','#96662a',5)]
         for k,color in enumerate(['#ed8019','#ed8019','#794a2d','#ba9138']):
             a.append(box(-9,-18+k*10,18,4,color,r=0))
-        label=badge(x+(-51 if i==2 else 51),y,43,r,AMBER)
-        a+=['</g>',near_spi(label) if i==1 else label]
+        # Подписи вынесены за пути от нижнего ряда ESP32 к радио.
+        label=badge(*xy(27.85,23.5),36,r,AMBER) if i==1 else badge(x+(-51 if i==2 else 51),y,43,r,AMBER)
+        a+=['</g>',label,'</g>']
         ref='Q'+str(i)
+        a.append(part(ref,'Транзистор BC337-40',f'Замыкает {signal} ({action}) на общий минус.',
+                      '   '.join(name+' '+pin(f'{ref}.{k}') for k,name in enumerate('CBE',1))))
         x,y=pos(PINS[ref+'.2'])
         a+=[f'<path d="M{x-30} {y+15} v-14 a30 23 0 0 1 60 0 v14Z" fill="#192d34"/>',
             line([(x-26,y+14),(x+26,y+14)],'#f7a94c',3)]
-        for pin,name in enumerate('CBE',1):
-            u,v=pos(PINS[f'{ref}.{pin}'])
-            a.extend([dot(u,v,9,'#f9d999'),text(u,v,name,13)])
+        for k,name in enumerate('CBE',1):
+            u,v=pos(PINS[f'{ref}.{k}'])
+            a.append(terminal(f'{ref}.{k}',{'C':'Коллектор','B':'База','E':'Эмиттер'}[name],
+                              dot(u,v,9,'#f9d999')+text(u,v,name,13)))
         xx=x+(60 if i!=2 else -60)
-        if i!=1 or page!=4:a.append(badge(xx,y,43,ref,INK))
+        a.extend([badge(xx,y,43,ref,INK),'</g>'])
     x,y=pos(PINS['C1.1'])
+    a.append(part('C1','Конденсатор 100 мкФ','Электролит на входе 5 В. Полоса на корпусе указывает минус.',
+                  f"Плюс {pin('C1.1')}   /   минус {pin('C1.2')}"))
     a.extend([line([(x,y),(x,y+24),(x+22,y+24),(x+22,y)],INK,3),
               dot(x+11,y+34,26,'#274958','#122c39',2),box(x+18,y+13,11,42,'#d9e6e9',r=3),
               text(x+3,y+34,'C1',15,'white'),text(x+23,y+34,'−',17),
               dot(x,y,9,COLOR['+5V']),text(x,y,'+',15,'white'),dot(x+22,y,9,INK),text(x+22,y,'−',15,'white')])
+    a.append('</g>')
     x,y=pos(PINS['C3.2'])
+    a.append(part('C3','Конденсатор 100 нФ · 104','Фильтрует питание CC1101. Без полярности.',
+                  f"{pin('C3.1')}   /   {pin('C3.2')}"))
     a+=[box(x-10,y-9,42,18,'#ffdea9','#9b6b32',5),dot(x,y,6,AMBER),dot(x+22,y,6,AMBER),
-        near_spi(badge(x+11,y+31,45,'C3',AMBER))]
+        badge(*xy(43,22.5),36,'C3',AMBER),'</g>']
     return ''.join(a)
 
 def external():
     # Свободные концы пяти внешних проводов. Колодки прямо в пружины не вставляем.
     a=[]
-    for pin,label,c,dx,dy in [('J1.1','+5 В',COLOR['+5V'],-74,0),('J1.2','GND',COLOR['GND'],56,0),
-                            ('J2.1','UP',GREEN,62,0),('J2.2','DOWN',BLUE,-74,0),
-                            ('J2.3','LIGHT','#845198',82,0)]:
-        x,y=pos(PINS[pin])
-        a+=[line([(x,y),(x+dx,y+dy)],'white',7),line([(x,y),(x+dx,y+dy)],c,3),
-            dot(x,y,8,c,'white',1.5),badge(x+dx,y+dy,64 if label=='GND' else 76,label,c)]
+    for ref,label,c,dx,note in [
+            ('J1.1','+5 В',COLOR['+5V'],-74,'Вход питания от внешней платы.'),
+            ('J1.2','GND',COLOR['GND'],56,'Общий минус питания и сигналов.'),
+            ('J2.1','UP',GREEN,62,'Сигнал движения вверх.'),
+            ('J2.2','DOWN',BLUE,-74,'Сигнал движения вниз.'),
+            ('J2.3','LIGHT','#845198',82,'Свет на 60 секунд от начала движения.')]:
+        x,y=pos(PINS[ref])
+        a+=[part(ref,'Провод '+label,note,'Внешняя плата ↔ '+pin(ref)),
+            line([(x,y),(x+dx,y)],'white',7),line([(x,y),(x+dx,y)],c,3),
+            dot(x,y,8,c,'white',1.5),badge(x+dx,y,64 if label=='GND' else 76,label,c),'</g>']
+    return ''.join(a)
+
+def cable(points,color):
+    """Скругляем только изгибы, концы остаются точно в центрах отверстий."""
+    def toward(p,q):
+        x,y=p
+        dx,dy=q[0]-x,q[1]-y
+        step=min(.5,8/max(abs(dx),abs(dy),1))
+        return f'{x+step*dx:.2f} {y+step*dy:.2f}'
+    d='M%s %s'%points[0]
+    for p,q,r in zip(points,points[1:],points[2:]):
+        d+=f' L{toward(q,p)} Q{q[0]} {q[1]} {toward(q,r)}'
+    d+=' L%s %s'%points[-1]
+    return (f'<path d="{d}" fill="none" stroke="white" stroke-width="9"/>'
+            f'<path d="{d}" fill="none" stroke="{color}" stroke-width="5.5"/>')
+
+def radio_key():
+    # Вид сверху, в том же порядке, что и гребёнка на рисунке.
+    x,y=975,98
+    a=[box(x,y,458,214,'#ffffff','#97b8ae',12),
+       text(x+229,y+26,'CC1101    /    провод → контакт',21)]
+    for idx,(_,net,_,end,_,_) in enumerate(LINKS,1):
+        if not end.startswith('U2.'):continue
+        n=RADIO.index(end[3:])
+        u,v=x+46+(n%2)*215,y+65+(n//2)*40
+        a.extend([f'<g class="mapping" data-id="{idx}">',box(u-24,v-17,202,34,'#f1f6f3'),
+                  badge(u,v,48,f'{idx:02d}',COLOR[net]),
+                  text(u+38,v,f'→  {n+1}   {RADIO[n]}',18,INK,'start'),'</g>'])
     return ''.join(a)
 
 def routes(page):
     a=[]; contacts=[]
-    for idx,(sheet,net,start,end,desc,bends) in enumerate(LINKS,1):
-        if page!=sheet:continue
+    for idx,(sheet,net,start,end,_,bends) in enumerate(LINKS,1):
+        if page not in (1,sheet):continue
         color=COLOR[net]
         p,q=pos(start),pos(end)
         path=[p]+[xy(*point) for point in bends]+[q]
-        a.append(f'<g class="route" data-id="{idx}"><title>{idx:02d} · {addr(start)} → {addr(end)} · {desc}</title>')
-        a += [line(path,'white',8),line(path,color,4.4)]
-        a.append('</g>')
-        # Печатаем все точки поверх проводов. Номер U2 — номер контакта модуля.
+        a.append(f'<g class="route" data-id="{idx}">{cable(path,color)}</g>')
+        # Номера на обоих концах одинаковы. Все точки поверх всех проводов.
         contacts.append(f'<g class="ends" data-id="{idx}">')
         for k in [p,q]:
-            mark=str(RADIO.index(end[3:])+1) if k==q and end.startswith('U2.') else f'{idx:02d}'
-            contacts.extend([dot(*k,9.5,color,'white',1.5),text(*k,mark,11,'white')])
+            contacts.extend([dot(*k,10,color,'white',1.5),text(*k,f'{idx:02d}',11.5,'white')])
         contacts.append('</g>')
+    if page in (1,4):a.append(radio_key())
     return ''.join(a+contacts)
 
 def diagram(page):
-    # Дополнительные слои веб-версии не попадают в печать.
-    extra=''
-    if page==1:
-        extra='<g class="all">'+''.join(routes(n) for n in (2,3,4))+'</g>'
+    wiring=routes(page)
+    if page==1:wiring='<g class="all">'+wiring+'</g>'
     x,y=xy(1,0)
-    return (f'<svg viewBox="0 0 1560 790" role="img" aria-label="Две макетки. Лист {page}" '
+    return (f'<svg viewBox="0 0 1560 790" role="group" tabindex="-1" aria-label="Две макетки. Лист {page}" '
             f'data-x="{x}" data-y="{y}" data-pitch="{PITCH}" '
             'xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif" font-weight="bold">'
-            +grid(page)+components(page)+external()+routes(page)+extra+
+            +grid(page)+components()+external()+wiring+
             '<g class="spring" visibility="hidden" pointer-events="none">'
             '<rect rx="9" width="21" height="110" fill="#ffdb57" fill-opacity=".29" stroke="#ba6306" stroke-width="2"/>'
             '<rect rx="7" width="222" height="31" y="5" x="669" fill="#143d37"/>'
@@ -302,22 +357,28 @@ def parts(ref,labels):
     return card(labels,[(name, ' · '.join(addr(v) for p,v in PINS.items() if p.startswith(name+'.'))) for name in ref])
 
 def wirecard(items,title):
+    def contact(b):
+        if b.startswith('U2.'):
+            return f'Радиомодуль CC1101 · контакт {RADIO.index(b[3:])+1}'
+        return 'Перемычка между отверстиями'
     return '<div class="card"><h3>'+title+'</h3>'+''.join(
-        f'<button type="button" class="wire" aria-pressed="false" data-id="{idx}" style="--wire:{COLOR[net]}">'
+        f'<button type="button" class="wire" aria-pressed="false" data-id="{idx}" style="--wire:{COLOR[net]}" '
+        f'data-name="Провод {idx:02d} · {name}" data-note="{contact(b)}" '
+        f'data-leads="{addr(a)} → {addr(b)}">'
         f'<b>{idx:02d}</b><strong>{name}</strong><span>{addr(a)} → {addr(b)}</span></button>'
         for idx,(_,net,a,b,name,_) in items)+'</div>'
 
 def note(title,body):
     return '<div class="card detail"><h3>'+title+'</h3><p>'+body+'</p></div>'
 
-def pin(ref):
-    return addr(PINS[ref])
-
 def page_html(page):
-    wires=[(i,w) for i,w in enumerate(LINKS,1) if w[0]==page]
+    wires=[(i,w) for i,w in enumerate(LINKS,1) if page in (1,w[0])]
+    overview=''
     if page==1:
-        title='Размещение деталей'
-        hint='Вид сверху. В·b22 означает ряд b верхней макетки, столбец 22. USB-C слева. Плоские стороны всех BC337-40 обращены вниз по рисунку.'
+        title='Общая разводка'
+        hint='Соедините одинаковые номера в цветных кружках. В·g15 — верхняя макетка, ряд g, столбец 15. Плоской стороной BC337-40 вниз по рисунку.'
+        overview=('<div class="cards jumpers">'+wirecard(wires[:8],'01–08 · Макетки · папа–папа')+
+                  wirecard(wires[8:],'09–16 · CC1101 · на штырьки нужна «мама»')+'</div>')
         cards=[card('U1 · ESP32 DevKit V1', [('A · 15 пинов',pin('U1.A1')+' – '+pin('U1.A15')),
                        ('B · 15 пинов',pin('U1.B1')+' – '+pin('U1.B15')),
                        ('C1 · плюс / минус',pin('C1.1')+' / '+pin('C1.2')),
@@ -340,16 +401,19 @@ def page_html(page):
         foot='Группы a–e и f–j разделены пазом. Не ставьте обе ножки резистора в одну группу одного столбца. На J2 не подавайте +5 В напрямую.'
     else:
         title='Приёмник CC1101'
-        hint='U2 на изолирующей подложке, SMA справа. Подключите 8 отдельных проводов. На макетке указан номер провода, на U2 — номер контакта.'
+        hint='U2 на изолирующей подложке, SMA справа. Цифры в цветных кружках — номера проводов. Номера контактов указаны в таблице справа сверху.'
         cards=[wirecard(wires[:4],'09–12 · Питание и сигналы'),wirecard(wires[4:],'13–16 · Сигналы'),
                card('U2 · Выводы слева / справа',[(f'{i+1} {RADIO[i]}',f'{i+2} {RADIO[i+1]}') for i in range(0,8,2)])]
         foot='Сверьте маркировку U2. Не вставляйте 2 × 4 в общие пружины. Измерьте 3,3 В до подключения радио. Питайте от одного источника. GPIO2 и GPIO12 проверьте при старте без привода.'
-    toggle='<button type="button" class="overview" aria-pressed="false">Все провода</button>' if page==1 else ''
-    return f'''<section id="step{page}">
+    toggle='<button type="button" class="overview" aria-pressed="true">Скрыть провода</button>' if page==1 else ''
+    state=' class="combined active"' if page==1 else ''
+    return f'''<section id="step{page}"{state}>
     <header><div><small>ВОРОТА   /   F3   /   БЕЗ ПАЙКИ</small><h2>{title}</h2></div>
     <div class="keys"><b>В</b> верхняя <b>Н</b> нижняя <strong>0{page}</strong></div></header>
-    <div class="hint">{toggle}{hint}</div><div class="plot">{diagram(page)}</div>
-    <div class="cards">{''.join(cards)}</div><footer>{foot}</footer></section>'''
+    <div class="hint">{toggle}{hint}</div>
+    <p class="guidance">Наведите на деталь или коснитесь её, чтобы узнать название и выводы. Нажмите на провод, чтобы выделить оба конца.</p>
+    <div class="plot">{diagram(page)}</div>
+    <div class="cards">{''.join(cards)}</div><footer>{foot}</footer>{overview}</section>'''
 
 def render():
     return (HERE/'breadboard-template.html').read_text(encoding='utf-8').replace(

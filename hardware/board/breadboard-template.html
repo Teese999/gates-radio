@@ -13,58 +13,85 @@ main{max-width:1370px;margin:16px auto}section{display:none;background:white;pad
 section.active{display:block}header,.keys,.pair,.wire{display:flex;align-items:center}
 header{border-top:4px solid #175949;justify-content:space-between;padding-top:8px}small{font:650 13px ui-monospace,Menlo,monospace;letter-spacing:1.1px;color:#357564}
 h2{font-size:30px;letter-spacing:-.7px;line-height:1.18}.keys{gap:7px;font-size:14px}.keys b,.wire b{padding:3px 7px;background:#1a6352;border-radius:5px;color:white}.keys strong{font:700 34px Menlo,monospace;margin-left:12px;border-left:1px solid #a7bdb5;padding-left:22px}
-.overview{float:right;border:1px solid #347466;font-size:14px;background:#edf6f1;color:#14433b;border-radius:6px;padding:3px 8px;margin-left:6px}.overview[aria-pressed=true]{color:white;background:#185949}.all{display:none}.combined .all{display:inline}.combined .under-spi{display:none}
+.overview{float:right;border:1px solid #347466;font-size:14px;background:#edf6f1;color:#14433b;border-radius:6px;padding:3px 8px;margin-left:6px}.overview[aria-pressed=true]{color:white;background:#185949}
+@media screen{section:not(.combined) :is(.all,.jumpers){display:none}}
 .hint{display:flow-root;margin:7px 0 0;color:#415f57}.plot{overflow:auto}svg{display:block;width:100%;height:auto}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.card{border:1px solid #b9d1c9;border-radius:9px;overflow:hidden;padding-bottom:5px}
 h3{font-size:16px;padding:7px 12px;background:#eaf3ef;margin-bottom:3px}.pair,.wire{padding:3px 12px;font-size:15px;gap:9px;line-height:1.32}
 .pair span,.wire span{font:600 14px Menlo,monospace;margin-left:auto}
 .detail p{padding:4px 12px;font-size:15px}.wire{background:white;border:0;width:100%}.wire b{padding:1px 5px;background:var(--wire);font:600 14px Menlo,monospace}
-.wire:hover,.wire[aria-pressed=true]{background:#e5f5ec}.route,.ends{cursor:pointer}.focus :is(.route,.ends):not(.selected){opacity:.12}
+.jumpers{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
+.wire:hover,.wire[aria-pressed=true]{background:#e5f5ec}.route,.ends,.mapping{cursor:pointer}.focus :is(.route,.ends,.mapping):not(.selected){opacity:.12}
+.part{cursor:help}.part:focus-visible{outline:3px solid #d87a10;outline-offset:3px}
+.tip{position:fixed;z-index:3;pointer-events:none;width:max-content;max-width:min(360px,calc(100% - 24px));background:#103831;color:#fff;padding:12px 15px;border-radius:10px;box-shadow:0 4px 20px #09272038;font-size:14px}
+.tip b{display:block;font-size:16px;margin-bottom:3px}.tip span{display:block;margin-top:8px;color:#b9ffdd;font:600 14px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap}
+.guidance{margin-top:6px;color:#346253;font-size:14px}
 footer{padding-top:10px;font-size:14px;color:#365b51}.help{font-size:14px;text-align:center;padding:12px;color:#345a50}
 @media screen and (max-width:1050px){main{margin:6px}.cards{grid-template-columns:1fr}section{padding:14px 10px}.plot svg{min-width:1150px}nav{padding:8px;gap:5px}nav span{width:100%}nav button{font-size:13px;padding:7px 8px}h2{font-size:22px}.keys{font-size:12px}.keys strong{display:none}header{flex-wrap:wrap;gap:10px}.hint{font-size:14px}.pair,.wire{font-size:14px;padding:4px 9px}.pair span,.wire span{font-size:13px}.help{font-size:13px}}
 @page{size:A4 landscape;margin:0}
 @media print{
- :root,body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}nav,.help,.overview,.spring,.combined .all{display:none}.combined .under-spi{display:inline}
+ :root,body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}nav,.help,.overview,.spring,.tip,.guidance,.jumpers{display:none}
  main{margin:0;max-width:none}section{display:block;width:296mm;height:209mm;padding:4.5mm 7mm;break-after:page;box-shadow:none;border-radius:0}
  section:last-child{break-after:auto}header{padding-top:5px}h2{font-size:23px}small{font-size:11px}.hint{font-size:13px;margin-top:3px}
  .plot{overflow:visible}.plot svg{width:95%;margin:auto}
  .cards{gap:8px}.pair,.wire{font-size:13px;padding:2px 9px}.pair span,.wire span,.wire b{font-size:12px}
  h3{font-size:14px;padding:4px 9px}.detail p{font-size:13px;padding:1px 9px}footer{font-size:12px;padding-top:7px}
- .focus :is(.route,.ends):not(.selected){opacity:1}.wire[aria-pressed=true],.wire:hover{background:white}
+ .focus :is(.route,.ends,.mapping):not(.selected){opacity:1}.wire[aria-pressed=true],.wire:hover{background:white}.part:focus-visible{outline:none}
 }
 </style></head>
 <body><nav aria-label="Листы сборки"><span>Две макетки · F3</span>
-<button data-page="1" aria-pressed="true">01 Детали</button><button data-page="2">02 Питание</button><button data-page="3">03 Выходы</button><button data-page="4">04 Радио</button>
+<button data-page="1" aria-pressed="true">01 Разводка</button><button data-page="2">02 Питание</button><button data-page="3">03 Выходы</button><button data-page="4">04 Радио</button>
 <button onclick="print()">Печать</button><a href="breadboard.pdf">PDF ↗</a><a href="assembly.html">Плата под пайку ↗</a></nav>
 <main>@SHEETS@
 <p class="help">Коснитесь отверстия, чтобы увидеть всю контактную группу. На листах 02–04 добавляйте провода по порядку. Нажмите на провод или его строку, чтобы выделить. Повторное нажатие снимает выделение.</p>
 </main>
+<div role="tooltip" class="tip" hidden><b></b><p></p><span></span></div>
 <script>
 const pages=[...document.querySelectorAll('section')],tabs=[...document.querySelectorAll('[data-page]')];
+const tip=document.querySelector('.tip');
+function hideTip(){tip.hidden=true}
+function showTip(el,x,y,pin){
+ const {name,note,leads}=el.dataset;
+ tip.querySelector('b').textContent=name;
+ tip.querySelector('p').textContent=note;
+ tip.querySelector('span').textContent=pin||leads;
+ tip.hidden=false;
+ const {width,height}=tip.getBoundingClientRect();
+ const viewport=document.documentElement;
+ tip.style.left=Math.max(12,Math.min(x+15,viewport.clientWidth-width-12))+'px';
+ tip.style.top=Math.max(8,Math.min(y-height>30?y-height-18:y+22,viewport.clientHeight-height-8))+'px';
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.plot'))hideTip()});
+window.addEventListener('scroll',hideTip,true);
+window.addEventListener('resize',hideTip);
 function show(page){
+ hideTip();
  pages.forEach((s,i)=>s.classList.toggle('active',i+1===page));
  tabs.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.page)===page)));
  const area=pages[page-1].querySelector('.plot');
  area.scrollLeft=Math.max(0,area.scrollWidth*(page===4 ? .57 : .36)-area.clientWidth/2);
 }
 tabs.forEach(b=>b.onclick=()=>{show(Number(b.dataset.page));window.scrollTo(0,0)});
-const overview=document.querySelector('.overview');
-overview.onclick=()=>{
- const enabled=pages[0].classList.toggle('combined');
- overview.setAttribute('aria-pressed',String(enabled));
- overview.textContent=enabled?'Скрыть провода':'Все провода';
- pages[0].classList.remove('focus');
- pages[0].querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
-};
 for(const s of pages){
  const board=s.querySelector('svg'), cursor=board.querySelector('.spring');
  const pitch=Number(board.dataset.pitch);
+ const buttons=new Map([...s.querySelectorAll('.wire')].map(b=>[b.dataset.id,b]));
  function inspect(e){
+  const wire=e.target.closest('[data-id]'),part=e.target.closest('.part');
+  const item=wire?buttons.get(wire.dataset.id):part;
+  const pin=e.target.closest('[data-pin]')?.dataset.pin;
+  if(item)showTip(item,e.clientX,e.clientY,pin);
+  else hideTip();
+  if(wire||(part&&!pin)||part?.dataset.part==='U2'){
+   cursor.setAttribute('visibility','hidden');
+   return;
+  }
   const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(board.getScreenCTM().inverse());
   const col=Math.round((pt.x-board.dataset.x)/pitch)+1, row=Math.round((pt.y-board.dataset.y)/pitch);
   const local=row>=18?row-18:row;
   const bank=row>=18?'Н':'В', letter='jihgf  edcba'[local];
-  if(!letter||letter===' '||col<1||col>65||e.target.closest('.route,.ends')){
+  if(!letter||letter===' '||col<1||col>65){
    cursor.setAttribute('visibility','hidden');
    return;
   }
@@ -76,15 +103,33 @@ for(const s of pages){
   cursor.setAttribute('visibility','visible');
  }
  board.onpointermove=board.onpointerdown=inspect;
- board.onpointerleave=e=>{if(e.pointerType!=='touch')cursor.setAttribute('visibility','hidden')};
+ board.onpointerleave=e=>{
+  if(e.pointerType!=='touch'){cursor.setAttribute('visibility','hidden');hideTip()}
+ };
+ board.addEventListener('focusin',e=>{
+  if(!e.target.matches('.part:focus-visible'))return;
+  requestAnimationFrame(()=>{
+   if(document.activeElement!==e.target)return;
+   const box=e.target.getBoundingClientRect();
+   showTip(e.target,box.x+box.width/2,box.y+box.height/2);
+  });
+ });
+ board.addEventListener('focusout',e=>{if(e.relatedTarget&&!e.relatedTarget.closest('.part'))hideTip()});
  const wires=s.querySelectorAll('[data-id]');
- for(const w of wires)w.onclick=()=>{
-  const id=w.classList.contains('selected')?'':w.dataset.id;
+ function select(id){
   s.classList.toggle('focus',!!id);
   for(const el of wires){
    el.classList.toggle('selected',el.dataset.id===id);
    if(el.tagName==='BUTTON')el.setAttribute('aria-pressed',String(el.dataset.id===id));
   }
+ }
+ for(const w of wires)w.onclick=()=>select(w.classList.contains('selected')?'':w.dataset.id);
+ const overview=s.querySelector('.overview');
+ if(overview)overview.onclick=()=>{
+  const enabled=s.classList.toggle('combined');
+  overview.setAttribute('aria-pressed',String(enabled));
+  overview.textContent=enabled?'Скрыть провода':'Показать провода';
+  select('');
  };
 }
 show(1);
