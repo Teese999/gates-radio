@@ -4,6 +4,10 @@
 
 Для офлайн-работы скачайте через **Download raw file** нужные файлы `breadboard-3d.html`, `breadboard.html`, `assembly.html` или `index.html`. Они открываются в браузере независимо друг от друга. Чтобы работали переходы между страницами, сохраните файлы рядом.
 
+## Съёмный осциллограф для двух макеток
+
+[Измеритель в 3D](breadboard-3d.html?scope) · [Схема](breadboard-scope.html) · [PDF](breadboard-scope.pdf) · [Перемычки и контакты](breadboard-scope.csv) · [Проверка без ворот](../scope.md). В 3D нажмите «Осциллограф», затем U3 для просмотра выводов. В этом варианте UP перенесён с Н·a26 на В·a49. Провода 17–29 и все дополнительные детали задаёт `breadboard_scope.py`. Пересборка HTML и CSV общая. Для проверки печатной версии используйте `node tests/browser_board_5v.mjs /tmp/gates-scope --scope-only --pdf`.
+
 ## Две макетки без пайки
 
 [Интерактивная схема](breadboard.html) · [4 листа A4](breadboard.pdf) · [Адреса всех выводов и проводов](breadboard.csv)

@@ -1,0 +1,32 @@
+.scope {max-width:880px;margin:auto}
+.scope-box {display:grid;gap:14px;padding:18px;border:1px solid var(--border-strong);background:var(--surface);border-radius:var(--radius-lg);margin-bottom:14px;font-size:14px}
+.scope-row,.scope-controls,.scope-axis,.trace header {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.scope-row span,.scope p,.trace small,.scope-axis {color:var(--text-dim);font-size:13px;line-height:1.55}
+.scope p {margin:0}
+.scope .scope-warning {color:var(--amber)}
+.scope-controls {align-items:end}
+.scope-controls label {flex:1;color:var(--text-dim);font-size:12px}
+.scope select,.scope-switch {border:1px solid var(--border-strong);border-radius:9px;color:var(--text);background:var(--surface-2);min-height:40px}
+.scope select {display:block;width:100%;margin-top:5px;padding:0 10px;font-size:14px}
+.scope-live,.trace-u {color:var(--green)}
+.trace-i {color:#81b3ff}
+.trace strong,.scope-axis,.scope-row span {font-family:var(--mono)}
+.scope-axis b {color:white}
+.scope input {display:block;width:100%;accent-color:var(--accent);margin:0}
+.scope-plot {margin:8px 0;background-color:var(--bg);background-image:linear-gradient(#27314499 1px, transparent 1px),linear-gradient(90deg,#27314499 1px, transparent 1px);background-size:10% 25%;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.scope-plot svg {display:block;width:100%;height:clamp(100px,15vh,156px);cursor:crosshair;touch-action:pan-y}
+.scope-switch {display:flex;padding:3px}
+.scope-switch button {font:600 13px var(--font);padding:6px 10px;border:0;border-radius:6px;background:none;color:var(--text-dim);cursor:pointer}
+.scope-switch button[aria-pressed=true] {background:var(--accent-dim);color:#90bbff}
+.scope-switch button:disabled {opacity:.4}
+.scope-help {gap:8px}
+@media(max-width:520px){
+ .scope-box {padding:12px;gap:11px;font-size:13px}
+ .scope-controls > * {width:100%;min-width:100%}
+ .scope .btn,.scope-switch button {padding:6px 8px;font-size:12px}
+ .scope-axis {font-size:11px}
+ .nav-label {font-size:clamp(8px,2.4vw,10px);letter-spacing:0}
+}
+.scope-controls label {min-width:0}
+.scope-controls select {max-width:100%}
+@media(max-width:520px){.scope-controls label{min-width:100%}}

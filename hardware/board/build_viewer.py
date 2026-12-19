@@ -36,7 +36,7 @@ def render(models=None):
 
 def render_breadboard():
     from breadboard_3d import model as breadboard_model
-    return standalone('breadboard-viewer', breadboard_model())
+    return standalone('breadboard-viewer', dict(base=breadboard_model(),scope=breadboard_model(True)))
 
 
 if __name__ == '__main__':
