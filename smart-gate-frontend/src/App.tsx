@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, createContext, useContext } from 'react';
 import './App.css';
-import ScopePage from './pages/ScopePage';
 import WiFiPage from './pages/WiFiPage';
 import KeyPage from './pages/KeyPage';
 import SettingsPage from './pages/SettingsPage';
@@ -24,7 +23,7 @@ export interface WifiInfo {
   ip: string;
 }
 
-type Page = 'home' | 'wifi' | 'keys' | 'scope' | 'settings';
+type Page = 'home' | 'wifi' | 'keys' | 'settings';
 
 type WsEventHandler = (data: any) => void;
 
@@ -48,7 +47,6 @@ const PAGE_TITLES: Record<Page, string> = {
   home: 'Ворота · 5 В',
   keys: 'Ключи',
   wifi: 'WiFi',
-  scope: 'Осциллограф',
   settings: 'Настройки',
 };
 
@@ -387,7 +385,6 @@ function App() {
     { page: 'home', label: 'Главная', icon: <IconHome size={21} /> },
     { page: 'keys', label: 'Ключи', icon: <IconKey size={21} /> },
     { page: 'wifi', label: 'WiFi', icon: <IconWifi size={21} /> },
-    { page: 'scope', label: 'Осциллограф', icon: <IconActivity size={21} /> },
     { page: 'settings', label: 'Настройки', icon: <IconSettings size={21} /> },
   ];
 
@@ -395,7 +392,6 @@ function App() {
     switch (currentPage) {
       case 'wifi': return <WiFiPage />;
       case 'keys': return <KeyPage />;
-      case 'scope': return <ScopePage />;
       case 'settings': return <SettingsPage />;
       default: return renderHome();
     }

@@ -68,12 +68,8 @@ def check():
         for i,mark in enumerate(ROWS[row],1):
             if mark not in ('D32','D33'):
                 assert nets.get(f'U1.{row}{i}') == NET_BY_MARK.get(mark), mark
-    return verify(PINS, LINKS, nets)
-
-def verify(pins,links,nets):
-    assert set(nets)<=pins.keys()
-    holes = [h for h in pins.values() if not h.startswith('U2.')]
-    holes += [h for _,_,a,b,_,_ in links for h in [a,b] if not h.startswith('U2.')]
+    holes = [h for h in PINS.values() if not h.startswith('U2.')]
+    holes += [h for _,_,a,b,_,_ in LINKS for h in [a,b] if not h.startswith('U2.')]
     assert len(set(holes))==len(holes), 'Две ножки или перемычки в одном отверстии'
     for h in holes:
         node(h)
@@ -86,9 +82,9 @@ def verify(pins,links,nets):
         n = node(h)
         assert labels.setdefault(n,net)==net, (h,net,labels[n])
         paths.setdefault(n,set())
-    for pin,hole in pins.items():
+    for pin,hole in PINS.items():
         mark(hole,nets.get(pin,pin))
-    for _,net,a,b,_,_ in links:
+    for _,net,a,b,_,_ in LINKS:
         assert node(a)!=node(b), (a,b)
         mark(a,net); mark(b,net)
         paths[node(a)].add(node(b)); paths[node(b)].add(node(a))
@@ -100,17 +96,17 @@ def verify(pins,links,nets):
             if n not in seen:
                 seen.add(n); todo.extend(paths[n])
         assert expected==seen,(net,expected-seen)
-        assert expected=={node(pins[p]) for p in pins if nets.get(p,p)==net}, net
+        assert expected=={node(PINS[p]) for p in PINS if nets.get(p,p)==net}, net
     return nets
 
-def connections(pins=PINS,links=LINKS,nets=None):
-    if nets is None:nets=check()
+def connections():
+    nets=check()
     out=io.StringIO()
     w=csv.writer(out,lineterminator='\n')
     w.writerow(['type','ref','net','from','to','sheet'])
-    for pin,hole in pins.items():
+    for pin,hole in PINS.items():
         w.writerow(['pin',pin,nets.get(pin,''),hole,'',4 if pin.startswith('U2.') else 1])
-    for i,(page,net,a,b,_,_) in enumerate(links,1):
+    for i,(page,net,a,b,_,_) in enumerate(LINKS,1):
         w.writerow(['wire',i,net,a,b,page])
     return out.getvalue()
 
@@ -284,7 +280,7 @@ def components():
         badge(*xy(43,22.5),36,'C3',AMBER),'</g>']
     return ''.join(a)
 
-def external(pins=PINS):
+def external():
     # Свободные концы пяти внешних проводов. Колодки прямо в пружины не вставляем.
     a=[]
     for ref,label,c,dx,note in [
@@ -293,8 +289,8 @@ def external(pins=PINS):
             ('J2.1','UP',GREEN,62,'Сигнал движения вверх.'),
             ('J2.2','DOWN',BLUE,-74,'Сигнал движения вниз.'),
             ('J2.3','LIGHT','#845198',82,'Свет на 60 секунд от начала движения.')]:
-        x,y=pos(pins[ref])
-        a+=[part(ref,'Провод '+label,note,'Внешняя плата ↔ '+addr(pins[ref])),
+        x,y=pos(PINS[ref])
+        a+=[part(ref,'Провод '+label,note,'Внешняя плата ↔ '+pin(ref)),
             line([(x,y),(x+dx,y)],'white',7),line([(x,y),(x+dx,y)],c,3),
             dot(x,y,8,c,'white',1.5),badge(x+dx,y,64 if label=='GND' else 76,label,c),'</g>']
     return ''.join(a)
@@ -327,9 +323,9 @@ def radio_key():
                   text(u+38,v,f'→  {n+1}   {RADIO[n]}',18,INK,'start'),'</g>'])
     return ''.join(a)
 
-def routes(page,links=LINKS,legend=True):
+def routes(page):
     a=[]; contacts=[]
-    for idx,(sheet,net,start,end,_,bends) in enumerate(links,1):
+    for idx,(sheet,net,start,end,_,bends) in enumerate(LINKS,1):
         if page not in (1,sheet):continue
         color=COLOR[net]
         p,q=pos(start),pos(end)
@@ -340,17 +336,17 @@ def routes(page,links=LINKS,legend=True):
         for k in [p,q]:
             contacts.extend([dot(*k,10,color,'white',1.5),text(*k,f'{idx:02d}',11.5,'white')])
         contacts.append('</g>')
-    if legend and page in (1,4):a.append(radio_key())
+    if page in (1,4):a.append(radio_key())
     return ''.join(a+contacts)
 
-def diagram(page,pins=PINS,links=LINKS,extra=''):
-    wiring=routes(page,links,not extra)
+def diagram(page):
+    wiring=routes(page)
     if page==1:wiring='<g class="all">'+wiring+'</g>'
     x,y=xy(1,0)
     return (f'<svg viewBox="0 0 1560 790" role="group" tabindex="-1" aria-label="Две макетки. Лист {page}" '
             f'data-x="{x}" data-y="{y}" data-pitch="{PITCH}" '
             'xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif" font-weight="bold">'
-            +grid(page)+components()+extra+external(pins)+wiring+
+            +grid(page)+components()+external()+wiring+
             '<g class="spring" visibility="hidden" pointer-events="none">'
             '<rect rx="9" width="21" height="110" fill="#ffdb57" fill-opacity=".29" stroke="#ba6306" stroke-width="2"/>'
             '<rect rx="7" width="222" height="31" y="5" x="669" fill="#143d37"/>'
@@ -427,8 +423,7 @@ def render():
         '@SHEETS@','\n'.join(page_html(p) for p in range(1,5)))
 
 def exports():
-    from breadboard_scope import exports as scope_exports
-    return {**scope_exports(),'breadboard.csv':connections(), 'breadboard.html':render()}
+    return {'breadboard.csv':connections(), 'breadboard.html':render()}
 
 if __name__=='__main__':
     for name,value in exports().items():

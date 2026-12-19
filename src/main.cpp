@@ -17,7 +17,6 @@
 // Подключение кастомных модулей
 #include "CC1101Manager.h"
 #include "GateControl.h"
-#include "Scope.h"
 #include "BoardPins.h"
 #include "LongRangeOokPreset.h"
 #include "RfCommandDebouncer.h"
@@ -1561,7 +1560,6 @@ void setup() {
   server.on("/api/keys/update", HTTP_PUT, handleKeyUpdate);
   server.on("/api/gate/trigger", HTTP_POST, handleGateTrigger);
   server.on("/api/gate/status", HTTP_GET, handleGateStatus);
-  Scope::routes(server);
   server.on("/api/ota/firmware", HTTP_POST, handleOTAFinish, handleOTAUpload);
   server.on("/api/ota/spiffs", HTTP_POST, handleOTAFinish, handleOTAUpload);
   server.on("/api/gate/config", handleGateConfig);

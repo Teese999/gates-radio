@@ -6,8 +6,8 @@ namespace BoardPins {
 constexpr int Up = 4;
 constexpr int Down = 2;
 constexpr int Light = 12;
-constexpr int FeedbackA = 32;  // ADC1_CH4 · напряжение, только при записи
-constexpr int FeedbackB = 33;  // ADC1_CH5 · выход INA181A2
+constexpr int FeedbackA = 32;  // Резерв ADC1, до выбора датчика не опрашивается
+constexpr int FeedbackB = 33;
 
 constexpr int RadioCS = 21;
 constexpr int RadioGDO0 = 19;

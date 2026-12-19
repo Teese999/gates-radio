@@ -1,15 +1,7 @@
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
-const scope=new URLSearchParams(location.search).has('scope');
-if(scope){
- $('version').href='breadboard-3d.html';$('version').textContent='Базовая схема';
- document.title='Осциллограф · Две макетки в 3D';
- document.querySelector('h1').textContent='Осциллограф · UP';
- for(const a of document.querySelectorAll('a[href="breadboard.html"]'))a.href='breadboard-scope.html';
- document.querySelector('a.pdf').href='breadboard-scope.pdf';
-}
-const data=JSON.parse($('model').textContent)[scope?'scope':'base'], B=data.board, T=THREE;
+const data=JSON.parse($('model').textContent), B=data.board, T=THREE;
 T.ColorManagement.legacyMode=false;
 const stage=$('stage'), items=new Map([...data.parts,...data.wires].map(c=>[c.ref,c]));
 const V=(x,y,z)=>new T.Vector3(x,y,z), group=()=>new T.Group();
@@ -95,33 +87,7 @@ function component(c){
   const [a,b]=c.pins.map(p=>pinLocal(c,p)), len=Math.hypot(b[0]-a[0],b[1]-a[1]);
   const body=group();g.add(body);body.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);
   const local={...c,pins:c.pins.map((pin,i)=>({...pin,hole:[(B.cols+1)/2+(x+(i-.5)*len)/B.pitch,(B.rows-1)/2+z/B.pitch]}))};
-  if(c.bands){
-   const l=len/2;
-   for(const a of [-l,l])rod(body,V(a,-.08,0),V(a,1.55,0),.24,mats.lead);
-   rod(body,V(-l,1.55,0),V(l,1.55,0),.24,mats.lead);
-   rod(body,V(-2.6,1.55,0),V(2.6,1.55,0),.99,material(0xd5b98d));
-   c.bands.forEach((color,i)=>{const a=-1.85+1.12*i;rod(body,V(a,1.55,0),V(a+.39,1.55,0),1.01,material(color))});
-  }else axial(local,body);
-  addLegs(c,g,.1);
- }else if(c.kind==='amp'){
-  plate(g,0,2.4,0,7.5,10,1,material(0x1d7165),.38);
-  for(const p of c.pins){
-   const [u,v]=pinLocal(c,p),side=Math.sign(v);
-   box(g,u,1.24,v,2.45,2.35,2.44,mats.dark);
-   box(g,u,.68,v,.5,6.35,.5,mats.gold);
-   cylinder(g,u,3.55,v,.83,.19,mats.gold);
-   const dx=u*.95/2.54;
-   box(g,dx,3.64,side*1.35,.5,.21,1.24,mats.silver);
-   rod(g,V(dx,3.64,side*1.5),V(u,3.54,side*3.48),.09,mats.gold);
-  }
-  box(g,0,4.14,0,3.0,1.14,1.7,mats.ic);
-  cylinder(g,-1.03,4.75,.47,.16,.08,mats.warm);
-  cylinder(g,-3.18,3.56,2.66,.35,.13,mats.warm);
-  inscription(g,0,4.77,0,2.48,1.01,['A2']);
-  inscription(g,0,3.63,-2.36,5.5,.92,['INA181']);
- }else if(c.scope && c.kind==='ceramic'){
-  cap(c,g);addLegs(c,g,.6);
-  inscription(g,0,c.size[2]+.08,0,3.7,1.55,[c.ref==='C7'?'102':'104'],'#392614');
+  axial(local,body);addLegs(c,g,.1);
  }else if(c.kind==='electro'){
   const can=group();can.position.set(0,1.9,3.8);g.add(can);cap(c,can);
   anchors.set(c.ref,V(x,can.position.y+c.size[2],z+can.position.z));
@@ -169,7 +135,7 @@ function jumper(c){
   }
   curve=new T.CatmullRomCurve3(points);
  }else{
-  const side=a.z<0?-1:1;
+  const side=c.ref==='J2.3'||c.ref.startsWith('J1')?-1:1;
   const dx={'J1.1':-11,'J1.2':-6,'J2.1':6,'J2.2':-7,'J2.3':7}[c.ref];
   const end=V(a.x+dx,11,side*48);
   curve=new T.CubicBezierCurve3(a,a.clone().add(V(0,11,0)),end.clone().add(V(0,1,-side*5)),end);
@@ -222,7 +188,7 @@ const isWire=c=>c?.kind==='jumper'||c?.kind==='external';
 const point=p=>at(pinWorld(p),p.address.startsWith('U2.')?10:.18);
 function showList(){
  const list=$('choices');list.replaceChildren();
- const sections={U3:'Осциллограф · UP','17':'Измерение','22':'Опора','26':'Питание измерителя',R1:'Резисторы',Q1:'Транзисторы',C1:'Конденсаторы',U1:'Модули',
+ const sections={R1:'Резисторы',Q1:'Транзисторы',C1:'Конденсаторы',U1:'Модули',
                  '01':'Питание','06':'Общий минус','09':'Радио','J1.1':'Внешние провода'};
  for(const c of data[tab]){
   if(sections[c.ref])list.append(el('h3','headnote',sections[c.ref]));
@@ -238,7 +204,7 @@ function showList(){
   list.append(b);
  }
  for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
- $('tip').textContent=scope&&tab==='parts'?'UP перенесён с Н·a26 на В·a49. Провод 19 возвращается к Q1. Выберите деталь для просмотра ножек.':tab==='parts'?'Нажмите на подпись или деталь в списке. Модель приблизится и покажет, куда вставить ножки.':
+ $('tip').textContent=tab==='parts'?'Нажмите на подпись или деталь в списке. Модель приблизится и покажет, куда вставить ножки.':
   'Выберите провод, чтобы увидеть оба конца. Номера совпадают со схемой 2D. Изгиб и длина условные.';
 }
 function card(){
@@ -311,10 +277,8 @@ function sync(){
  if(!selected){
   for(const c of data.parts){
    if(tab==='wires'&&$('wires').checked&&!c.ref.startsWith('U'))continue;
-   if(scope&&!c.scope&&!['U1','Q1'].includes(c.ref))continue;
-   const side=scope?(['U1','U3','R13','C5','C6','R11'].includes(c.ref)?-1:1):
-              ['Q3','C1','U1','R3'].includes(c.ref)?-1:1;
-   guide(c.scope?c.value:titles[c.kind],anchors.get(c.ref),side,tint(c),c);
+   const side=['Q3','C1','U1','R3'].includes(c.ref)?-1:1;
+   guide(titles[c.kind],anchors.get(c.ref),side,tint(c),c);
   }
   if(tab==='wires'&&$('wires').checked){
    for(const c of data.wires.filter(w=>w.kind==='external')){
@@ -325,15 +289,13 @@ function sync(){
   const c=selected, pins=c.pins;
   for(let i=0;i<pins.length;i++){
    const p=pins[i],pos=point(p), color=i%2?'#8ff5e7':'#ffc95c';
-   if(c.kind==='amp'&&!holes)pos.y=3.78;
    const ring=new T.Mesh(ringGeo,ringMats[i%2]);
    ring.rotation.x=-Math.PI/2;ring.position.copy(pos);ring.renderOrder=40;marks.add(ring);
    if(c.kind==='esp'&&![0,14,15,29].includes(i))continue;
    const side=c.kind==='esp'?(i<15?-1:1):c.kind==='radio'?(i%2?2:-2):
-              c.kind==='amp'?(i<3?1:-1):c.kind==='res'?(pos.z<center(c)[1]?-1:1):c.kind==='npn'?1:c.kind==='electro'?-1:i===0?-1:1;
+              c.kind==='res'?(pos.z<center(c)[1]?-1:1):c.kind==='npn'?1:c.kind==='electro'?-1:i===0?-1:1;
    let name=p.address;
    if(c.kind==='npn'||c.kind==='electro')name=p.name+' · '+name;
-   if(c.kind==='amp')name=p.name+' · '+name;
    if(c.kind==='esp')name=p.mark+' · '+name;
    if(c.kind==='radio')name=p.label;
    if(p.address.startsWith('U2.')&&isWire(c))name=c.caption;

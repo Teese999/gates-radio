@@ -46,8 +46,6 @@ try{
  await Promise.all(['Page.enable','Runtime.enable','Network.enable'].map(m=>cmd(m)));
  await metrics(1360,850);await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  const only3d=process.argv.includes('--breadboard-3d-only');
- if(process.argv.includes('--scope-only'))await checkScope();
- else {
  if(!process.argv.includes('--assembly-only')){
   if(!only3d)await checkBreadboard();
   await checkBreadboard3d();
@@ -196,7 +194,6 @@ try{
  console.log('OK · сводный чертёж, переход со схемы, локальный WebGL, выбор мышью, 12 позиций, 18 цепей, 7 раскладок, длины проводов, обе стороны, слои, сборка, мобильный экран и режим без WebGL.');
  }
  }
- }
 }finally{
  const exit=new Promise(r=>{if(child.exitCode!==null||child.signalCode!==null)r();else child.once('close',r)});
  if(child.pid&&child.exitCode===null&&child.signalCode===null){try{await send('Browser.close')}catch{child.kill()}}
@@ -296,12 +293,18 @@ async function checkBreadboard(){
   const pdf=await cmd('Page.printToPDF',{printBackground:true,preferCSSPageSize:true,displayHeaderFooter:false,landscape:true,marginTop:0,marginRight:0,marginBottom:0,marginLeft:0});
   await writeFile(fileURLToPath(new URL('breadboard.pdf',url)),Buffer.from(pdf.data,'base64'));
  }
- await cmd('Emulation.setEmulatedMedia',{media:'screen',features:[{name:'prefers-reduced-motion',value:'reduce'}]});loads.length=0;
+ await cmd('Emulation.setEmulatedMedia',{media:'screen'});loads.length=0;
  console.log('OK · две макетки, четыре листа, три размера экрана, подсветка 16 проводов, печать.');
 }
 
 async function checkBreadboard3d(){
  const demo=new URL('breadboard-3d.html',url).href;
+ const labelsFit=async()=>assert.deepEqual(await js(`(()=>{
+  const stage=document.querySelector('#stage').getBoundingClientRect();
+  const tags=Array.from(document.querySelectorAll('#labels > :not([hidden])'),el=>el.getBoundingClientRect());
+  return tags.filter((a,i)=>a.left<stage.left||a.right>stage.right||a.top<stage.top||a.bottom>stage.bottom||
+   tags.slice(i+1).some(b=>a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom)).map(r=>[r.x,r.y,r.width,r.height,stage.width,stage.height]);
+ })()`),[],'Подписи в пределах модели без перекрытий');
  await metrics(1440,940);
  await cmd('Page.navigate',{url:demo});
  await until("document.body?.dataset.ready==='3d'");
@@ -358,65 +361,4 @@ async function checkBreadboard3d(){
  assert.deepEqual(errors,[]);assert.ok(loads.every(u=>u===demo||u.startsWith('data:')));
  loads.length=0;
  console.log('OK · две макетки в 3D, выбор деталей, гнёзда и провода.');
-}
-
-async function labelsFit(){
- await until("!document.querySelector('#labels').hidden && !!document.querySelector('#labels > :not([hidden])')");
- return assert.deepEqual(await js(`(()=>{
-  const stage=document.querySelector('#stage').getBoundingClientRect();
-  const tags=Array.from(document.querySelectorAll('#labels > :not([hidden])'),el=>el.getBoundingClientRect());
-  return tags.filter((a,i)=>a.left<stage.left||a.right>stage.right||a.top<stage.top||a.bottom>stage.bottom||
-   tags.slice(i+1).some(b=>a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom)).map(r=>[r.x,r.y,r.width,r.height,stage.width,stage.height]);
- })()`),[],'Подписи в пределах модели без перекрытий');}
-
-async function checkScope(){
- const flat=new URL('breadboard-scope.html',url).href;
- const solid=new URL('breadboard-3d.html?scope',url).href;
- await metrics(1440,980);
- await cmd('Page.navigate',{url:flat});
- await until("document.querySelector('#step1 .overview')");
- for(let i=1;i<=4;i++){
-  await click('[data-page="'+i+'"]');await settle();
-  await shot('scope-2d-'+i,null,false);
-  const count=await js("document.querySelectorAll('.active .wire').length");
-  assert.equal(count,[0,29,5,4,4][i]);
-  await click('section.active .wire');
-  assert.equal(await js("document.querySelectorAll('.active .ends.selected').length"),1);
-  await click('section.active .wire');
- }
- await click('[data-page="1"]');await click('.overview');await shot('scope-parts',null,false);
- await click('.overview');
- await cmd('Emulation.setEmulatedMedia',{media:'print'});await settle();
- const limits=await js("Array.from(document.querySelectorAll('section'),e=>e.getBoundingClientRect().bottom-e.querySelector('footer').getBoundingClientRect().bottom)");
- console.log('Поля осциллографа',limits);assert.ok(limits.every(v=>v>=6));
- if(process.argv.includes('--pdf')){
-  const pdf=await cmd('Page.printToPDF',{printBackground:true,preferCSSPageSize:true,displayHeaderFooter:false,landscape:true,marginTop:0,marginRight:0,marginBottom:0,marginLeft:0});
-  await writeFile(fileURLToPath(new URL('breadboard-scope.pdf',url)),Buffer.from(pdf.data,'base64'));
- }
- await cmd('Emulation.setEmulatedMedia',{media:'screen',features:[{name:'prefers-reduced-motion',value:'reduce'}]});
- await metrics(375,812);await settle();await shot('scope-flat-mobile',null,false);
- assert.ok(await js("document.documentElement.scrollWidth<=innerWidth"));
- await metrics(1440,940);
- await click('a[href="breadboard-3d.html?scope"]');
- await until("document.body?.dataset.ready==='3d'");
- await settle();await shot('scope-3d');await labelsFit();
- await click('[data-item=U3]');await shot('scope-amp');await labelsFit();
- assert.equal(await js("document.querySelectorAll('#selection li').length"),6);
- assert.match(await js("document.querySelector('#selection').innerText"),/OUT[\s\S]*В·e42[\s\S]*VS[\s\S]*В·f42/);
- await click('.locate');await shot('scope-amp-holes');await labelsFit();
- await click('[data-item=R9]');await shot('scope-shunt');
- await click('[data-tab=wires]');await shot('scope-wiring');await labelsFit();
- await click('[data-item="19"]');await shot('scope-19');
- assert.match(await js("document.querySelector('#selection').innerText"),/В·j49 → Н·a26/);
- await click('[data-item="J2.1"]');
- assert.match(await js("document.querySelector('#selection').innerText"),/В·a49/);
- await click('#reset');
- for(const w of [1024,768,375,320]){
-  await metrics(w,812);await settle();await shot('scope-overview-'+w,null,false);await labelsFit();
-  assert.ok(await js("document.documentElement.scrollWidth<=innerWidth"));
-  await click('[data-item=U3]');await settle();await shot('scope-amp-'+w,null,false);await labelsFit();
-  await click('#reset');
- }
- assert.deepEqual(errors,[]);assert.ok(loads.every(u=>u===flat||u===solid||u.startsWith('data:')));
- console.log('OK · Осциллограф, все перемычки, проверка 2D и 3D, гнёзда U3 и печать.');
 }
