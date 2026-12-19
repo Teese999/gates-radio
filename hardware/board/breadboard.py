@@ -115,12 +115,15 @@ PITCH=22
 def xy(col,row):
     return 76+(col-1)*PITCH, 88+row*PITCH
 
-def pos(h):
+def grid_point(h):
     if h.startswith('U2.'):
         i=RADIO.index(h[3:])
-        return xy(46+i%2,23+i//2)
+        return 46+i%2,23+i//2
     row='jihgfedcba'.index(h[1])
-    return xy(int(h[2:]),row+(2 if row>=5 else 0)+(18 if h[0]=='Н' else 0))
+    return int(h[2:]),row+(2 if row>=5 else 0)+(18 if h[0]=='Н' else 0)
+
+def pos(h):
+    return xy(*grid_point(h))
 
 def addr(h):
     return h if h.startswith('U2.') else h[0]+'·'+h[1:]

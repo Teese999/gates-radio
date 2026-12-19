@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru" data-theme="dark"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Две макетки в 3D · Ворота F3</title>
+<style>/* @STYLE@ */
+#stage{isolation:isolate;background:radial-gradient(ellipse at 50% 45%,#344b53 0%,#192e37 57%,#12232b)}
+#stage svg,#labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#labels button,#labels span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;display:flex;align-items:center;gap:7px;line-height:1;border:1px solid var(--tint);background:#10232af5;color:#f6faf8;padding:7px 10px;box-shadow:0 3px 9px #0e22254a;border-radius:7px;font-size:12px}
+#labels b,.listrow .ref{color:var(--tint);font:700 14px ui-monospace,Menlo,monospace}
+#labels button{pointer-events:auto}
+#labels button:hover,.listrow:hover{background:#324852}
+#labels button:hover{outline:2px solid var(--tint)}
+#labels span{font:600 13px ui-monospace,Menlo,monospace}
+#hover,#focus-name{position:absolute;pointer-events:none;border-radius:7px;background:#0a1a21ee;color:white;box-shadow:0 2px 6px #0002;padding:8px 11px;font-size:13px;border:1px solid #678088}
+#focus-name{left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:95%;text-align:center;font-weight:650}
+#labels,#stage svg{transition:opacity .1s}
+.moving :is(#labels,svg){opacity:0}
+.moving #labels button{pointer-events:none}
+#tabs{padding:15px 14px 12px}
+#choices .listrow{padding:11px 6px}
+.listrow .name{display:grid;gap:2px}
+.listrow em{font-size:12px}
+.listrow .ref{min-width:40px}
+.listrow[aria-pressed=true]{background:var(--accent-bg)}
+#selection h3{line-height:1.28}
+#selection li{font-family:inherit;font-size:13px}
+#selection li b{font:600 13px ui-monospace,monospace;color:#ffe1a3}
+#selection .pin-list{max-height:230px}
+#selection .locate{font-size:13px;width:100%;margin-top:10px}
+#selection .lead{align-items:center}
+#selection small{display:block;margin-top:8px}
+#stage:has(#no-webgl:not([hidden])) :is(#labels,svg){display:none}
+#tip{font-size:13px;margin:12px 17px 5px;color:var(--quiet)}
+.bar{flex-wrap:wrap;gap:10px}
+#all{margin-left:auto}
+footer a{color:var(--sky)}
+footer span{display:inline-flex;align-items:center;gap:6px}
+#stage canvas{outline:none}
+@media(max-width:1050px){
+ #labels button{padding:6px 8px;gap:4px}#labels button i{display:none}
+ .bar .hint{display:none}
+}
+#labels i{font-style:normal}
+@media(max-width:670px){
+ html{scrollbar-gutter:stable}
+ .brand small,.brand .mark,nav .pdf,.fit{display:none}
+ h1{font-size:17px}
+ .work{height:clamp(355px,56svh,540px)}
+ #stage{min-height:230px}
+ .tools button{padding:6px}
+ .bar{min-height:40px;padding:6px 10px}
+ #tabs{padding:8px}
+ #stage #labels button,#stage #labels span{padding:5px 6px;font-size:11px}
+ #labels b{font-size:12px}
+ #tip{margin-top:7px}
+ #focus-name{font-size:12px;top:3px;padding:5px 9px}
+ #selection{margin-top:6px}
+ #choices .listrow{padding:8px 5px}
+ footer{flex-wrap:wrap}
+}
+</style></head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">▦</span><div><small>КОНТРОЛЛЕР ВОРОТ · F3</small>
+<h1>Две макетки в 3D <span>5 В</span></h1></div></div>
+<nav><a href="breadboard.html">← Схема 2D</a><a href="breadboard.pdf" class="pdf">PDF</a></nav></header>
+<main>
+<section class="work" aria-label="Объёмная модель стенда">
+<div class="tools">
+<div class="seg" role="group" aria-label="Ракурс">
+<button data-view="iso" aria-pressed="true">Под углом</button><button data-view="top" aria-pressed="false">Сверху</button>
+</div>
+<div class="tools-right"><button id="minus" aria-label="Отдалить">−</button><button id="plus" aria-label="Приблизить">+</button><button id="reset">Сброс</button></div>
+</div>
+<div id="stage" tabindex="0" aria-label="Вращайте мышью или стрелками. Масштаб меняется колёсиком или кнопками плюс и минус.">
+<svg id="leaders" aria-hidden="true"></svg><div id="labels"></div>
+<div id="focus-name" hidden></div><div id="hover" hidden></div>
+<div id="no-webgl" hidden><b>3D-графика недоступна</b><p>Для вращения включите WebGL. Можно выбрать детали в списке или открыть <a href="breadboard.html">схему 2D</a>.</p></div>
+</div>
+<div class="bar"><label><input id="names" type="checkbox" checked> Подписи</label>
+<label><input id="wires" type="checkbox"> Провода</label>
+<span class="hint">Тяните для вращения · Колесо для масштаба</span>
+<button id="all" hidden>Общий вид</button></div>
+</section>
+<aside aria-label="Детали и провода">
+<div id="tabs" role="group" aria-label="Что найти на макетке"><button data-tab="parts" aria-pressed="true">Детали</button><button data-tab="wires" aria-pressed="false">Провода</button></div>
+<div id="inspector"><p id="tip"></p><div id="selection" aria-live="polite" hidden></div><div id="choices"></div></div>
+</aside>
+</main>
+<footer><span><i></i>В — верхняя · Н — нижняя</span><span class="fit">Шаг 2,54 мм · Шины между макетками свободны</span><a href="index.html">Плата под пайку в 3D ↗</a></footer>
+<script id="model" type="application/json">@MODEL@</script>
+<script>/* @THREE@ */</script>
+<script>/* @JS@ */</script></body></html>

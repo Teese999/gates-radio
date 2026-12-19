@@ -45,8 +45,12 @@ try{
  session=(await send('Target.attachToTarget',{targetId,flatten:true})).sessionId;
  await Promise.all(['Page.enable','Runtime.enable','Network.enable'].map(m=>cmd(m)));
  await metrics(1360,850);await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
- if(!process.argv.includes('--assembly-only'))await checkBreadboard();
- if(!process.argv.includes('--breadboard-only')){
+ const only3d=process.argv.includes('--breadboard-3d-only');
+ if(!process.argv.includes('--assembly-only')){
+  if(!only3d)await checkBreadboard();
+  await checkBreadboard3d();
+ }
+ if(!process.argv.includes('--breadboard-only')&&!only3d){
  const assemblyUrl=new URL('assembly.html',url).href;
  await metrics(1120,830);await cmd('Page.navigate',{url:assemblyUrl});
  await until("document.getElementById('done')?.textContent.includes('из 27')");
@@ -291,4 +295,70 @@ async function checkBreadboard(){
  }
  await cmd('Emulation.setEmulatedMedia',{media:'screen'});loads.length=0;
  console.log('OK · две макетки, четыре листа, три размера экрана, подсветка 16 проводов, печать.');
+}
+
+async function checkBreadboard3d(){
+ const demo=new URL('breadboard-3d.html',url).href;
+ const labelsFit=async()=>assert.deepEqual(await js(`(()=>{
+  const stage=document.querySelector('#stage').getBoundingClientRect();
+  const tags=Array.from(document.querySelectorAll('#labels > :not([hidden])'),el=>el.getBoundingClientRect());
+  return tags.filter((a,i)=>a.left<stage.left||a.right>stage.right||a.top<stage.top||a.bottom>stage.bottom||
+   tags.slice(i+1).some(b=>a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom)).map(r=>[r.x,r.y,r.width,r.height,stage.width,stage.height]);
+ })()`),[],'Подписи в пределах модели без перекрытий');
+ await metrics(1440,940);
+ await cmd('Page.navigate',{url:demo});
+ await until("document.body?.dataset.ready==='3d'");
+ await settle();
+ assert.equal(await js("document.querySelectorAll('#labels button').length"),10);
+ await labelsFit();
+ await shot('overview');
+ await shot('bb3d-preview',await rect('#stage'));
+ const pin=await rect('#leaders circle');
+ await mouse('mouseMoved',pin.x+pin.width/2,pin.y+pin.height/2);
+ assert.match(await js("document.querySelector('#hover:not([hidden])')?.textContent"),/R1 · Резистор/);
+ for(const type of ['mousePressed','mouseReleased'])await mouse(type,pin.x+pin.width/2,pin.y+pin.height/2,{button:'left',clickCount:1});
+ await settle();
+ assert.equal(await js('document.body.dataset.focus'),'R1');
+ assert.match(await js("document.querySelector('#selection').innerText"),/330 Ом[\s\S]*Н·f26[\s\S]*Н·e27/);
+ await shot('resistor');
+ await click('.locate');await shot('holes');await labelsFit();
+ assert.equal(await js("document.querySelector('[data-view=top]').getAttribute('aria-pressed')"),'true');
+ assert.equal(await js("document.querySelectorAll('#leaders circle').length"),2);
+ await click('.locate');await click('#all');await click('[data-ref=R2]');
+ assert.match(await js("document.querySelector('#selection').innerText"),/Н·f25[\s\S]*Н·e24/);
+ await click('[data-item=Q1]');await shot('npn');
+ await click('[data-item=C1]');await shot('cap');
+ await click('[data-item=U2]');await shot('radio');await labelsFit();
+ assert.equal(await js("document.querySelectorAll('#selection li').length"),8);
+ await click('[data-tab=wires]');await shot('wired');
+ assert.equal(await js("document.querySelectorAll('#choices button').length"),21);
+ await click('[data-item="11"]');await shot('jumper');
+ assert.match(await js("document.querySelector('#selection').innerText"),/Н·g31 → U2.GDO0/);
+ await click('#reset');await click('[data-view=top]');await shot('bb-top');
+ await metrics(375,812);await settle();await shot('bb-mobile',null,false);await labelsFit();
+ assert.ok(await js("document.documentElement.scrollWidth<=innerWidth"));
+ await click('[data-item=R2]');await shot('bb-mobile-r2',null,false);await labelsFit();
+ await click('[data-item=U2]');await shot('bb-mobile-radio',null,false);await labelsFit();
+ await click('[data-tab=wires]');await settle();await labelsFit();
+ await click('#names');await settle();assert.ok(await js("document.querySelector('#labels').hidden"));
+ await click('#reset');await settle();
+ assert.equal(await js("document.querySelectorAll('#labels button').length"),10);
+ await metrics(1024,760);await settle();
+ const surface=await rect('#stage canvas'),x=surface.x+120,y=surface.y+150;
+ const first=await rect('#leaders circle');
+ await mouse('mousePressed',x,y,{button:'left',clickCount:1});
+ await mouse('mouseMoved',x+76,y+20,{buttons:1});
+ await mouse('mouseReleased',x+76,y+20,{button:'left',clickCount:1});
+ await settle();
+ assert.ok(Math.abs((await rect('#leaders circle')).x-first.x)>5);
+ assert.equal(await js('document.body.dataset.focus'),'');
+ await click('#reset');await settle();
+ await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+ await click('[data-item=R3]');
+ await until("!document.querySelector('#labels').hidden && document.querySelectorAll('#labels span').length===2");
+ assert.match(await js("document.querySelector('#selection').innerText"),/В·e25[\s\S]*В·f25/);
+ await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ assert.deepEqual(errors,[]);assert.ok(loads.every(u=>u===demo||u.startsWith('data:')));
+ loads.length=0;
+ console.log('OK · две макетки в 3D, выбор деталей, гнёзда и провода.');
 }

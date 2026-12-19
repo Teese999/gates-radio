@@ -10,6 +10,8 @@ from unittest.mock import patch
 BOARD=Path(__file__).resolve().parents[1]/'hardware'/'board'
 sys.path.insert(0,str(BOARD))
 import breadboard as bb
+import breadboard_3d
+from build_viewer import render_breadboard
 from layout import placement
 
 
@@ -81,3 +83,38 @@ class Breadboard(unittest.TestCase):
                 self.assertIn(bb.addr(data['from']),page)
             if data['type']=='wire':
                 self.assertIn(bb.addr(data['to']),page)
+
+    def test_3d_contacts_match_two_boards_and_csv(self):
+        data=breadboard_3d.model()
+        parts={c['ref']:c for c in data['parts']}
+        self.assertEqual(set(parts),{'Q1','Q2','Q3','C1','C3','R1','R2','R3','U1','U2'})
+        contacts={c['ref']+'.'+p['id']:p for c in parts.values() for p in c['pins']}
+        jumpers=[c for c in data['wires'] if c['kind']=='jumper']
+        contacts.update({w['ref']:w['pins'][0] for w in data['wires'] if w['kind']=='external'})
+        self.assertEqual(contacts.keys(),bb.PINS.keys())
+        self.assertEqual(len(jumpers),16)
+        for key,p in contacts.items():
+            h=bb.PINS[key]
+            self.assertEqual(p['address'],bb.addr(h))
+            self.assertEqual(bb.xy(*p['hole']),bb.pos(h))
+        for c,(_,net,a,b,*_) in zip(jumpers,bb.LINKS):
+            self.assertEqual(c['net'],net)
+            self.assertEqual([p['address'] for p in c['pins']],[bb.addr(a),bb.addr(b)])
+            self.assertEqual([bb.xy(*p['hole']) for p in c['pins']],[bb.pos(a),bb.pos(b)])
+        self.assertEqual(contacts['U1.A1']['hole'],(22,10))
+        self.assertEqual(contacts['U1.B1']['hole'],(22,20))
+        self.assertEqual([p['hole'] for p in parts['R1']['pins']],[(26,22),(27,25)])
+        self.assertEqual([p['hole'] for p in parts['R2']['pins']],[(25,22),(24,25)])
+        self.assertEqual([p['hole'] for p in parts['R3']['pins']],[(25,7),(25,4)])
+        for i in '123':
+            self.assertEqual(parts['R'+i]['value'],'330 Ω')
+            self.assertEqual(parts['R'+i]['caption'],parts['Q'+i]['caption'])
+            self.assertEqual([p['name'] for p in parts['Q'+i]['pins']],list('CBE'))
+
+    def test_3d_standalone(self):
+        page=(BOARD/'breadboard-3d.html').read_text(encoding='utf-8')
+        self.assertEqual(page,render_breadboard())
+        self.assertNotIn('<script src=',page)
+        self.assertNotIn('/* @COMPONENTS@ */',page)
+        self.assertIn('href="breadboard-3d.html"',bb.render())
+        self.assertIn('href="breadboard.html"',page)
