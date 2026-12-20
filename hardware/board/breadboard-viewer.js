@@ -14,6 +14,7 @@ let tab='parts', selected=null, holes=false;
 const form={theta:.15,phi:.57,zoom:1,target:V(0,2,0),view:'iso'};
 const tint=c=>({res:'#ffcd7a',npn:'#a3ddff',electro:'#edb6ff',ceramic:'#edb6ff'}[c.kind]||'#98efca');
 const titles={res:'330 Ом',npn:'BC337',esp:'ESP32',radio:'CC1101',electro:'1000 мкФ · 25 В',ceramic:'104 · 100 нФ'};
+const headerBase=13.2, headerTip=headerBase+5.8;
 /* @COMPONENTS@ */
 
 // Два изолированных поля по 65 столбцов, каждое с пазом в три шага.
@@ -111,12 +112,17 @@ function component(c){
    label.rotation.set(0,sign===1?0:Math.PI,0);
   }
  }else if(c.kind==='radio'){
-  // Верхний доступ к гребёнке показан условно. Штыри не входят в макетку.
+  // Переворот вокруг продольной оси оставляет SMA справа. Чип под платой,
+  // снизу есть зазор под разъём. Координаты проводов уже даны со стороны ножек.
   plate(g,0,.14,0,c.size[0]+1.5,c.size[1]+1.6,1.05,material(0x456470),.9);
-  const unit=group();g.add(unit);unit.position.y=1.2;radio(c,unit);
+  const unit=group();g.add(unit);unit.position.y=headerBase;unit.rotation.x=Math.PI;
+  const midRow=center(c)[1]/B.pitch+(B.rows-1)/2;
+  const frontPins=c.pins.map(p=>({...p,hole:[p.hole[0],2*midRow-p.hole[1]]}));
+  radio({...c,pins:frontPins},unit);
+  inscription(g,.6,headerBase-4,-1.7,10.5,4.2,['CC1101','3V3  ·  SMA →']);
   for(const p of c.pins){
    const [u,v]=pinLocal(c,p);
-   box(g,u,8.35,v,.58,3.25,.58,mats.gold);
+   box(g,u,(headerBase+headerTip)/2-.1,v,.58,headerTip-headerBase+.2,.58,mats.gold);
   }
  }else{
   ({npn,esp}[c.kind])(c,g);
@@ -129,7 +135,7 @@ function jumper(c){
  g.userData.ref=c.ref;scene.add(g);meshes.set(c.ref,g);
  const ends=c.pins.map(p=>{
   const module=p.address.startsWith('U2.'), [x,z]=pinWorld(p);
-  const y=module?6.95:.18;
+  const y=module?headerBase:.18;
   box(g,x,y+3.45,z,2.18,6.9,2.18,mats.dark);
   box(g,x,y+6.6,z,2.22,.65,2.22,jacket);
   if(!module)box(g,x,-.8,z,.47,2.3,.47,mats.silver);
@@ -204,7 +210,7 @@ function button(text,cls,fn){
  const b=el('button',cls,text);b.type='button';b.onclick=fn;return b;
 }
 const isWire=c=>c?.kind==='jumper'||c?.kind==='external';
-const point=p=>at(pinWorld(p),p.address.startsWith('U2.')?10:.18);
+const point=p=>at(pinWorld(p),p.address.startsWith('U2.')?headerTip:.18);
 function showList(){
  const list=$('choices');list.replaceChildren();
  const sections={R1:'Резисторы',Q1:'Транзисторы',C1:'Конденсаторы',U1:'Модули',
@@ -247,11 +253,12 @@ function card(){
   toggle.setAttribute('aria-pressed',String(holes));root.append(toggle);
  }
  const ul=el('ul','pin-list');
- for(const p of c.pins){
+ const contacts=c.kind==='radio'?[...c.pins].sort((a,b)=>a.hole[1]-b.hole[1]||a.hole[0]-b.hole[0]):c.pins;
+ for(const p of contacts){
   const li=el('li');
   const label=c.kind==='esp'?p.id+' · '+p.mark:p.label;
   const wire=c.kind==='radio'&&data.wires.find(w=>w.pins[1]?.address===p.address);
-  li.append(el('span','',label),el('b','',wire?'провод '+wire.ref:p.address));ul.append(li);
+  li.append(el('span','',label),el('b','',wire?wire.pins[0].address+' · провод '+wire.ref:p.address));ul.append(li);
  }
  root.append(ul);
  if(c.pins[1]?.address.startsWith('U2.'))root.append(el('small','',c.caption));
@@ -406,7 +413,7 @@ function view(mode){
   zoom=stage.clientWidth/Math.max(spanX,spanY*aspect)/scale;
   if(holes)target=at(center(c));
  }
- const angles={npn:[-.25,1.04],res:[.10,.19],electro:[2.78,.93],ceramic:[.05,1.05],radio:[0,.48]};
+ const angles={npn:[-.25,1.04],res:[.10,.19],electro:[2.78,.93],ceramic:[.05,1.05],radio:[0,.26]};
  const [theta,phi]=top?[0,.0001]:angles[c?.kind]||[.15,.57];
  const b={theta,phi,zoom,target};
  const a={...form,target:form.target.clone()};
@@ -498,4 +505,9 @@ $('minus').onclick=()=>zoom(1/1.25);$('plus').onclick=()=>zoom(1.25);
 $('all').onclick=()=>choose(null);
 $('reset').onclick=()=>{$('names').checked=true;switchTab('parts')};
 showList();init();if(renderer)sync();
+function openPart(){
+ const target=items.get(location.hash.slice(1));
+ if(target)choose(target);
+}
+window.addEventListener('hashchange',openPart);openPart();
 })();

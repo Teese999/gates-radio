@@ -29,6 +29,25 @@ class Breadboard(unittest.TestCase):
         radio=next(p for p in placement(direct=True) if p['ref']=='U2')
         self.assertEqual(tuple(p['id'] for p in radio['pins']),bb.RADIO)
 
+    def test_radio_header_side_sma_right(self):
+        # Вид на выступающие штырьки. При неподвижном SMA меняется порядок
+        # рядов, но ни колонки, ни назначение перемычек не переставляются.
+        rows = [(('MISO','Нg29'),('GDO2','Нg36')),
+                (('SCK','Нg30'),('MOSI','Нg35')),
+                (('GDO0','Нg31'),('CSN','Нg32')),
+                (('GND','Нf40'),('VCC','Нf42'))]
+        data = breadboard_3d.model()
+        radio = next(c for c in data['parts'] if c['ref']=='U2')
+        pins = {p['id']:p['hole'] for p in radio['pins']}
+        paths = {b:a for _,_,a,b,*_ in bb.LINKS}
+        for r,row in enumerate(rows):
+            for col,(name,origin) in enumerate(row):
+                self.assertEqual(pins[name],(46+col,23+r))
+                self.assertEqual(paths['U2.'+name],origin)
+                self.assertEqual(bb.header_pos(name),(col,r))
+        board = data['board']
+        self.assertAlmostEqual(radio['center'][1],board['depth']/2+10*board['pitch'])
+
     def test_real_connections(self):
         self.assertEqual(len(bb.check()),45)
         for i,control in enumerate(('B5','B4','A4'),1):

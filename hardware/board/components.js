@@ -56,7 +56,15 @@ function esp(c,g){
 function radio(c,g){
  const [w,d]=c.size, t=5.5; const [p0x,p0z]=coords(c,'GND'),[p1x,p1z]=coords(c,'GDO2');
  socket(g,(p0x+p1x)/2,(p0z+p1z)/2,4.95,10.05,4);
- plate(g,0,4.15,0,w,d,1.3,material(0x315e50),.45);
+ if(c.mounts){
+  const mask=roundedPath(w,d,.45);
+  for(const [x,z,r] of c.mounts){
+   hole(mask,x,z,r);
+   const rim=new T.Shape();rim.absarc(0,0,r+.39,0,2*Math.PI,false);hole(rim,0,0,r);
+   for(const y of [4.1,5.45])extrude(g,rim,mats.gold,x,y,z,.05);
+  }
+  extrude(g,mask,material(0x184477),0,4.15,0,1.3);
+ }else plate(g,0,4.15,0,w,d,1.3,material(0x315e50),.45);
  for(const p of c.pins){const [x,z]=pinLocal(c,p);cylinder(g,x,t+.06,z,.74,.15,mats.gold);box(g,x,t+.24,z,.48,.40,.48,mats.silver)}
  plate(g,0,t+.05,-1.7,4.1,4.1,.95,mats.ic);plate(g,-1.1,t+.1,3.15,4,1.9,.85,mats.silver);
  inscription(g,-.1,t+1.12,-1.7,3.5,1.3,['TI 1101']);

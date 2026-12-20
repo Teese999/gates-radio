@@ -333,8 +333,11 @@ async function checkBreadboard3d(){
  await click('[data-item=C3]');await shot('ceramic');await labelsFit();
  assert.match(await js("document.querySelector('#selection').innerText"),/104 · 100 нФ[\s\S]*Н·h42[\s\S]*Н·h40/);
  await click('.locate');await shot('ceramic-holes');await labelsFit();
- await click('[data-item=U2]');await shot('radio');await labelsFit();
- assert.equal(await js("document.querySelectorAll('#selection li').length"),8);
+ await js("location.hash='U2'");
+ await until("document.querySelectorAll('#selection li').length===8");
+ await settle();await shot('radio');await labelsFit();
+ assert.deepEqual(await js("Array.from(document.querySelectorAll('#selection li span'),el=>el.textContent)"),
+  ['7 · MISO','8 · GDO2','5 · SCK','6 · MOSI','3 · GDO0','4 · CSN','1 · GND','2 · VCC']);
  await click('[data-tab=wires]');await shot('wired');
  assert.equal(await js("document.querySelectorAll('#choices button').length"),21);
  await click('[data-item="11"]');await shot('jumper');

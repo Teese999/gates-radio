@@ -29,6 +29,9 @@ def model():
         col,row = pins[0]['hole']
         if ref in ('U1','U2'):
             dx,dz = (a-b for a,b in zip(src['center'],mm(src['pins'][0]['hole'])))
+            if ref=='U2':
+                # От первого контакта до центра при перевороте вокруг оси SMA.
+                dz = -dz
         else:
             dx,dz = ((b-a)*pitch/2 for a,b in zip(pins[0]['hole'], pins[-1]['hole']))
         center = [round(board['width']/2+(col-33)*pitch+dx,4),
@@ -55,8 +58,10 @@ def model():
     add('U1','ESP32 DevKit V1','30 pin',
         'USB-C слева. Верхняя гребёнка в ряду b верхней макетки, нижняя в h нижней. Между рядами принято 25,4 мм. Проверьте посадку без усилия.')
     add('U2','Радиомодуль CC1101','3,3 В',
-        'SMA справа. Модуль лежит на изолирующей подложке. Сверьте маркировку гребёнки 2 × 4. Подключайте отдельными проводами, не вставляйте её в макетку.',
+        'Штырьки к вам, чип снизу, разъём антенны справа. Сверьте GND и VCC с маркировкой модуля до подачи питания. Наденьте восемь проводов по одному.',
         [f'{i} · {name}' for i,name in enumerate(RADIO,1)])
+    # Две металлизированные проушины у SMA. Размеры на рисунке условные.
+    parts[-1]['mounts'] = [(7.9,z,1.32) for z in (-4.65,4.65)]
 
     wires = []
     for i,(_,net,a,b,desc,_) in enumerate(LINKS,1):
@@ -64,7 +69,7 @@ def model():
         radio = b.startswith('U2.')
         target = f'CC1101 · {RADIO.index(b[3:])+1} {b[3:]}' if radio else addr(b)
         wires.append(dict(ref=ref,kind='jumper',color=COLOR[net],net=net,title=desc,caption=target,
-                          about='К штырьку CC1101 подключите гнездо «мама».' if radio else 'Перемычка «папа–папа».',
+                          about='CC1101 штырьками вверх, SMA справа. Наденьте гнездо «мама» на подписанный контакт.' if radio else 'Перемычка «папа–папа».',
                           pins=[dict(label='Начало', **point(a)),dict(label='Конец', **point(b))]))
     for key,name,role,color in [
         ('J1.1','+5 В','Вход питания',COLOR['+5V']),('J1.2','GND','Общий минус',COLOR['GND']),
