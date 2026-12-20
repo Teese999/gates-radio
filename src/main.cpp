@@ -17,6 +17,7 @@
 // Подключение кастомных модулей
 #include "CC1101Manager.h"
 #include "GateControl.h"
+#include "GateTimings.h"
 #include "BoardPins.h"
 #include "LongRangeOokPreset.h"
 #include "RfCommandDebouncer.h"
@@ -84,8 +85,8 @@ struct SystemState {
   uint32_t gateOpenCount;
 
   // Лимит движения в секундах. По истечении оба выхода отпускаются.
-  int gateOpenSec = 3;
-  int gateCloseSec = 3;
+  int gateOpenSec = GateControl::Timings::OpenSec;
+  int gateCloseSec = GateControl::Timings::CloseSec;
 
   // Временное хранилище для верификации сигналов
   std::vector<KeyRecognition> pendingRecognitions;
@@ -397,7 +398,7 @@ bool saveToUserData(const char* key, const String& value) {
   }
   err = nvs_set_blob(handle, key, value.c_str(), value.length() + 1);
   if (err == ESP_OK) {
-    nvs_commit(handle);
+    err = nvs_commit(handle);
   }
   nvs_close(handle);
   return err == ESP_OK;
@@ -472,6 +473,7 @@ bool saveSystemState() {
   doc["gateOpenCount"] = systemState.gateOpenCount;
 
   // Тайминги цикла ворот
+  doc["gateTimings"]["profile"] = int(GateControl::Timings::Profile);
   doc["gateTimings"]["open"] = systemState.gateOpenSec;
   doc["gateTimings"]["close"] = systemState.gateCloseSec;
 
@@ -527,6 +529,8 @@ String gateStatusJson(const GateControl::Status& s) {
   doc["phase"] = s.drive == Direction::Up ? "opening" : s.drive == Direction::Down ? "closing" : "stopped";
   doc["next"] = s.next == Direction::Up ? "open" : "close";
   doc["position"] = nullptr;
+  doc["plannedMs"] = s.plannedMs;
+  doc["lastRunMs"] = s.lastRunMs;
   doc["light"] = s.light;
   doc["ready"] = s.ready;
   if (s.drive == Direction::Off) {
@@ -541,6 +545,17 @@ void broadcastGateStatus() {
   static GateControl::Status last;
   const auto current = GateControl::status();
   if (!(current == last)) {
+    if (current.drive != last.drive) {
+      if (current.drive == GateControl::Direction::Off) {
+        const String reason = current.reason == GateControl::StopReason::Command ? "команда" : "таймер";
+        const String next = current.next == GateControl::Direction::Up ? "вверх" : "вниз";
+        sendLog("Стоп (" + reason + "), ход " + String(current.lastRunMs) +
+                " мс, следующий шаг " + next, "info");
+      } else {
+        const String direction = current.drive == GateControl::Direction::Up ? "Вверх" : "Вниз";
+        sendLog(direction + " на " + String(current.plannedMs) + " мс", "info");
+      }
+    }
     last = current;
     sendWebSocketEvent("gate_status", gateStatusJson(current).c_str());
   }
@@ -931,11 +946,13 @@ void loadSystemState() {
   // Загружаем счётчик открытий
   systemState.gateOpenCount = doc["gateOpenCount"] | 0;
 
-  // Тайминги цикла ворот (дефолты совпадают с фронтендом)
-  systemState.gateOpenSec = doc["gateTimings"]["open"] | 3;
-  if (systemState.gateOpenSec < 1 || systemState.gateOpenSec > 60) systemState.gateOpenSec = 3;
-  systemState.gateCloseSec = doc["gateTimings"]["close"] | 3;
-  if (systemState.gateCloseSec < 1 || systemState.gateCloseSec > 60) systemState.gateCloseSec = 3;
+  // Не перезаписываем blob с ключами при старте. При следующем штатном
+  // сохранении запишутся и номер профиля, и выбранные в панели значения.
+  const auto times = GateControl::Timings::load(
+      doc["gateTimings"]["profile"] | 0, doc["gateTimings"]["open"] | 0,
+      doc["gateTimings"]["close"] | 0);
+  systemState.gateOpenSec = times.open;
+  systemState.gateCloseSec = times.close;
   
   // Принудительно сбрасываем режим обучения при загрузке
   systemState.learningMode = false;
@@ -1215,7 +1232,7 @@ void handleSystemInfo() {
   doc["freeHeap"] = ESP.getFreeHeap();
   doc["totalHeap"] = ESP.getHeapSize();
   doc["rssi"] = CC1101Manager::getRSSI();
-  doc["firmware"] = "v1.0";
+  doc["firmware"] = "v1.1.0-F";
   doc["openCount"] = systemState.gateOpenCount;
   doc["spiffsFree"] = SPIFFS.totalBytes() - SPIFFS.usedBytes();
   doc["spiffsTotal"] = SPIFFS.totalBytes();

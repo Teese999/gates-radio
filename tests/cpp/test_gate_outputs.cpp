@@ -98,4 +98,26 @@ int main() {
   nowMs = 60500;
   tick(nullptr);
   assert(!high[4] && !high[2] && !high[12]);
+
+  // Пульт запускает выход UP, останавливает его и включает только DOWN.
+  nowMs = 70000;
+  assert(command(Command::Step, 17000, 14000));
+  assert(high[4] && !high[2] && high[12]);
+  nowMs = 78000;
+  assert(command(Command::Step, 17000, 14000));
+  assert(!high[4] && !high[2] && high[12]);
+  assert(status().lastRunMs == 8000 && status().next == Direction::Down);
+  nowMs = 79000;
+  assert(command(Command::Step, 17000, 14000));
+  assert(!high[4] && high[2] && high[12] && status().plannedMs == 6588);
+  nowMs = 85580;
+  tick(nullptr);
+  assert(!high[4] && high[2] && high[12]);
+  nowMs = 85590;
+  tick(nullptr);
+  assert(!high[4] && !high[2] && high[12]);
+  assert(status().lastRunMs == 6590 && status().reason == StopReason::Timeout);
+  nowMs = 139000;
+  tick(nullptr);
+  assert(!high[4] && !high[2] && !high[12]);
 }
