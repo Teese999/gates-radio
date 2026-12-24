@@ -56,14 +56,12 @@ def ground_bus(components):
         # Уровень прилегает к пятачкам, ниже изоляции остальных проводов.
         paths.append(dict(ends=[pin.split('.'),['BUS',destination]],bare=True,
             points=[[2*(x-1),2*(y-1),-.5] for x,y in route]))
-    bare('U1.A2','O21',via=[4,21])
-    if address(pads['U1.B2']) not in rail:
-        raise ValueError('Второй GND контроллера вне шины')
+    bare('U1.B2','O21',via=[4,21])
     bare('C1.2','D19')
     bare('J5.2','F21')
     for i,col in enumerate('ILO',1):
         bare(f'Q{i}.3',col+'21')
-    paths[0]['via']='D13 D19 D21 F21 I21 L21'
+    paths[0]['via']='D19 D21 F21 I21 L21'
     solder_pads=sorted([[LETTERS.index(key[0])+1,int(key[1:])] for key in rail])
     return dict(paths=paths,taps=taps,solderPads=solder_pads)
 
@@ -81,8 +79,11 @@ def model():
         centerOffset=[4,0], size=[10*BOARD['pitch'],8.5,9.3],
         about='Вводы проводов к нижнему краю. При USB слева идут +5 В, GND, вверх, вниз, свет. Клеммы 1–2 соответствуют J1, клеммы 3–5 — J2 на общей схеме.')
     parts['J5'] = block
+    # Оба контакта физически остаются GND на DevKit. На этой основе
+    # проводим общий минус только к B2 рядом с выходом 3V3.
+    parts['U1']['about'] += ' На плате 60 × 80 мм подключите к шине только B2 (D13) рядом с 3V3. A2 (D3) оставьте без перемычки.'
     for p in parts['U1']['pins']:
-        if p['net'] in ('FB_A','FB_B'):
+        if p['id']=='A2' or p['net'] in ('FB_A','FB_B'):
             p['net'] = None
     parts['U2'].update(title='CC1101 · 3,3 В', mounts=[[7.9,z,1.32] for z in (-4.65,4.65)],
         about='Штырьки в гнездо 2×4, чип сверху, SMA справа. Сверьте контакт 1 GND и контакт 2 VCC до включения. Поддерживайте модуль при установке антенны.')
@@ -108,7 +109,7 @@ def model():
     radio = next(c for c in components if c['ref']=='U2')
     offset = radio['center'][0]-BOARD['width']
     stages = DIRECT_STAGES[:3]
-    stages[0] = ('Клеммник и питание',['J5','C1'],block['about']+' Шина GND на обороте идёт от D3 через D13 до D21, затем до O21.')
+    stages[0] = ('Клеммник и питание',['J5','C1'],block['about']+' Шина GND на обороте идёт от D13 рядом с 3V3 до D21, затем до O21.')
     stages[1] = ('Контроллер и радио',['U1','U2','C3'],parts['U2']['about'])
     return dict(board=BOARD, components=components, nets=nets, stages=stages,
                 groups={k:v for k,v in GROUPS.items() if k!='sense'}, variant='perf80',
@@ -121,7 +122,7 @@ def exports(plan):
     groups = [g for g in steps(plan) if g['wires']]
     comments = [
         'Сначала пропаяйте шину на листе 03. Изолированные провода питания уложите поверх неё. J5.1 (D26) подаёт +5 В через плюс C1 на VIN. Радио питается от 3V3.',
-        'Уложите одну лужёную жилу от D3 через D13 до D21. В D21 согните её к O21. Припаяйте к каждой площадке. Подведите минус C1 (E19) к D19 и минус J5 (F26) к F21.',
+        'Начните с GND рядом с 3V3 (B2, отверстие D13). Ведите жилу до D21 и согните к O21. Припаяйте к каждой площадке. Минус C1 (E19) соедините с D19, минус J5 (F26) с F21.',
         'Загните ножки эмиттеров из ряда 19 к шине в ряду 21 или возьмите три коротких отрезка. Из D13 ведите отдельный изолированный провод к Q17. Соедините Q17 с Q15 выводом C3.',
         'Штырьки модуля входят в гнездо сверху. На этом виде со стороны пайки VCC слева от GND. Сверьте распиновку по листу 08.',
         'Резисторы идут к GPIO4, GPIO2 и GPIO12. Клеммы J5.3–J5.5 идут к коллекторам. Внешние +5 В подключаются только к J5.1.',

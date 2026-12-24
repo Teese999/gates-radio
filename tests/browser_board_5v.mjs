@@ -231,7 +231,8 @@ async function checkPerfboard(){
  await click('[data-view=bottom]');await shot('perf-bottom',await rect('#stage'));
  await click('#show-ground');await settle();
  assert.equal(await js('document.body.dataset.focus'),'nets/GND');
- assert.match(await js("document.querySelector('#selection').innerText"),/D3 → D13 → D21 → O21/);
+ assert.match(await js("document.querySelector('#selection').innerText"),/D13 → D21 → O21.*20 площадок/s);
+ assert.deepEqual(await js("Array.from(document.querySelectorAll('.model-tag'),el=>el.textContent).filter(t=>t==='D3'||t==='D13')"),['D13']);
  await shot('perf-ground',await rect('#stage'));
  await metrics(390,844);await settle();
  assert.ok(await js("document.documentElement.scrollWidth <= innerWidth"));
@@ -240,7 +241,8 @@ async function checkPerfboard(){
  assert.equal(await js("document.querySelectorAll('.sheet').length"),8);
  assert.ok(await js("Array.from(document.querySelectorAll('.sheet header small')).every(e=>e.innerText.toLowerCase().includes('ряд 19'))"));
  assert.equal(await js("document.querySelectorAll('#page03 .bus').length"),1);
- assert.equal(await js("document.querySelectorAll('#page03 g[data-key=\"5\"] circle').length"),60);
+ assert.equal(await js("document.querySelectorAll('#page03 g[data-key=\"5\"] circle').length"),40);
+ assert.match(await js("document.querySelector('#page03 aside').innerText"),/48,26 мм.*D13 → D21 → O21 · 20 площадок.*20,32 мм.*27,94 мм/s);
  await click('#page03 .row button');assert.equal(await js("document.querySelectorAll('#page03 .active .bus').length"),1);
  await click('#page03 .row button');
  assert.equal(await js("document.querySelectorAll('#page03 .active').length"),0);
@@ -263,6 +265,10 @@ async function checkPerfboard(){
   await cmd('Page.reload');await until(`document.getElementById('done')?.innerText==='${27-changed.length} из 27'`);
   assert.deepEqual(await js("Array.from(document.querySelectorAll('.row input:not(:checked)'),e=>Number(e.previousElementSibling.dataset.key))"),changed);
  }
+ // От листа с длинной шиной остаются все отметки, кроме соединения 05.
+ await js("localStorage.removeItem(key);localStorage.setItem(key.replace('U1.B2,4,13,BUS.O21','U1.A2,4,3,BUS.O21'),'1'.repeat(27))");
+ await cmd('Page.reload');await until("document.getElementById('done')?.innerText==='26 из 27'");
+ assert.equal(await js("document.querySelector('.row input:not(:checked)').previousElementSibling.dataset.key"),'5');
  await js("document.querySelectorAll('.row input:checked').forEach(e=>e.click())");
  await metrics(390,844);await shot('perf-mobile');
  assert.ok(await js("document.documentElement.scrollWidth <= innerWidth"));

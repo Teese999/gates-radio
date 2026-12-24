@@ -16,7 +16,7 @@ svg text{font-family:Menlo,Consolas,monospace;text-anchor:middle;dominant-baseli
 .item:hover,.row:hover,.selected{background:#e2f4ec}.item strong{width:33px;color:#12654e}.item span,.row button{flex:1}
 code,.item b,.row b,.pair{font:600 14px Menlo,monospace;letter-spacing:-.45px}.item b{font-size:13px}
 .note{padding:10px 12px;color:#235247;background:#edf6f1;margin:11px 0 0;border-radius:6px;font-size:14px;line-height:1.4}.note b{display:block;margin-bottom:3px}
-.warn{color:#814217;background:#fff2df}.row button{border:0;background:none;display:grid;grid-template-columns:33px 1fr 1fr 49px;align-items:center;text-align:left;padding:0;gap:6px}
+.warn{color:#814217;background:#fff2df}.row button{border:0;background:none;display:grid;grid-template-columns:33px 1fr 1fr max-content;align-items:center;text-align:left;padding:0;gap:6px}
 .row input{width:17px;height:17px;accent-color:#196246}.row i{font:600 14px Menlo,monospace;font-style:normal;text-align:center;border-radius:5px;padding:5px 0;background:var(--wire);color:white}
 .row span{font-size:13px;overflow-wrap:anywhere}.row b{font-size:17px;display:block;margin-top:3px}.row em{font-size:12px;color:#43665b;font-style:normal}
 .row:has(:checked) b{text-decoration:line-through;color:#517468}.group{cursor:pointer}.chosen .group:not(.active){opacity:.14}.active .trace{stroke-width:.7}.chosen .active{filter:drop-shadow(0 0 .45px #124e4077)}
@@ -25,7 +25,7 @@ code,.item b,.row b,.pair{font:600 14px Menlo,monospace;letter-spacing:-.45px}.i
 .scale h2{margin-bottom:0}.ruler{width:50mm;border:solid #213835;border-width:0 .35mm .35mm;height:3mm}
 #page08 article{display:flex;gap:6mm}#page08 aside{flex:1}.small{font-size:13px;color:#52706b;margin:6px 0}
 @media screen and (max-width:1125px){.sheet{width:97vw;height:auto;padding:16px;grid-template-rows:auto 1fr auto;gap:12px}article{grid-template-columns:50% 1fr}#page08 article{flex-wrap:wrap;justify-content:center}.scale{max-width:100%}.scale svg{max-width:100%}#page08 aside{min-width:min(100%,310px)}}
-@media screen and (max-width:850px){nav{gap:9px;font-size:13px}.sheet{scroll-margin-top:125px}article{display:block}figure{max-width:570px;margin:auto}h1{font-size:23px}.side{letter-spacing:0;font-size:10px;text-align:right}.side b{display:block}footer{display:block}footer b{margin:6px 0;display:block}.row button{grid-template-columns:25px 1fr 1fr 39px}.row span,.row em,.item b{font-size:11px}.row b{font-size:14px}.item{font-size:12px}header{gap:10px}small{font-size:10px}}
+@media screen and (max-width:850px){nav{gap:9px;font-size:13px}.sheet{scroll-margin-top:125px}article{display:block}figure{max-width:570px;margin:auto}h1{font-size:23px}.side{letter-spacing:0;font-size:10px;text-align:right}.side b{display:block}footer{display:block}footer b{margin:6px 0;display:block}.row button{grid-template-columns:25px 1fr 1fr max-content}.row span,.row em,.item b{font-size:11px}.row b{font-size:14px}.item{font-size:12px}header{gap:10px}small{font-size:10px}}
 @page{size:A4 landscape;margin:0}
 @media print{body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}nav{display:none}.sheet{margin:0;box-shadow:none}.chosen .group:not(.active){opacity:1}.selected,.row,.item{background:white}.row:has(:checked) b{text-decoration:none;color:inherit}.active{filter:none}}
 </style></head>
@@ -37,6 +37,9 @@ code,.item b,.row b,.pair{font:600 14px Menlo,monospace;letter-spacing:-.45px}.i
 const {groups,parts,board:B,overhang,solderPads}=JSON.parse(document.getElementById('data').textContent);
 const busGroup=groups.find(g=>g.wires.some(w=>w.via)),bus=busGroup.wires.find(w=>w.via);
 const pad=n=>String(n).padStart(2,'0'),letter=c=>B.letters[c-1],loc=(c,r)=>letter(c)+r;
+const corners=bus.points.map(([u,v])=>[1+u/2,1+v/2]);
+const route=corners.map(([c,r])=>loc(c,r)).join(' → ');
+const segment=i=>(B.pitch*Math.hypot(corners[i+1][0]-corners[i][0],corners[i+1][1]-corners[i][1])).toFixed(2).replace('.',',');
 const address=(ref,id)=>parts[ref].pins.find(p=>p.id===String(id)).address;
 const jump=document.getElementById('jump'), pages=document.getElementById('pages');
 const ink='#173938',green='#136854',blue='#175483',gold='#ffd080',white='#ffffff';
@@ -128,7 +131,7 @@ function grid(bottom=false,wires=[],fit=false){
  if(bottom){
   const active=wires.includes(bus),shade=active?colors[wires.indexOf(bus)]:fit?'#348174':'#63988e';
   const line=bus.points.map(([u,v])=>[x(1+u/2),y(1+v/2)].join(',')).join(' ');
-  put('<g '+(active?'class="group" data-key="'+bus.id+'"':'class="rail"')+'><title>Шина GND · D3 → D21 → O21</title>',
+  put('<g '+(active?'class="group" data-key="'+bus.id+'"':'class="rail"')+'><title>Шина GND · '+route+'</title>',
       '<polyline class="bus" points="'+line+'" fill="none" stroke="'+shade+'" stroke-width=".79" stroke-linejoin="round"/>');
   for(const [c,r] of solderPads)put(dot(x(c),y(r),.65,shade),dot(x(c),y(r),.21,white));
   if(!active&&(fit||wires.some(w=>w.bare))){
@@ -141,8 +144,8 @@ function grid(bottom=false,wires=[],fit=false){
   }
   put('</g>');
   if(active||wires.some(w=>w.bare)){
-   for(const [r,label] of [[3,'D3'],[13,'D13'],[21,'D21']]){
-    put(rect(64.2,y(r)-1.4,8.5,2.8,'#e1f1ea',.6),text(68.45,y(r),label,1.76,green));
+   for(const [c,r] of corners.slice(0,2)){
+    put(rect(64.2,y(r)-1.4,8.5,2.8,'#e1f1ea',.6),text(68.45,y(r),loc(c,r),1.76,green));
    }
   }
  }
@@ -205,10 +208,10 @@ function end([ref,c,r]){
 }
 for(const g of groups){
  const rail=g.wires.includes(bus),branches=g.wires.some(w=>w.bare)&&!rail;
- const list=g.wires.map((w,i)=>'<div class="row" style="--wire:'+colors[i]+'"><button data-key="'+w.id+'"><i>'+pad(w.id)+'</i>'+end(w.a)+end(w.b)+'<em>'+(w.lead?'ножка':Math.ceil(w.mm)+' мм')+'</em></button><input type="checkbox" aria-label="Готово '+w.id+'"></div>').join('');
+ const list=g.wires.map((w,i)=>'<div class="row" style="--wire:'+colors[i]+'"><button data-key="'+w.id+'"><i>'+pad(w.id)+'</i>'+end(w.a)+end(w.b)+'<em>'+(w.lead?'ножка':(w.bare?String(w.mm).replace('.',','):Math.ceil(w.mm))+' мм')+'</em></button><input type="checkbox" aria-label="Готово '+w.id+'"></div>').join('');
  sheet(g.name,'Снизу · USB справа','<figure>'+grid(true,g.wires)+'</figure><aside><h2>Соединения '+pad(g.wires[0].id)+'–'+pad(g.wires.at(-1).id)+'</h2>'+list+
- note(rail?'D3 → D21 → O21 · 30 площадок':'Пайка с обратной стороны',g.note)+
- (rail?note('Два прямых участка','Вниз 45,72 мм, затем влево 27,94 мм на виде снизу. Оставьте запас для подрезки. В точке D13 припаяйте шину к GND ESP32. У D19 соседняя площадка C19 — плюс питания.',true):
+ note(rail?route+' · '+solderPads.length+' площадок':'Пайка с обратной стороны',g.note)+
+ (rail?note('Два прямых участка','Вниз '+segment(0)+' мм, затем влево '+segment(1)+' мм на виде снизу. D13 — адрес отверстия. GPIO13 в E3 и GND у VIN в D3 оставьте без перемычек. C19 рядом с D19 — плюс питания.',true):
  branches?note('I19 → I21　 L19 → L21　 O19 → O21','Каждый отвод длиной 5,08 мм идёт прямо вниз. В ряду 19 между эмиттерами находятся базы и коллекторы. Оставьте их раздельными.',true):
  note('Ориентир — A1 справа сверху','Переверните плату как страницу книги. Буквы идут справа налево. Жирным указан адрес отверстия, над ним вывод детали. Добавьте запас на зачистку и изгиб.',true))+'</aside>',
  rail?'Припаяйте лужёную медную жилу к площадкам. Остальные провода на пересечениях с шиной должны оставаться в изоляции.':
@@ -230,6 +233,13 @@ const key=progressKey(connections);
 function progress(){document.getElementById('done').textContent=checks.filter(c=>c.checked).length+' из '+checks.length}
 try{
  let saved=localStorage.getItem(key);
+ // В прошлой версии шина начиналась у VIN. Снова проверяем только 05.
+ if(saved===null){
+  const previous=connections.slice();
+  previous[bus.id-1]=[['U1.A2',4,3],bus.b];
+  const old=localStorage.getItem(progressKey(previous));
+  if(old)saved=old.slice(0,bus.id-1)+'0'+old.slice(bus.id);
+ }
  // До появления шины соединения 05–10 проходили непосредственно между выводами.
  const direct=connections.slice();
  direct.splice(4,6,[['C1.2',5,19],['Q1.3',9,19]],[['Q1.3',9,19],['Q2.3',12,19]],

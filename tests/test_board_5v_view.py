@@ -184,7 +184,8 @@ class BoardView5V(unittest.TestCase):
         for name, net in self.nets.items():
             ends = {tuple(v) for v in net['ends']}
             self.assertEqual(ends, {e for e,(n,_) in self.wiring.items() if n == name})
-            self.assertEqual(len(net['paths']), len(ends)-1)
+            # У шины есть дополнительный узел разветвления на самой плате.
+            self.assertEqual(len(net['paths']), len(ends)-1+int('solderPads' in net))
             for label,(col,row) in net.get('taps',{}).items():
                 ends.add(('BUS',label))
                 pos=(2*(col-1),2*(row-1))
@@ -365,6 +366,8 @@ class Perfboard(unittest.TestCase):
                         if r['ref'] not in ('J3','R7','R8') and not r['net'].startswith('FB_')}
         for i,pin in enumerate([('J1','1'),('J1','2'),('J2','1'),('J2','2'),('J2','3')],1):
             cls.wiring['J5',str(i)]=cls.wiring.pop(pin)
+        # На 60 × 80 мм A2 (GND у VIN) не соединяется с внешней шиной.
+        del cls.wiring['U1','A2']
 
     def test_registration_and_fit(self):
         b=self.model['board']
@@ -410,9 +413,12 @@ class Perfboard(unittest.TestCase):
 
     def test_ground_bus(self):
         g=self.nets['GND']
-        self.assertEqual(g['solderPads'],[[4,r] for r in range(3,22)]+[[c,21] for c in range(5,16)])
-        self.assertEqual(g['paths'][0]['points'],[[6,4,-.5],[6,40,-.5],[28,40,-.5]])
-        self.assertEqual([w['length_mm'] for w in g['paths'] if w.get('bare')],[73.66,2.54,12.7,5.08,5.08,5.08])
+        self.assertEqual([(p['id'],p['address'],p['net']) for p in self.parts['U1']['pins'] if p['mark']=='GND'],
+                         [('A2','D3',None),('B2','D13','GND')])
+        self.assertEqual([e for e in g['ends'] if e[0]=='U1'],[['U1','B2']])
+        self.assertEqual(g['solderPads'],[[4,r] for r in range(13,22)]+[[c,21] for c in range(5,16)])
+        self.assertEqual(g['paths'][0]['points'],[[6,24,-.5],[6,40,-.5],[28,40,-.5]])
+        self.assertEqual([w['length_mm'] for w in g['paths'] if w.get('bare')],[48.26,2.54,12.7,5.08,5.08,5.08])
         self.assertEqual([w['ends'] for w in g['paths'] if not w.get('bare')],
             [[['U1','B2'],['U2','GND']],[['U2','GND'],['C3','2']]])
         occupied={hole for pin,hole in self.pads.items() if self.wiring.get(pin,('NC',))[0]!='GND'}
@@ -432,7 +438,8 @@ class Perfboard(unittest.TestCase):
         self.assertEqual([(r['wire'],r['hole'],r['destination']) for r in rows if r['wire'] in ('1','7','22','23','24')],
             [('1','C19','D26'),('7','F26','F21'),('22','H26','G19'),('23','J26','J19'),('24','L26','M19')])
         self.assertEqual([(r['hole'],r['destination']) for r in rows if r['bare']=='1'],
-            [('D3','O21'),('E19','D19'),('F26','F21'),('I19','I21'),('L19','L21'),('O19','O21')])
+            [('D13','O21'),('E19','D19'),('F26','F21'),('I19','I21'),('L19','L21'),('O19','O21')])
+        self.assertEqual((rows[4]['from'],rows[4]['via']),('U1.B2','D19 D21 F21 I21 L21'))
         for row in rows:
             for side,key in [('from','hole'),('to','destination')]:
                 pin=tuple(row[side].split('.'))

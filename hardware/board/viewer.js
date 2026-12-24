@@ -260,7 +260,7 @@ function showCard(){
   for(const p of c.pins){const label=fmtPin(p)+' ('+(p.address||p.hole.join(', '))+')';if(p.net)item(label,()=>choose('nets',p.net),p.net);else item(label+' · свободен')}
  }else if(f.type==='nets'){
   const n=data.nets[f.id];heading.textContent=f.id;wrap.append(mk('small','',data.groups[n.group][0]));
-  if(n.solderPads)note('Лужёная жила D3 → D13 → D21 → O21. Припаяйте её к каждой площадке. Подведите C1 к D19, J5 к F21 и эмиттеры к I21, L21, O21. Синим показан отдельный провод D13 → Q17 к радио.');
+  if(n.solderPads)note('Лужёная жила D13 → D21 → O21. Начните с GND рядом с 3V3. D13 — адрес отверстия. GPIO13 в E3 оставьте свободным. Пропаяйте все '+n.solderPads.length+' площадок. Подведите C1 к D19, J5 к F21 и эмиттеры к I21, L21, O21. Синим показан отдельный провод D13 → Q17 к радио.');
   else note('Выводов по схеме — '+n.ends.length+'. Перемычек в модели — '+n.paths.length+'.');
   for(const [ref,id] of n.ends){const p=pins.get(ref+'/'+id);item(ref+' · '+fmtPin(p)+(p.address?' ('+p.address+')':''),()=>choose('parts',ref),ref)}
  }else{
