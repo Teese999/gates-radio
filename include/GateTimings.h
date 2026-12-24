@@ -1,9 +1,9 @@
 #pragma once
 
 namespace GateControl {
-// До версии 1 в userdata лежали короткие стендовые лимиты (в том числе 3/3).
+// Профиль 0 — стенд, 1 — расчёт пути по времени, 2 — внешние концевики.
 struct Timings {
-  enum { Profile = 1, OpenSec = 17, CloseSec = 14 };
+  enum { Profile = 2, OpenSec = 10, CloseSec = 10 };
   int open, close;
 
   static Timings load(int profile, int up, int down) {

@@ -3,93 +3,96 @@
 #include "RfCommandDebouncer.h"
 #include <cassert>
 #include <cstdint>
+#include <initializer_list>
 
 using namespace GateControl;
 
 int main() {
-  // При установке поверх стендовой версии в userdata уже есть старые лимиты.
-  auto migrated = Timings::load(0, 3, 3);
-  assert(migrated.open == 17 && migrated.close == 14);
-  assert(Timings::load(0, 1, 1).close == 14);
-  assert(Timings::load(Timings::Profile, 17, 13).close == 13);
-  assert(Timings::load(Timings::Profile, 4, 9).open == 4);
-  assert(Timings::load(Timings::Profile, -1, 61).open == 17);
+  // Обновление со стендовой и пропорциональной версий. Новые настройки сохраняются.
+  for (int profile : {0, 1}) {
+    const auto migrated = Timings::load(profile, 17, 14);
+    assert(migrated.open == 10 && migrated.close == 10);
+  }
+  assert(Timings::load(0, 3, 3).close == 10);
+  assert(Timings::load(1, 13, 9).open == 10);
+  const auto custom = Timings::load(Timings::Profile, 12, 9);
+  assert(custom.open == 12 && custom.close == 9);
+  assert(Timings::load(Timings::Profile, -1, 61).open == 10);
+  assert(Timings::load(Timings::Profile, 60, 61).close == 10);
 
-  // Три нажатия пульта, повторы внутри каждого и длинная пауза после стопа.
+  // Пульт и повторы одного нажатия. Каждый реверс получает весь лимит.
   Motion partial;
   partial.enable();
   RfCommandDebouncer remote(500);
   auto press = [&](uint32_t t) {
-    return remote.accept(42, t) && partial.command(Command::Step, t, 17000, 14000);
+    return remote.accept(42, t) && partial.command(Command::Step, t, 10000, 10000);
   };
   assert(press(1000));
   assert(!press(1130) && !press(1200));
-  assert(partial.status().drive == Direction::Up);
+  assert(partial.status().drive == Direction::Up && partial.status().plannedMs == 10000);
   assert(press(9000) && !press(9100));
   assert(partial.status().drive == Direction::Off && partial.status().next == Direction::Down);
+  assert(partial.status().lastRunMs == 8000);
   partial.tick(100000);
   assert(!partial.status().light && partial.status().drive == Direction::Off);
   assert(press(101000));
-  assert(partial.status().drive == Direction::Down);
-  partial.tick(107587);
-  assert(partial.status().drive == Direction::Down);
-  partial.tick(107588);
+  assert(partial.status().drive == Direction::Down && partial.status().plannedMs == 10000);
+  assert(press(103000));
   assert(partial.status().drive == Direction::Off && partial.status().next == Direction::Up);
-  assert(partial.status().reason == StopReason::Timeout);
-  assert(press(109000));
-  partial.tick(125999);
+  assert(press(104000));
+  partial.tick(113999);
   assert(partial.status().drive == Direction::Up);
-  partial.tick(126000);
+  partial.tick(114000);
   assert(partial.status().drive == Direction::Off && partial.status().next == Direction::Down);
-  assert(press(127000));
-  partial.tick(140999);
+  assert(partial.status().reason == StopReason::Timeout);
+  assert(press(115000));
+  partial.tick(124999);
   assert(partial.status().drive == Direction::Down);
-  partial.tick(141000);
+  partial.tick(125000);
   assert(partial.status().drive == Direction::Off && partial.status().next == Direction::Up);
 
-  // Открыли половину, вернули четверть, оставшиеся 75% вверх занимают 12,75 с.
+  // Даже короткие включения и остановки без измеримого хода меняют направление.
   Motion repeats;
   repeats.enable();
-  assert(repeats.command(Command::Step, 0, 17000, 14000));
-  assert(repeats.command(Command::Stop, 8500, 17000, 14000));
-  assert(!repeats.command(Command::Step, 8999, 17000, 14000));
-  assert(repeats.command(Command::Step, 9000, 17000, 14000));
-  assert(repeats.status().drive == Direction::Down);
-  assert(repeats.command(Command::Step, 12500, 17000, 14000));
-  assert(repeats.status().drive == Direction::Off && repeats.status().next == Direction::Up);
-  assert(repeats.command(Command::Step, 13000, 17000, 14000));
-  repeats.tick(25749);
-  assert(repeats.status().drive == Direction::Up);
-  repeats.tick(25750);
-  assert(repeats.status().drive == Direction::Off);
+  for (uint32_t i = 0; i < 6; ++i) {
+    const uint32_t t = i * 1000;
+    assert(repeats.command(Command::Step, t, 12000, 9000));
+    assert(repeats.status().drive == (i % 2 ? Direction::Down : Direction::Up));
+    assert(repeats.status().plannedMs == (i % 2 ? 9000u : 12000u));
+    assert(repeats.command(Command::Step, t + i, 12000, 9000));
+    assert(repeats.status().drive == Direction::Off);
+    assert(!repeats.command(Command::Step, t + i + 499, 12000, 9000));
+  }
 
-  // Первая команда с панели вниз, затем «Стоп» и шаг в обратную сторону.
-  Motion fromTop;
-  fromTop.enable();
-  assert(fromTop.command(Command::Down, 0, 17000, 14000));
-  assert(fromTop.command(Command::Stop, 7000, 17000, 14000));
-  assert(fromTop.command(Command::Step, 8000, 17000, 14000));
-  assert(fromTop.status().drive == Direction::Up);
-  fromTop.tick(16499);
-  assert(fromTop.status().drive == Direction::Up);
-  fromTop.tick(16500);
-  assert(fromTop.status().drive == Direction::Off);
+  // Кнопка направления в панели работает даже после тайм-аута того же выхода.
+  Motion webStart;
+  webStart.enable();
+  assert(webStart.command(Command::Down, 0, 12000, 9000));
+  webStart.tick(9000);
+  assert(webStart.command(Command::Down, 9500, 12000, 9000));
+  assert(webStart.command(Command::Stop, 10000, 12000, 9000));
+  assert(webStart.command(Command::Step, 10500, 12000, 9000));
+  assert(webStart.status().drive == Direction::Up && webStart.status().plannedMs == 12000);
+  webStart.tick(22499);
+  assert(webStart.status().drive == Direction::Up);
+  webStart.tick(22500);
+  assert(webStart.status().drive == Direction::Off);
 
-  // Переполнение millis и изменение таймингов во время движения не искажают
-  // пройденную долю. Новый лимит применяется при следующем запуске.
+  // Лимит фиксируется при старте. Повтор и смена настроек не меняют его.
   Motion calibrated;
   calibrated.enable();
   const uint32_t base = UINT32_MAX - 100;
-  assert(calibrated.command(Command::Step, base, 17000, 14000));
-  assert(calibrated.command(Command::Stop, base + 8500, 13000, 13000));
-  assert(calibrated.command(Command::Step, base + 9000, 13000, 13000));
-  assert(calibrated.status().plannedMs == 6500);
-  calibrated.tick(base + 15500);
+  assert(calibrated.command(Command::Step, base, 10000, 10000));
+  assert(calibrated.command(Command::Up, base + 3000, 4000, 13000));
+  assert(calibrated.status().plannedMs == 10000);
+  assert(calibrated.command(Command::Stop, base + 8500, 4000, 13000));
+  assert(calibrated.status().lastRunMs == 8500);
+  assert(calibrated.command(Command::Step, base + 9000, 4000, 13000));
+  assert(calibrated.status().plannedMs == 13000);
+  calibrated.tick(base + 21999);
+  assert(calibrated.status().drive == Direction::Down);
+  calibrated.tick(base + 22000);
   assert(calibrated.status().drive == Direction::Off);
-  assert(calibrated.command(Command::Step, base + 16000, 13000, 13000));
-  assert(calibrated.command(Command::Stop, base + 16000, 13000, 13000));
-  assert(calibrated.command(Command::Step, base + 17000, 13000, 13000));
-  assert(calibrated.status().drive == Direction::Up);
 
   Motion m;
   assert(!m.status().ready && !m.status().light && m.status().drive == Direction::Off);
@@ -111,9 +114,9 @@ int main() {
 
   assert(m.command(Command::Step, 62000, 3000, 8000));
   assert(m.status().drive == Direction::Down && m.status().light);
-  m.tick(63599);
+  m.tick(69999);
   assert(m.status().drive == Direction::Down);
-  m.tick(63600);
+  m.tick(70000);
   assert(m.status().drive == Direction::Off && m.status().reason == StopReason::Timeout);
   m.tick(71000);
   assert(m.status().drive == Direction::Off && m.status().next == Direction::Up);
@@ -163,9 +166,12 @@ int main() {
     assert(drive.command(reverse, 700, 3000, 3000));
     assert(drive.status().drive == opposite);
     assert(!drive.command(start, 800, 3000, 3000));
-    assert(!drive.command(start, 1299, 3000, 3000));
+    assert(!drive.command(start, 3699, 3000, 3000));
+    assert(drive.status().drive == opposite);
+    drive.tick(3700);
     assert(drive.status().drive == Direction::Off);
-    assert(drive.command(start, 1300, 3000, 3000));
+    assert(!drive.command(start, 4199, 3000, 3000));
+    assert(drive.command(start, 4200, 3000, 3000));
   }
 
   Motion wrap;

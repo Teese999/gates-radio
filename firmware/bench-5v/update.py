@@ -10,8 +10,8 @@ import time
 
 DIRECTORY = Path(__file__).resolve().parent
 HOST = "192.168.4.1"
-VERSION = "v1.1.0-F"
-PERF80_VERSION = "v1.1.0-P80"
+VERSION = "v1.2.0-F"
+PERF80_VERSION = "v1.2.0-P80"
 SLOT_SIZE = 0x180000
 
 
@@ -50,7 +50,7 @@ def info():
     return data
 
 
-def verify(after, count, version):
+def verify(after, count, version, *, migrated=False):
     if after.get("firmware") != version:
         raise ValueError("Новая версия не подтверждена.")
     if after["keyCount"] != count:
@@ -61,8 +61,10 @@ def verify(after, count, version):
     up, down = config.get("openDuration"), config.get("closeDuration")
     print(f"Версия {version}. Ключей {count}. CC1101 готов. Движение выключено.")
     print(f"Открытие {up} с, закрытие {down} с.")
-    if (up, down) != (17, 14):
-        raise ValueError("Лимиты отличаются от 17/14 с. Проверьте их в настройках панели.")
+    if not all(type(v) is int and 1 <= v <= 60 for v in (up, down)):
+        raise ValueError("Некорректные лимиты выходов. Проверьте их в настройках панели.")
+    if migrated and (up, down) != (10, 10):
+        raise ValueError("После обновления ожидалось по 10 с. Проверьте лимиты в настройках панели.")
 
 
 def update(data, perf80=False):
@@ -72,7 +74,9 @@ def update(data, perf80=False):
     if before.get("firmware") == version:
         print("Эта версия уже установлена. Повторной записи не будет.")
         return verify(before, count, version)
-    compatible = ("v1.0", VERSION) if perf80 else ("v1.0",)
+    compatible = ("v1.0", "v1.1.0-F")
+    if perf80:
+        compatible += ("v1.1.0-P80", VERSION)
     if before.get("firmware") not in compatible or "bootId" not in before:
         raise ValueError("Несовместимая версия. Сверьте распайку и выбор прошивки F или P80.")
     if api("keys/status").get("learningMode") is not False:
@@ -98,7 +102,7 @@ def update(data, perf80=False):
         try:
             after = info()
             if after.get("bootId") not in (None, before["bootId"]):
-                return verify(after, count, version)
+                return verify(after, count, version, migrated=before["firmware"] != VERSION)
         except (OSError, http.client.HTTPException, json.JSONDecodeError):
             continue
     raise ValueError("Перезапуск не подтверждён. Подключитесь к SmartGate-5V и проверьте версию в панели.")

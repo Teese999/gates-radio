@@ -22,7 +22,7 @@ struct Status {
   }
 };
 
-// Описывает команды на клеммах. Датчика положения пока нет.
+// Концевики разрывают цепи привода. ESP32 знает только состояние своих выходов.
 class Motion {
 public:
   static constexpr uint32_t LightMs = 60000;
@@ -50,17 +50,11 @@ public:
     const Direction requested = cmd == Command::Step ? state.next
                               : cmd == Command::Up ? Direction::Up : Direction::Down;
     if (state.drive != Direction::Off) return state.drive == requested;
-    const uint32_t full = requested == Direction::Up ? upLimit : downLimit;
-    if (!full || full > 60000) return false;
+    const uint32_t limit = requested == Direction::Up ? upLimit : downLimit;
+    if (!limit || limit > 60000) return false;
 
-    // После загрузки положение неизвестно. Первая команда получает полный ход.
-    // Время паузы и изменение настроек во время хода не сдвигают оценку.
-    if (!estimated) position = requested == Direction::Up ? 0 : Travel;
-    const uint32_t remaining = requested == Direction::Up ? Travel - position : position;
-    if (!remaining) return false;
-    fullMs = full;
-    state.plannedMs = scale(remaining, full, Travel);
-    if (!state.plannedMs) state.plannedMs = 1;
+    // Каждый старт получает полный лимит. Остановка сохраняет следующий шаг.
+    state.plannedMs = limit;
     state.drive = requested;
     state.next = opposite(requested);
     started = now;
@@ -69,41 +63,19 @@ public:
   }
 
 private:
-  // Доля хода в миллионных. Целочисленная арифметика без float в задаче таймера.
-  static constexpr uint32_t Travel = 1000000;
-  static uint32_t scale(uint32_t value, uint32_t factor, uint32_t divisor) {
-    return (uint64_t(value) * factor + divisor / 2) / divisor;
-  }
   static Direction opposite(Direction dir) {
     return dir == Direction::Up ? Direction::Down : Direction::Up;
   }
 
   void stop(uint32_t now, StopReason why) {
-    const bool up = state.drive == Direction::Up;
     state.lastRunMs = now - started;
-    if (why == StopReason::Timeout) {
-      position = up ? Travel : 0;
-    } else {
-      const uint32_t delta = scale(state.lastRunMs, Travel, fullMs);
-      if (up) position = delta >= Travel - position ? Travel : position + delta;
-      else position = delta >= position ? 0 : position - delta;
-    }
-    if (state.lastRunMs) estimated = true;
-    // Фиксируем реверс по фактически включённому выходу до его отпускания.
-    state.next = opposite(state.drive);
-    // Две команды за одну миллисекунду не дают измеримого хода. На краю
-    // следующий шаг должен вести от края, иначе можно застрять на нулевом ходе.
-    if (!state.lastRunMs && (position == 0 || position == Travel)) {
-      state.next = position == 0 ? Direction::Up : Direction::Down;
-    }
     state.drive = Direction::Off;
     state.reason = why;
     stopped = now;
     guard = true;
   }
   Status state;
-  uint32_t started = 0, stopped = 0, fullMs = 0, position = 0;
-  bool estimated = false;
+  uint32_t started = 0, stopped = 0;
   bool guard = false;
 };
 }

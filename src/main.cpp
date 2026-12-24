@@ -23,7 +23,12 @@
 #include "RfCommandDebouncer.h"
 #include "infrastructure/Logger.h"
 
-// --- Константы пинов ---
+#ifdef GATE_PERF80
+constexpr char FirmwareVersion[] = "v1.2.0-P80";
+#else
+constexpr char FirmwareVersion[] = "v1.2.0-F";
+#endif
+
 // --- Глобальные объекты ---
 Preferences preferences; // Для сохранения данных в NVS
 WebServer server(80); // Веб-сервер на порту 80
@@ -549,7 +554,7 @@ void broadcastGateStatus() {
       if (current.drive == GateControl::Direction::Off) {
         const String reason = current.reason == GateControl::StopReason::Command ? "команда" : "таймер";
         const String next = current.next == GateControl::Direction::Up ? "вверх" : "вниз";
-        sendLog("Стоп (" + reason + "), ход " + String(current.lastRunMs) +
+        sendLog("Стоп (" + reason + "), выход был активен " + String(current.lastRunMs) +
                 " мс, следующий шаг " + next, "info");
       } else {
         const String direction = current.drive == GateControl::Direction::Up ? "Вверх" : "Вниз";
@@ -1232,11 +1237,7 @@ void handleSystemInfo() {
   doc["freeHeap"] = ESP.getFreeHeap();
   doc["totalHeap"] = ESP.getHeapSize();
   doc["rssi"] = CC1101Manager::getRSSI();
-#ifdef GATE_PERF80
-  doc["firmware"] = "v1.1.0-P80";
-#else
-  doc["firmware"] = "v1.1.0-F";
-#endif
+  doc["firmware"] = FirmwareVersion;
   doc["openCount"] = systemState.gateOpenCount;
   doc["spiffsFree"] = SPIFFS.totalBytes() - SPIFFS.usedBytes();
   doc["spiffsTotal"] = SPIFFS.totalBytes();
@@ -1447,6 +1448,8 @@ void setup() {
 
   // Загрузка состояния системы из постоянной памяти (раздел userdata)
   loadSystemState();
+  Serial.printf("[ПЛАТА] %s. Лимиты выходов вверх %d с, вниз %d с.\n",
+                FirmwareVersion, systemState.gateOpenSec, systemState.gateCloseSec);
   
 
   // Инициализация CC1101
