@@ -1,8 +1,8 @@
 # Контроллер ворот · 5 В без реле
 
-**Плата 60 × 80 мм** · [3D](hardware/board/index.html) · [Монтаж по отверстиям A1–V27](hardware/board/perfboard.html) · [8 листов PDF с шаблоном 1:1](hardware/board/perfboard.pdf) · [Перемычки CSV](hardware/board/perfboard.csv)
+**Плата 60 × 80 мм** · [3D](hardware/board/index.html) · [Шина GND в 3D](hardware/board/index.html?layout=perf80&view=bottom&net=GND) · [Монтаж по отверстиям A1–V27](hardware/board/perfboard.html) · [8 листов PDF с шаблоном 1:1](hardware/board/perfboard.pdf) · [Перемычки CSV](hardware/board/perfboard.csv)
 
-На плате 22 × 27 отверстий CC1101 ставится чипом вверх, SMA справа. За край выходит около 8 мм самого модуля. C1 1000 мкФ 25 В стоит плюсом в C19, минусом в E19. У керамики 104 выводы в Q15 и S15. Q1–Q3 стоят в ряду 19. На одном клеммнике J5 слева направо при USB слева идут **D26 +5 В, F26 GND, H26 вверх, J26 вниз, L26 свет**. [Примерка и распиновка](hardware/board/README.md#монтаж-60--80-мм).
+На плате 22 × 27 отверстий CC1101 ставится чипом вверх, SMA справа. За край выходит около 8 мм самого модуля. C1 1000 мкФ 25 В стоит плюсом в C19, минусом в E19. CC1101 занимает Q17–R20, у керамики 104 выводы в Q15 и S15. Сначала пропаяйте шину D3–D21–O21 по листу 03, затем ответвления по листу 04. Q1–Q3 стоят в ряду 19. На одном клеммнике J5 слева направо при USB слева идут **D26 +5 В, F26 GND, H26 вверх, J26 вниз, L26 свет**. [Примерка и распиновка](hardware/board/README.md#монтаж-60--80-мм).
 
 **[Макетки в 3D](hardware/board/breadboard-3d.html)** · **[Две беспаечные макетки](hardware/board/breadboard.html)** · **[PDF без пайки](hardware/board/breadboard.pdf)** · **[60 × 60 и 60 × 70 мм · PDF](hardware/board/assembly.pdf)** · **[Пошаговая пайка в браузере](hardware/board/assembly.html)** · **[Плата в 3D](hardware/board/index.html)** · [Список деталей](hardware/shopping-5v.md)
 

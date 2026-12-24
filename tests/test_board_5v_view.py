@@ -185,6 +185,11 @@ class BoardView5V(unittest.TestCase):
             ends = {tuple(v) for v in net['ends']}
             self.assertEqual(ends, {e for e,(n,_) in self.wiring.items() if n == name})
             self.assertEqual(len(net['paths']), len(ends)-1)
+            for label,(col,row) in net.get('taps',{}).items():
+                ends.add(('BUS',label))
+                pos=(2*(col-1),2*(row-1))
+                self.assertNotIn(pos,pads)
+                pads[pos]=('BUS',label)
             neighbors = {e:set() for e in ends}
             for path in net['paths']:
                 a, b = map(tuple, path['ends'])
@@ -194,7 +199,12 @@ class BoardView5V(unittest.TestCase):
                 pts=set()
                 def xyz(p):return (p[0]*1.27,p[1]*1.27,-1.-p[2]*1.35)
                 real=[xyz(p) for p in points]; length=sum(math.dist(u,v) for u,v in zip(real,real[1:]))
-                length+=sum(-q[2]-.08 for q in (real[0],real[-1]))+sum(math.hypot(*v) for v in path.get('offsets',[]))
+                bare=path.get('bare',False)
+                if bare:
+                    self.assertEqual(name,'GND')
+                    self.assertEqual({q[2] for q in points},{-.5})
+                else:
+                    length+=sum(-q[2]-.08 for q in (real[0],real[-1]))+sum(math.hypot(*v) for v in path.get('offsets',[]))
                 self.assertAlmostEqual(length,length_mm(path),places=6);lengths.append(length)
                 self.assertEqual(pads[tuple(points[0][:2])], a)
                 self.assertEqual(pads[tuple(points[-1][:2])], b)
@@ -203,8 +213,14 @@ class BoardView5V(unittest.TestCase):
                     self.assertEqual(sum(d!=0 for d in delta), 1)
                     for step in range(1+max(map(abs, delta))):
                         x,y,z = (x + step*((d>0)-(d<0)) for x,d in zip(start, delta))
-                        self.assertTrue(0<=x<=2*(board['cols']-1) and 0<=y<=2*(board['rows']-1) and 0<=z<3)
-                        if (x,y) in pads: self.assertIn(pads[x,y], {a,b})
+                        self.assertTrue(0<=x<=2*(board['cols']-1) and 0<=y<=2*(board['rows']-1) and (z==-.5 if bare else 0<=z<3))
+                        if bare and (x,y) in pads:
+                            # Каждая площадка под лужёной жилой электрически соединена с шиной.
+                            tap=pads[x,y]
+                            self.assertIn(tap,ends)
+                            neighbors[a].add(tap)
+                            neighbors[tap].add(a)
+                        elif (x,y) in pads: self.assertIn(pads[x,y], {a,b})
                         else:pts.add((x,y,z))
                         self.assertEqual(used.setdefault((x,y,z),name),name)
                         self.assertGreater(min(math.dist(mm((1+x/2,1+y/2),board), m) for m in board['mounts']), 3.2)
@@ -392,17 +408,38 @@ class Perfboard(unittest.TestCase):
                              [(name,col+'19') for name,col in zip('CBE',cols)])
             self.assertEqual(self.parts[f'R{i}']['pins'][1]['address'],cols[1]+'18')
 
+    def test_ground_bus(self):
+        g=self.nets['GND']
+        self.assertEqual(g['solderPads'],[[4,r] for r in range(3,22)]+[[c,21] for c in range(5,16)])
+        self.assertEqual(g['paths'][0]['points'],[[6,4,-.5],[6,40,-.5],[28,40,-.5]])
+        self.assertEqual([w['length_mm'] for w in g['paths'] if w.get('bare')],[73.66,2.54,12.7,5.08,5.08,5.08])
+        self.assertEqual([w['ends'] for w in g['paths'] if not w.get('bare')],
+            [[['U1','B2'],['U2','GND']],[['U2','GND'],['C3','2']]])
+        occupied={hole for pin,hole in self.pads.items() if self.wiring.get(pin,('NC',))[0]!='GND'}
+        for w in g['paths']:
+            if not w.get('bare'):continue
+            for a,b in zip(w['points'],w['points'][1:]):
+                for col in range(min(a[0],b[0])//2+1,max(a[0],b[0])//2+2):
+                    for row in range(min(a[1],b[1])//2+1,max(a[1],b[1])//2+2):
+                        self.assertNotIn((col,row),occupied)
+
     def test_published_sheets(self):
         self.assertEqual(bundle()['default'],'perf80')
         for file,data in perfboard.exports(self.model).items():
             self.assertEqual((VIEW/file).read_text(),data)
         rows=list(csv.DictReader((VIEW/'perfboard.csv').read_text().splitlines()))
         self.assertEqual(len(rows),27)
-        self.assertEqual([(r['wire'],r['hole'],r['destination']) for r in rows if r['wire'] in ('1','8','22','23','24')],
-            [('1','C19','D26'),('8','E19','F26'),('22','H26','G19'),('23','J26','J19'),('24','L26','M19')])
+        self.assertEqual([(r['wire'],r['hole'],r['destination']) for r in rows if r['wire'] in ('1','7','22','23','24')],
+            [('1','C19','D26'),('7','F26','F21'),('22','H26','G19'),('23','J26','J19'),('24','L26','M19')])
+        self.assertEqual([(r['hole'],r['destination']) for r in rows if r['bare']=='1'],
+            [('D3','O21'),('E19','D19'),('F26','F21'),('I19','I21'),('L19','L21'),('O19','O21')])
         for row in rows:
             for side,key in [('from','hole'),('to','destination')]:
                 pin=tuple(row[side].split('.'))
+                if pin[0]=='BUS':
+                    self.assertEqual(row['net'],'GND')
+                    self.assertEqual(row[key],perfboard.address(self.nets['GND']['taps'][pin[1]]))
+                    continue
                 self.assertEqual(row[key],perfboard.address(self.pads[pin]))
                 self.assertEqual(row['net'],self.wiring[pin][0])
 

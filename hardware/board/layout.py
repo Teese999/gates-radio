@@ -143,7 +143,7 @@ def placement(direct=False):
     return result
 
 
-def topology(components, board=BOARD):
+def topology(components, board=BOARD, *, ground_bus=None):
     # Изолированные перемычки под платой. Разные высоты на пересечениях.
     nets = {}
     pads = {}
@@ -158,6 +158,14 @@ def topology(components, board=BOARD):
             pads[pos]=p['net']
             if 'drillOffset' in p: offsets[pos]=p['drillOffset']
             if p['net']: nets.setdefault(p['net'],[]).append((c['ref'],p['id'],pos))
+    rail_points=set()
+    if ground_bus:
+        rail_points={(2*(col-1),2*(row-1)) for col,row in ground_bus['solderPads']}
+        for col,row in ground_bus['taps'].values():
+            pos=(2*(col-1),2*(row-1))
+            if pos in pads:
+                raise ValueError(f'Ответвление шины попало на занятый контакт {col},{row}')
+            pads[pos]='GND'
     board_edge=(2*(board['cols']-1),2*(board['rows']-1))
     occupied={}
     compact = direct and (board in (COMPACT, INSET) or bool(board.get('letters')))
@@ -193,6 +201,7 @@ def topology(components, board=BOARD):
                 t=(x+dx,z+dz,k+dk);u,v,l=t
                 if not (0<=u<=board_edge[0] and 0<=v<=board_edge[1] and 0<=l<3):continue
                 if (u,v) in pads and (u,v) not in (a,b):continue
+                if net=='GND' and (u,v) in rail_points and (u,v)!=a:continue
                 if (u,v) in blocked:continue
                 if t in occupied and not ((u,v) in (a,b) and occupied[t]==net):continue
                 if t in leads and leads[t]!=endpoints:continue
@@ -213,6 +222,12 @@ def topology(components, board=BOARD):
         return (3 if compact and net=='GND' else len(ends)),net
     for net,ends in sorted(nets.items(),key=priority):
         ends=sorted(ends,key=lambda e:(e[0] in optional,e));linked=[ends[0]];free=ends[1:];paths=[]
+        if net=='GND' and ground_bus:
+            # Шина и отводы лежат на пятачках. Выше идёт изолированная
+            # обратная линия радио от GND рядом с 3V3 контроллера.
+            paths.extend(ground_bus['paths'])
+            linked=[e for e in ends if e[:2]==('U1','B2')]
+            free=[e for e in ends if e[0] in ('U2','C3')]
         # На платах без реле ведём минус радио прямо к GND рядом с 3V3 на DevKit.
         # Иначе кратчайший остов отправляет обратный ток через все три эмиттера.
         sources = {('U2','GND'):('U1','B2'), ('C3','2'):('U2','GND')} if direct and net=='GND' else {}
@@ -234,11 +249,15 @@ def topology(components, board=BOARD):
             paths.append(wire)
             linked.append(b);free.remove(b)
         result[net]=dict(group=category(net),ends=[list(e[:2]) for e in ends],paths=paths)
+        if net=='GND' and ground_bus:
+            result[net].update(taps=ground_bus['taps'], solderPads=ground_bus['solderPads'])
     return result
 
 
 def length_mm(wire):
     p=wire['points']; pitch=BOARD['pitch']/2
+    if wire.get('bare'):
+        return sum(pitch*math.dist(a[:2],b[:2]) for a,b in zip(p,p[1:]))
     return (sum(pitch*(abs(x-u)+abs(y-v))+1.35*abs(z-w) for (x,y,z),(u,v,w) in zip(p,p[1:]))
             + 2*.92 + 1.35*(p[0][2]+p[-1][2]) + sum(math.hypot(*v) for v in wire.get('offsets',[])))
 
@@ -246,6 +265,13 @@ def length_mm(wire):
 def adjacent_bridge(wire):
     p=wire['points']
     return len(p)==2 and p[0][2]==p[1][2]==0 and sum(abs(a-b) for a,b in zip(*p))==2 and not wire.get('offsets')
+
+
+def routing_pads(model):
+    """Адреса выводов деталей и ответвлений, припаянных к шине на свободных площадках."""
+    pads={(c['ref'],p['id']):p['hole'] for c in model['components'] for p in c['pins']}
+    pads.update({('BUS',key):hole for key,hole in model['nets']['GND'].get('taps',{}).items()})
+    return pads
 
 
 def measurements(nets):

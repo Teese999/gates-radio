@@ -34,7 +34,8 @@ code,.item b,.row b,.pair{font:600 14px Menlo,monospace;letter-spacing:-.45px}.i
 <script id="data" type="application/json">@DATA@</script>
 <script>
 'use strict';
-const {groups,parts,board:B,overhang}=JSON.parse(document.getElementById('data').textContent);
+const {groups,parts,board:B,overhang,solderPads}=JSON.parse(document.getElementById('data').textContent);
+const busGroup=groups.find(g=>g.wires.some(w=>w.via)),bus=busGroup.wires.find(w=>w.via);
 const pad=n=>String(n).padStart(2,'0'),letter=c=>B.letters[c-1],loc=(c,r)=>letter(c)+r;
 const address=(ref,id)=>parts[ref].pins.find(p=>p.id===String(id)).address;
 const jump=document.getElementById('jump'), pages=document.getElementById('pages');
@@ -124,7 +125,29 @@ function grid(bottom=false,wires=[],fit=false){
   }
   put('</g>');
  }
+ if(bottom){
+  const active=wires.includes(bus),shade=active?colors[wires.indexOf(bus)]:fit?'#348174':'#63988e';
+  const line=bus.points.map(([u,v])=>[x(1+u/2),y(1+v/2)].join(',')).join(' ');
+  put('<g '+(active?'class="group" data-key="'+bus.id+'"':'class="rail"')+'><title>Шина GND · D3 → D21 → O21</title>',
+      '<polyline class="bus" points="'+line+'" fill="none" stroke="'+shade+'" stroke-width=".79" stroke-linejoin="round"/>');
+  for(const [c,r] of solderPads)put(dot(x(c),y(r),.65,shade),dot(x(c),y(r),.21,white));
+  if(!active&&(fit||wires.some(w=>w.bare))){
+   // На листе 04 остаются видны уже припаянные 06 и 07.
+   for(const w of busGroup.wires.filter(w=>w!==bus)){
+    const [start,end]=[w.a,w.b].map(([,c,r])=>[x(c),y(r)]);
+    put('<polyline points="'+start+' '+end+'" stroke="'+shade+'" stroke-width=".66"/>',
+        dot(...start,.74,shade),dot(...end,.74,shade));
+   }
+  }
+  put('</g>');
+  if(active||wires.some(w=>w.bare)){
+   for(const [r,label] of [[3,'D3'],[13,'D13'],[21,'D21']]){
+    put(rect(64.2,y(r)-1.4,8.5,2.8,'#e1f1ea',.6),text(68.45,y(r),label,1.76,green));
+   }
+  }
+ }
  for(const [i,w] of wires.entries()){
+  if(w===bus)continue;
   const points=w.points.map(([u,v])=>[x(1+u/2),y(1+v/2)]),col=colors[i],line=points.map(p=>p.join(',')).join(' ');
   put('<g class="group" data-key="'+w.id+'"><title>'+w.net+' · '+w.a[0]+' → '+w.b[0]+'</title>');
   for(const [stroke,width] of [[white,.89],[col,.46]])put('<polyline class="'+(stroke===col?'trace':'halo')+'" points="'+line+'" fill="none" stroke="'+stroke+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round"/>');
@@ -146,7 +169,7 @@ function sheet(title,side,body,foot){
  let current='';
  function highlight(id){
   current=current===id?'':id;section.classList.toggle('chosen',!!current);
-  for(const el of section.querySelectorAll('.group'))el.classList.toggle('active',el.dataset.key===current||(el.dataset.pins||'').split(' ').includes(current));
+  for(const el of section.querySelectorAll('.group'))el.classList.toggle('active',!!current&&(el.dataset.key===current||(el.dataset.pins||'').split(' ').includes(current)));
   for(const el of section.querySelectorAll('button[data-key]')){
    el.setAttribute('aria-pressed',String(el.dataset.key===current));el.closest('.item,.row').classList.toggle('selected',el.dataset.key===current);
   }
@@ -173,17 +196,24 @@ const topItems=[
 sheet('Установка деталей','Вид сверху','<figure>'+grid()+'</figure><aside><h2>Куда вставлять выводы</h2>'+topItems.join('')+
  note('J5 · вводы проводов к нижнему краю','Слева направо +5 В, GND, вверх, вниз, свет. У BC337 плоская грань к клеммам. У C1 полоса минуса справа.')+
  note('Разъём антенны справа','Плата CC1101 выступает на '+String(overhang.module).replace('.',',')+' мм, до торца SMA около '+String(overhang.sma).replace('.',',')+' мм. При установке антенны придерживайте модуль.',true)+'</aside>',
- 'Сверху слева A1. Овальные площадки по краям не используем. Для примерки в масштабе 1:1 см. лист 08.');
+ 'Сверху слева A1. Сначала пропаяйте шину GND по листу 03, затем уложите провода. Шаблон 1:1 на листе 08.');
 function end([ref,c,r]){
+ if(ref.startsWith('BUS.'))return '<span>Шина GND<b>'+loc(c,r)+'</b></span>';
  const [part,id]=ref.split('.'),p=parts[part].pins.find(p=>p.id===id);
  const label=part==='U1'?'ESP · '+p.mark:part==='U2'?'U2 · '+id:part==='C1'?'C1 · '+(id==='1'?'+':'−'):part[0]==='Q'?part+' · '+p.name:part==='J5'?ref+' · '+p.name:ref;
  return '<span>'+label+'<b>'+loc(c,r)+'</b></span>';
 }
 for(const g of groups){
+ const rail=g.wires.includes(bus),branches=g.wires.some(w=>w.bare)&&!rail;
  const list=g.wires.map((w,i)=>'<div class="row" style="--wire:'+colors[i]+'"><button data-key="'+w.id+'"><i>'+pad(w.id)+'</i>'+end(w.a)+end(w.b)+'<em>'+(w.lead?'ножка':Math.ceil(w.mm)+' мм')+'</em></button><input type="checkbox" aria-label="Готово '+w.id+'"></div>').join('');
  sheet(g.name,'Снизу · USB справа','<figure>'+grid(true,g.wires)+'</figure><aside><h2>Соединения '+pad(g.wires[0].id)+'–'+pad(g.wires.at(-1).id)+'</h2>'+list+
- note('Пайка с обратной стороны',g.note)+note('Ориентир — A1 справа сверху','Переверните плату как страницу книги. Буквы идут справа налево. Жирным указан адрес отверстия, над ним вывод детали. Добавьте запас на зачистку и изгиб.',true)+'</aside>',
- 'Числа на концах — номера проводов. Тёмная точка общая для нескольких проводов. На пересечениях сохраняйте изоляцию.');
+ note(rail?'D3 → D21 → O21 · 30 площадок':'Пайка с обратной стороны',g.note)+
+ (rail?note('Два прямых участка','Вниз 45,72 мм, затем влево 27,94 мм на виде снизу. Оставьте запас для подрезки. В точке D13 припаяйте шину к GND ESP32. У D19 соседняя площадка C19 — плюс питания.',true):
+ branches?note('I19 → I21　 L19 → L21　 O19 → O21','Каждый отвод длиной 5,08 мм идёт прямо вниз. В ряду 19 между эмиттерами находятся базы и коллекторы. Оставьте их раздельными.',true):
+ note('Ориентир — A1 справа сверху','Переверните плату как страницу книги. Буквы идут справа налево. Жирным указан адрес отверстия, над ним вывод детали. Добавьте запас на зачистку и изгиб.',true))+'</aside>',
+ rail?'Припаяйте лужёную медную жилу к площадкам. Остальные провода на пересечениях с шиной должны оставаться в изоляции.':
+ branches?'Зелёным показаны уже припаянные шина и отводы питания с листа 03. Между D13 и Q17 используйте провод в изоляции.':
+ 'Зелёная линия с точками — шина GND. На пересечениях сохраняйте изоляцию. Числа на концах — номера соединений.');
 }
 const pairs=Array.from({length:4},(_,i)=>'<div class="pair">'+parts.U2.pins.slice(2*i,2*i+2).map((p,j)=>'<span>'+(2*i+j+1)+' '+p.id+' · '+p.address+'</span>').join('')+'</div>').join('');
 sheet('Примерка до пайки','Печать 1:1',
@@ -200,10 +230,14 @@ const key=progressKey(connections);
 function progress(){document.getElementById('done').textContent=checks.filter(c=>c.checked).length+' из '+checks.length}
 try{
  let saved=localStorage.getItem(key);
- // В старых листах контакты J5 назывались J1 и J2. Переносим только совпавшие пары отверстий.
- for(const qRow of [19,20]){
+ // До появления шины соединения 05–10 проходили непосредственно между выводами.
+ const direct=connections.slice();
+ direct.splice(4,6,[['C1.2',5,19],['Q1.3',9,19]],[['Q1.3',9,19],['Q2.3',12,19]],
+  [['Q2.3',12,19],['Q3.3',15,19]],[['C1.2',5,19],['J5.2',6,26]],
+  [['C1.2',5,19],['U1.B2',4,13]],[['U1.B2',4,13],['U1.A2',4,3]]);
+ for(const qRow of [null,19,20]){
   if(saved!==null)break;
-  const previous=connections.map(pair=>pair.map(([ref,col,row])=>{
+  const previous=qRow===null?direct:direct.map(pair=>pair.map(([ref,col,row])=>{
    if(/^Q[123]\./.test(ref))return [ref,col,qRow];
    if(ref.startsWith('J5.')){
     const n=Number(ref.slice(3));

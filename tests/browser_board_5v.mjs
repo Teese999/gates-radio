@@ -229,17 +229,33 @@ async function checkPerfboard(){
   await click('.part-closeup');await shot('perf-'+id);await click('#reset');
  }
  await click('[data-view=bottom]');await shot('perf-bottom',await rect('#stage'));
+ await click('#show-ground');await settle();
+ assert.equal(await js('document.body.dataset.focus'),'nets/GND');
+ assert.match(await js("document.querySelector('#selection').innerText"),/D3 → D13 → D21 → O21/);
+ await shot('perf-ground',await rect('#stage'));
+ await metrics(390,844);await settle();
+ assert.ok(await js("document.documentElement.scrollWidth <= innerWidth"));
+ await metrics(1360,850);await settle();
  await click('#assembly');await until("document.querySelector('#done')?.innerText==='0 из 27'");
  assert.equal(await js("document.querySelectorAll('.sheet').length"),8);
  assert.ok(await js("Array.from(document.querySelectorAll('.sheet header small')).every(e=>e.innerText.toLowerCase().includes('ряд 19'))"));
+ assert.equal(await js("document.querySelectorAll('#page03 .bus').length"),1);
+ assert.equal(await js("document.querySelectorAll('#page03 g[data-key=\"5\"] circle').length"),60);
+ await click('#page03 .row button');assert.equal(await js("document.querySelectorAll('#page03 .active .bus').length"),1);
+ await click('#page03 .row button');
+ assert.equal(await js("document.querySelectorAll('#page03 .active').length"),0);
  for(let i=1;i<=8;i++)await shot('perf-page'+i,await rect('#page0'+i));
  assert.deepEqual(await js("Array.from(document.querySelectorAll('article')).filter(e=>[...e.children].some(el=>el.getBoundingClientRect().bottom>e.nextElementSibling.getBoundingClientRect().top+1)).map(e=>e.parentNode.id)"),[]);
  await click('.row button');assert.equal(await js("document.querySelectorAll('.active.trace,.active .trace').length"),1);
  await click('.row button');await click('.row input');assert.equal(await js("document.querySelector('#done').textContent"),'1 из 27');await click('.row input');
- // Имитируем оба предыдущих листа с раздельными клеммами.
- for(const [row,changed] of [[20,[1,5,6,7,8,22,23,24,25,26,27]],[19,[1,8]]]){
+ // Имитируем старые листы до шины GND с раздельными клеммами и с J5.
+ const rail=[5,6,7,8,9,10];
+ for(const [row,changed] of [[20,[1,...rail,22,23,24,25,26,27]],[19,[1,...rail]],[0,rail]]){
   await js(`(()=>{
-   const old=key.replace('J5.1,4,26','J1.1,3,26').replace('J5.2,6,26','J1.2,5,26')
+   const from=key.split('|');
+   from.splice(4,6,'C1.2,5,19,Q1.3,9,19','Q1.3,9,19,Q2.3,12,19','Q2.3,12,19,Q3.3,15,19',
+    'C1.2,5,19,J5.2,6,26','C1.2,5,19,U1.B2,4,13','U1.B2,4,13,U1.A2,4,3');
+   const old=!${row}?from.join('|'):from.join('|').replace('J5.1,4,26','J1.1,3,26').replace('J5.2,6,26','J1.2,5,26')
     .replace('J5.3','J2.1').replace('J5.4','J2.2').replace('J5.5','J2.3')
     .replace(/(Q[123]\\.[123],\\d+,)19/g,(_,prefix)=>prefix+'${row}');
    localStorage.removeItem(key);localStorage.setItem(old,'1'.repeat(27));

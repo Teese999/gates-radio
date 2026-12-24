@@ -2,7 +2,7 @@
 import csv
 import io
 from html import escape
-from layout import adjacent_bridge, length_mm, mm
+from layout import adjacent_bridge, length_mm, mm, routing_pads
 from devkit_drawing import pinout_svg
 from assembly import exports
 from driver_drawing import direct_drivers_svg
@@ -15,7 +15,7 @@ def fmt(value, digits): return f'{value:.{digits}f}'.replace('.',',')
 def cutlist(bundle):
     out=io.StringIO(); w=csv.writer(out,lineterminator='\n'); w.writerow(['layout','net','from','from_col','from_row','to','to_col','to_row','length_mm','adjacent_bridge'])
     for key in ('perf80','direct','inset',*ORDER[1:]):
-        m=bundle['variants'][key]; pads={(c['ref'],p['id']):p['hole'] for c in m['components'] for p in c['pins']}
+        m=bundle['variants'][key]; pads=routing_pads(m)
         for net,n in m['nets'].items():
             for path in n['paths']:
                 a,b=(tuple(e) for e in path['ends']); w.writerow([key,net,'.'.join(a),*pads[a],'.'.join(b),*pads[b],f'{length_mm(path):.3f}',int(adjacent_bridge(path))])
@@ -78,7 +78,7 @@ def comparison(bundle):
         m=ms[k];v=m['metrics'];rows.append(f'| {m["title"]} | {fmt(v["total_mm"]/1000,3)} м | {fmt(v["max_mm"]/10,1)} см | {v["over50"]} | {v["adjacent"]} |')
     return f'''# Сравнение компоновок платы 5 В
 
-**Плата 60 × 80 мм** · [Монтаж A1–V27](perfboard.html) · [PDF](perfboard.pdf) · [3D](index.html). На ней CC1101 выходит за правый край. Для 27 соединений рассчитано {fmt(ms['perf80']['metrics']['total_mm']/10,1)} см без запаса на пайку. Ниже сравниваются прежние контуры.
+**Плата 60 × 80 мм** · [Монтаж A1–V27](perfboard.html) · [PDF](perfboard.pdf) · [3D](index.html). На ней CC1101 выходит за правый край. Шина GND идёт от D3 до D21 и дальше до O21. Для 27 соединений рассчитано {fmt(ms['perf80']['metrics']['total_mm']/10,1)} см без запаса на пайку. Ниже сравниваются прежние контуры.
 
 **Для сборки — [монтажный лист без реле](assembly.html)** · [PDF для печати](assembly.pdf) · [Схема KiCad](../gate-5v-direct.kicad_sch). В F3 остались GPIO4, GPIO2 и GPIO12, три BC337-40 и три резистора по 330 Ом. Выбор направления и паузу 500 мс после остановки обеспечивает прошивка. Внешние +5 В идут на VIN, CC1101 питается от 3V3. В четырёх прежних вариантах движение включали реле, свет — AO3400A. Релейные варианты сохранили свои GPIO25/26/27 и несовместимы с прошивкой F.
 

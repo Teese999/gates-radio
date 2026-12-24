@@ -27,6 +27,47 @@ def address(hole):
     return LETTERS[col-1] + str(row)
 
 
+def ground_bus(components):
+    """Лужёная жила на стороне пайки. Один изгиб, пять прямых отводов."""
+    pads={c['ref']+'.'+p['id']:p['hole'] for c in components for p in c['pins']}
+    occupied={address(p['hole']):p['net'] for c in components for p in c['pins']}
+    taps={}
+    paths=[]
+    rail=set()
+    def bare(pin, destination, via=None):
+        start=pads[pin]
+        end=[LETTERS.index(destination[0])+1,int(destination[1:])]
+        taps[destination]=end
+        route=[start,via,end] if via else [start,end]
+        touched=set()
+        for (x,y),(u,v) in zip(route,route[1:]):
+            if x!=u and y!=v:
+                raise ValueError('Ответвление должно быть прямым')
+            for col in range(min(x,u),max(x,u)+1):
+                for row in range(min(y,v),max(y,v)+1):
+                    pad=address((col,row))
+                    if pad in occupied and occupied[pad]!='GND':
+                        raise ValueError('Замыкание шины на '+pad)
+                    touched.add(pad)
+        if via:
+            rail.update(touched)
+        elif (touched & rail)!={destination}:
+            raise ValueError('Неверное подключение отвода '+pin)
+        # Уровень прилегает к пятачкам, ниже изоляции остальных проводов.
+        paths.append(dict(ends=[pin.split('.'),['BUS',destination]],bare=True,
+            points=[[2*(x-1),2*(y-1),-.5] for x,y in route]))
+    bare('U1.A2','O21',via=[4,21])
+    if address(pads['U1.B2']) not in rail:
+        raise ValueError('Второй GND контроллера вне шины')
+    bare('C1.2','D19')
+    bare('J5.2','F21')
+    for i,col in enumerate('ILO',1):
+        bare(f'Q{i}.3',col+'21')
+    paths[0]['via']='D13 D19 D21 F21 I21 L21'
+    solder_pads=sorted([[LETTERS.index(key[0])+1,int(key[1:])] for key in rail])
+    return dict(paths=paths,taps=taps,solderPads=solder_pads)
+
+
 def model():
     poses = {ref:[LETTERS.index(a[0])+1,int(a[1:]),turn] for ref,(a,turn) in POSES.items()}
     source = {c['ref']:c for c in templates('direct')}
@@ -60,24 +101,18 @@ def model():
     for c in components:
         for p in c['pins']:
             p['address'] = address(p['hole'])
-    nets = topology(components, BOARD)
-    # Сохраняем номера соединений 05–12 на уже распечатанных листах.
-    order = ['Q1','Q2','Q3','J5','U1.B2','U1.A2','U2','C3']
-    def ground_order(wire):
-        ref,pin = wire['ends'][1]
-        return order.index(f'{ref}.{pin}' if ref=='U1' else ref)
-    nets['GND']['paths'].sort(key=ground_order)
+    nets = topology(components, BOARD, ground_bus=ground_bus(components))
     for n in nets.values():
         for wire in n['paths']:
             wire['length_mm'] = round(length_mm(wire),3)
     radio = next(c for c in components if c['ref']=='U2')
     offset = radio['center'][0]-BOARD['width']
     stages = DIRECT_STAGES[:3]
-    stages[0] = ('Клеммник и питание',['J5','C1'],block['about']+' '+parts['C1']['about'])
+    stages[0] = ('Клеммник и питание',['J5','C1'],block['about']+' Шина GND на обороте идёт от D3 через D13 до D21, затем до O21.')
     stages[1] = ('Контроллер и радио',['U1','U2','C3'],parts['U2']['about'])
     return dict(board=BOARD, components=components, nets=nets, stages=stages,
                 groups={k:v for k,v in GROUPS.items() if k!='sense'}, variant='perf80',
-                title='F3 · 60 × 80 · CC1101 наружу', metrics=measurements(nets),
+                title='F3 · 60 × 80 · шина GND · SMA вправо', metrics=measurements(nets),
                 overhang=dict(module=round(offset+radio['size'][0]/2,1), sma=round(offset+21.2,1)))
 
 
@@ -85,9 +120,9 @@ def exports(plan):
     from assembly import steps
     groups = [g for g in steps(plan) if g['wires']]
     comments = [
-        'J5.1 (D26) подаёт +5 В через плюс C1 на VIN. J5.2 (F26) подключим к GND на листе 03. Радио питается от 3V3.',
-        'В ряду 19 соедините минус C1 и три эмиттера. Зачистите провод только в точках E19, I19, L19 и O19. Между ними проходят выводы баз и коллекторов.',
-        'Соедините оба GND на ESP32. Из отверстия D13 (GND у 3V3) ведите провод к GND радио. Q15 и Q17 можно соединить ножкой 104.',
+        'Сначала пропаяйте шину на листе 03. Изолированные провода питания уложите поверх неё. J5.1 (D26) подаёт +5 В через плюс C1 на VIN. Радио питается от 3V3.',
+        'Уложите одну лужёную жилу от D3 через D13 до D21. В D21 согните её к O21. Припаяйте к каждой площадке. Подведите минус C1 (E19) к D19 и минус J5 (F26) к F21.',
+        'Загните ножки эмиттеров из ряда 19 к шине в ряду 21 или возьмите три коротких отрезка. Из D13 ведите отдельный изолированный провод к Q17. Соедините Q17 с Q15 выводом C3.',
         'Штырьки модуля входят в гнездо сверху. На этом виде со стороны пайки VCC слева от GND. Сверьте распиновку по листу 08.',
         'Резисторы идут к GPIO4, GPIO2 и GPIO12. Клеммы J5.3–J5.5 идут к коллекторам. Внешние +5 В подключаются только к J5.1.',
         'Загните вывод каждого резистора 330 Ом из ряда 18 к базе в соседнем ряду 19 в том же столбце. Проверьте, что припой не попал на коллектор или эмиттер.',
@@ -95,14 +130,14 @@ def exports(plan):
     assert len(groups) == len(comments)
     out = io.StringIO()
     csvout = csv.writer(out,lineterminator='\n')
-    csvout.writerow(['wire','sheet','net','from','hole','to','destination','length_mm','lead'])
+    csvout.writerow(['wire','sheet','net','from','hole','to','destination','length_mm','lead','bare','via'])
     for sheet,(g,note) in enumerate(zip(groups,comments),2):
         g['note'] = note
         for w in g['wires']:
             a,b = w['a'],w['b']
-            csvout.writerow([w['id'],sheet,w['net'],a[0],address(a[1:]),b[0],address(b[1:]),w['mm'],int(w['lead'])])
+            csvout.writerow([w['id'],sheet,w['net'],a[0],address(a[1:]),b[0],address(b[1:]),w['mm'],int(w['lead']),int(w.get('bare',False)),w.get('via','')])
     payload = dict(groups=groups,parts={c['ref']:c for c in plan['components']},
-                   board=plan['board'],overhang=plan['overhang'])
+                   board=plan['board'],overhang=plan['overhang'],solderPads=plan['nets']['GND']['solderPads'])
     template = (HERE/'perfboard-template.html').read_text(encoding='utf-8')
     data = json.dumps(payload,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
     return {'perfboard.html':template.replace('@DATA@',data),'perfboard.csv':out.getvalue()}

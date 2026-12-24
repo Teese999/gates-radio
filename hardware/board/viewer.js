@@ -82,21 +82,41 @@ function substrate(){
 const depth=k=>-B.thickness-1.0-k*1.35;
 function wireGroup(name,n){
  const color=colorNet(name),m=material(color,.12,.43),segments=[],joints=new Map(),balls=new Map();
+ const insulated=new Set(),insulatedPoints=new Set();
  function addSegment(a,b){const ka=a.join(','),kb=b.join(',');if(ka===kb)return;const key=ka<kb?ka+';'+kb:kb+';'+ka;if(!joints.has(key)){joints.set(key,1);segments.push([vec(a),vec(b)])}balls.set(ka,a);balls.set(kb,b)}
  for(const p of n.paths){
   const line=p.points.map(([i,j,k])=>[(i-(B.cols-1))*B.pitch/2,depth(k),(j-(B.rows-1))*B.pitch/2]);
-  const first=line[0],last=line[line.length-1];line.unshift([first[0],-B.thickness-.08,first[2]]);line.push([last[0],-B.thickness-.08,last[2]]);
+  const first=line[0],last=line[line.length-1];
+  if(!p.bare){line.unshift([first[0],-B.thickness-.08,first[2]]);line.push([last[0],-B.thickness-.08,last[2]])}
   if(p.offsets){const [a,b]=p.offsets;line.unshift([first[0]+a[0],-B.thickness-.08,first[2]+a[1]]);line.push([last[0]+b[0],-B.thickness-.08,last[2]+b[1]])}
+  const start=segments.length;
   for(let i=1;i<line.length;i++)addSegment(line[i-1],line[i]);
+  if(n.solderPads&&!p.bare&&p.length_mm>10){
+   for(let i=start;i<segments.length;i++)insulated.add(i);
+   for(const a of line)insulatedPoints.add(a.join(','));
+  }
  }
  const g=group();g.userData.net=name;wireRoot.add(g);wireMesh.set(name,g);wireMaterials.set(name,m);
  const tube=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,8),m,segments.length),o=new T.Object3D(),r=(n.group==='power'||n.group==='return') ? .34 : .27;
  segments.forEach(([a,b],i)=>{const d=b.clone().sub(a);o.position.copy(a).lerp(b,.5);o.scale.set(r,d.length(),r);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());o.updateMatrix();tube.setMatrixAt(i,o.matrix)});g.add(tube);
  const caps=new T.InstancedMesh(ballGeo,m,balls.size);iReset();
  function iReset(){let i=0;o.quaternion.identity();o.scale.setScalar(r);for(const a of balls.values()){o.position.set(...a);o.updateMatrix();caps.setMatrixAt(i++,o.matrix)}}g.add(caps);
+ // Обратный провод радио в синей изоляции, шина и короткие отводы серебристые.
+ if(insulated.size){
+  const jacket=new T.Color('#459dff'),tin=new T.Color('#ffffff');
+  for(let i=0;i<segments.length;i++)tube.setColorAt(i,insulated.has(i)?jacket:tin);
+  [...balls.keys()].forEach((key,i)=>caps.setColorAt(i,insulatedPoints.has(key)?jacket:tin));
+ }
  // Капля припоя у каждого смонтированного вывода, пустые места R7/R8 остаются площадками.
- if(n.ends.length){const ends=n.ends.filter(([ref])=>parts.get(ref).populated);const solder=new T.InstancedMesh(ballGeo,mats.lead,ends.length);
- ends.forEach((e,i)=>{const [x,z]=pinWorld(pins.get(e.join('/')));o.position.set(x,-B.thickness-.17,z);o.scale.set(.76,.44,.76);o.updateMatrix();solder.setMatrixAt(i,o.matrix)});g.add(solder)}
+ if(n.ends.length){
+  const pads=new Map((n.solderPads||[]).map(hole=>[hole.join(','),mm(hole)]));
+  for(const [ref,id] of n.ends)if(parts.get(ref).populated){
+   const pin=pins.get(ref+'/'+id);pads.set(pin.hole.join(','),pinWorld(pin));
+  }
+  const solder=new T.InstancedMesh(ballGeo,mats.lead,pads.size);
+  [...pads.values()].forEach(([x,z],i)=>{o.position.set(x,-B.thickness-.17,z);o.scale.set(.76,.44,.76);o.updateMatrix();solder.setMatrixAt(i,o.matrix)});
+  g.add(solder);
+ }
 }
 function lighting(){
  const studio=new T.Scene();studio.background=new T.Color(0x87929b);
@@ -239,7 +259,9 @@ function showCard(){
   note(perf80?'В скобках адрес на плате. A1 сверху слева при USB слева.'+(c.ref==='U1'?' Адрес D13 означает столбец D и ряд 13.':''):'В скобках указаны столбец и ряд со стороны компонентов.');
   for(const p of c.pins){const label=fmtPin(p)+' ('+(p.address||p.hole.join(', '))+')';if(p.net)item(label,()=>choose('nets',p.net),p.net);else item(label+' · свободен')}
  }else if(f.type==='nets'){
-  const n=data.nets[f.id];heading.textContent=f.id;wrap.append(mk('small','',data.groups[n.group][0]));note('Выводов по схеме — '+n.ends.length+'. Перемычек в модели — '+n.paths.length+'.');
+  const n=data.nets[f.id];heading.textContent=f.id;wrap.append(mk('small','',data.groups[n.group][0]));
+  if(n.solderPads)note('Лужёная жила D3 → D13 → D21 → O21. Припаяйте её к каждой площадке. Подведите C1 к D19, J5 к F21 и эмиттеры к I21, L21, O21. Синим показан отдельный провод D13 → Q17 к радио.');
+  else note('Выводов по схеме — '+n.ends.length+'. Перемычек в модели — '+n.paths.length+'.');
   for(const [ref,id] of n.ends){const p=pins.get(ref+'/'+id);item(ref+' · '+fmtPin(p)+(p.address?' ('+p.address+')':''),()=>choose('parts',ref),ref)}
  }else{
   const [name,refs,desc]=data.stages[Number(f.id)];heading.textContent=(Number(f.id)+1)+'. '+name;note(desc);
@@ -258,7 +280,7 @@ function choose(type,id){
  tab(type||state.tab);$('inspector').scrollTop=0;refreshScene();
 }
 const tags=[];
-function tag(text,at){const element=mk('span','model-tag',text);stage.append(element);tags.push({element,at})}
+function tag(text,at,below=false){const element=mk('span','model-tag',text);if(below)element.classList.add('below');stage.append(element);tags.push({element,at})}
 function projectTags(){
  for(const {element,at} of tags){const p=at.clone().project(camera),x=(p.x+1)*stage.clientWidth/2,y=(1-p.y)*stage.clientHeight/2;
   element.hidden=p.z>1||p.z< -1||x<4||x>stage.clientWidth-4||y<17||y>stage.clientHeight-4;
@@ -279,14 +301,22 @@ function refreshScene(){
  if(!pcb)return;clearMarks();for(const t of tags)t.element.remove();tags.length=0;
  const f=state.focus,refs=f?.type==='parts'?[f.id]:f?.type==='steps'?data.stages[Number(f.id)][1]:[],selected=new Set();
  if(f?.type==='nets'){selected.add(f.id);if(state.layers[data.nets[f.id].group])for(const end of data.nets[f.id].ends){
-  const p=pins.get(end.join('/'));markPin(p);if(data.nets[f.id].ends.length<=5){const [x,z]=pinWorld(p);tag(end[0]+' · '+p.id,V(x,-B.thickness-.85,z))}
+  const p=pins.get(end.join('/'));markPin(p);
+  if(data.nets[f.id].solderPads){
+   const [x,z]=pinWorld(p);tag(p.address,V(x,-B.thickness-.85,z));
+  }else if(data.nets[f.id].ends.length<=5){const [x,z]=pinWorld(p);tag(end[0]+' · '+p.id,V(x,-B.thickness-.85,z))}
  }}
+ if(perf80&&selected.has('GND')&&state.layers[data.nets.GND.group]){
+  for(const col of [4,9,12,15]){
+   const [x,z]=mm([col,21]);tag(B.letters[col-1]+'21',V(x,-B.thickness-.85,z),true);
+  }
+ }
  for(const ref of refs){const c=parts.get(ref);if(state.layers.parts){outline(c);tag(ref,V(c.center[0]-B.width/2,c.size[2]+.55,c.center[1]-B.depth/2))}for(const p of c.pins)if(p.net)selected.add(p.net)}
  for(const [ref,g] of partMesh)g.visible=state.layers.parts&&(!state.closeup||state.closeup===ref);
  for(const [name,g] of wireMesh){
   const m=wireMaterials.get(name),dim=selected.size>0&&!selected.has(name);g.visible=state.layers[data.nets[name].group];
   if(m.transparent!==dim){m.transparent=dim;m.needsUpdate=true}m.color.set(dim?'#53716a':colorNet(name));m.opacity=dim ? .10 : 1;m.depthWrite=!dim;if(g.children[2])g.children[2].visible=!dim;m.emissive.setHex(0);
-  if(selected.has(name)){m.emissive.set(colorNet(name));m.emissiveIntensity=.43}
+  if(selected.has(name)){m.emissive.set(colorNet(name));m.emissiveIntensity=data.nets[name].solderPads ? .24 : .43}
  }
  for(const m of [boardFace,boardEdge]){if(m.transparent!==state.xray){m.transparent=state.xray;m.needsUpdate=true}m.opacity=state.xray ? .19 : 1;m.depthWrite=!state.xray}
  pcb.castShadow=!state.xray;padRoot.visible=!state.xray;silk.visible=state.layers.labels;invalidate();
@@ -303,6 +333,10 @@ function initUI(){
  $('hardware-type').textContent=compact||perf80?'Плата F3 · GPIO4 / 2 / 12':direct?'Архив F2 · GPIO4 / 2 / 12':'Архив · GPIO25 / 26 / 27';
  $('assembly').hidden=!(compact||perf80);
  if(perf80)$('assembly').href='perfboard.html';
+ if(perf80){
+  const ground=button('Показать шину GND',()=>choose('nets','GND'));
+  ground.id='show-ground';$('assembly').after(ground);
+ }
  $('reserve-option').hidden=!direct;
  $('reserve').checked=reserve;
  select.onchange=$('reserve').onchange=()=>{
@@ -329,4 +363,5 @@ function initUI(){
  tab('parts');view(['iso','top','bottom'].includes(query.get('view'))?query.get('view'):'iso',false);
 }
 initUI();init3d();refreshScene();
+if(perf80&&query.get('net')==='GND')choose('nets','GND');
 })();

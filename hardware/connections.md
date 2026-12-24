@@ -11,7 +11,7 @@
 | J2.3 | 5 · L26 | LIGHT, свет | Q3 соединяет линию с GND на 60 с от начала каждого движения |
 | J3.1 / .2 / .3 | Отсутствует | GND / FB_A / FB_B | Отдельный резерв для датчика. На стенде оставить свободным |
 
-**Плата 60 × 80 мм** · [Интерактивная пайка](board/perfboard.html) · [PDF](board/perfboard.pdf) · [Координаты CSV](board/perfboard.csv) · [3D](board/index.html). На этом контуре C1 1000 мкФ 25 В, CC1101 чипом вверх и SMA вправо, резерв J3 отсутствует. [Все адреса A1–V27](board/README.md#монтаж-60--80-мм).
+**Плата 60 × 80 мм** · [Интерактивная пайка](board/perfboard.html) · [PDF](board/perfboard.pdf) · [Координаты CSV](board/perfboard.csv) · [3D](board/index.html). На этом контуре C1 1000 мкФ 25 В, CC1101 чипом вверх и SMA вправо, резерв J3 отсутствует. [Шину GND](board/README.md#как-пропаять-общий-минус) пропаяйте по D3–D21 и D21–O21. Отдельный провод соединяет GND ESP32 в D13 с Q17 радио. [Все адреса A1–V27](board/README.md#монтаж-60--80-мм).
 
 **[Монтаж 60 × 60 и 60 × 70 мм](board/assembly.html)** · **[PDF для печати](board/assembly.pdf)** · [Перемычки с координатами](board/assembly.csv) · [3D](board/index.html?layout=direct) · [Схема KiCad](gate-5v-direct.kicad_sch) · [Цепи CSV](wiring-direct.csv) · [Список деталей](shopping-5v.md).
 
