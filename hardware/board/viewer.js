@@ -14,6 +14,9 @@ const V=(x,y,z)=>new T.Vector3(x,y,z), vec=a=>V(...a), group=()=>new T.Group();
 let renderer,scene,camera,pcb,silk,wireRoot,partsRoot,padRoot,marks,boardFace,boardEdge,fly,frame=0;
 const partMesh=new Map(),wireMesh=new Map(),wireMaterials=new Map(),pins=new Map();
 for(const c of data.components)for(const p of c.pins)pins.set(c.ref+'/'+p.id,{...p,ref:c.ref});
+const cells=[],pinAt=new Map([...pins.values()].map(p=>[p.hole.join(','),p]));
+const railPads=new Set((data.nets.GND.solderPads||[]).map(h=>h.join(',')));
+let refreshHover;
 const colors={'+5V':'#f6a543','+3V3':'#e5c353',GND:'#aebbc4',UP:'#e88e65',DOWN:'#77aedb',LIGHT:'#73cf92',
  RF_CSN:'#5f9ae3',RF_GDO0:'#69cee5',RF_GDO2:'#57a994',RF_SCK:'#b4cf69',RF_MISO:'#877ed1',RF_MOSI:'#619eb4',
  ALLOW_UP:'#c78cbc',ALLOW_DOWN:'#aa8dde',FB_A:'#c194d7',FB_B:'#9a8ad3'};
@@ -30,6 +33,9 @@ function substrate(){
  for(let c=1;c<=B.cols;c++)for(let r=1;r<=B.rows;r++){
   const [x,z]=mm([c,r]);if(B.mounts.some(([u,v])=>Math.hypot(u-x-B.width/2,v-z-B.depth/2)<2.78))continue;
   const p=drilled.get(c+','+r);const [px,pz]=p?pinWorld(p):[x,z],wide=p&&!p.name.startsWith('COIL');perf.push([px,pz,wide]);hole(shape,px,pz,wide ? .65 : .49);
+  // Тот же список, что у сверловки. Под крепежом ячеек нет.
+  const key=c+','+r;
+  cells.push({x:px,z:pz,address:B.letters?B.letters[c-1]+r:c+', '+r,pin:pinAt.get(key),rail:railPads.has(key)});
  }
  boardFace=material(0x235c50,.08,.54);boardEdge=material(0x7d7248,.18,.61);
  pcb=extrude(scene,shape,[boardFace,boardEdge],0,-B.thickness,0,B.thickness);
@@ -160,7 +166,7 @@ function setCamera(){
 function render(){frame=0;if(!renderer)return;if(fly){const k=Math.min(1,(performance.now()-fly.t0)/270),s=k*k*(3-2*k);
  form.theta=fly.from[0]+(fly.to[0]-fly.from[0])*s;form.phi=fly.from[1]+(fly.to[1]-fly.from[1])*s;form.zoom=fly.from[2]+(fly.to[2]-fly.from[2])*s;
  form.target.lerpVectors(fly.startTarget,home,s);if(k>=1)fly=null}
- setCamera();renderer.render(scene,camera);projectTags();if(fly)invalidate()}
+ setCamera();renderer.render(scene,camera);projectTags();refreshHover?.();if(fly)invalidate()}
 function invalidate(){if(!frame&&renderer)frame=requestAnimationFrame(render)}
 function leaveCloseup(){
  if(state.closeup){state.closeup=null;for(const g of partMesh.values())g.visible=state.layers.parts}
@@ -210,21 +216,80 @@ function bindPointer(){
  canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0028))},{passive:false});
  stage.addEventListener('keydown',e=>{if(['1','2','3'].includes(e.key))view(['top','bottom','iso'][Number(e.key)-1]);else if(e.key==='+'||e.key==='=')zoom(1.2);else if(e.key==='-')zoom(1/1.2);
  else if(e.key.startsWith('Arrow')){manual();if(e.key==='ArrowLeft')form.theta-=.12;if(e.key==='ArrowRight')form.theta+=.12;if(e.key==='ArrowUp')form.phi=Math.max(.003,form.phi-.12);if(e.key==='ArrowDown')form.phi=Math.min(Math.PI-.003,form.phi+.12);invalidate()}else return;e.preventDefault()});
- function hitAt(e){const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
- const targets=[...partMesh.values(),...wireMesh.values()].filter(o=>o.visible);if(!state.xray)targets.push(pcb);
- const hit=ray.intersectObjects(targets,true)[0];if(!hit||hit.object===pcb)return;let o=hit.object;while(o){if(o.userData.ref||o.userData.net)return o.userData;o=o.parent}}
- function pick(e){const hit=hitAt(e);if(hit?.ref)choose('parts',hit.ref);else if(hit?.net)choose('nets',hit.net)}
- const tip=mk('span','badge');tip.hidden=true;tip.style.cssText='top:auto;bottom:42px;left:12px;max-width:90%;padding:7px 10px;background:var(--panel);color:var(--ink);font:600 13px/1.35 system-ui;letter-spacing:0;text-transform:none;border-radius:6px';stage.append(tip);
- let hover;
- function hide(){clearTimeout(hover);tip.hidden=true}
- for(const event of ['pointerdown','pointerleave','wheel'])canvas.addEventListener(event,hide);
+ function pointerRay(e,rect){
+  const ray=new T.Raycaster();
+  ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
+  return ray;
+ }
+ function hitAt(ray,cell){
+  const targets=[...partMesh.values(),...wireMesh.values()].filter(o=>o.visible);
+  // В центре отверстия луч может задеть корпус с обратной стороны.
+  if(cell)ray.far=cell.distance+.05;
+  else if(!state.xray)targets.push(pcb);
+  const hit=ray.intersectObjects(targets,true)[0];
+  if(!hit||hit.object===pcb)return;
+  for(let o=hit.object;o;o=o.parent)if(o.userData.ref||o.userData.net)return o.userData;
+ }
+ function pick(e){const hit=hitAt(pointerRay(e,canvas.getBoundingClientRect()));if(hit?.ref)choose('parts',hit.ref);else if(hit?.net)choose('nets',hit.net)}
+ // Луч проходит сквозь пустые отверстия. Пересекаем плоскость колец на
+ // видимой стороне и ищем центр в координатах самой платы, без зеркалирования.
+ function cellAt(ray){
+  const {origin,direction}=ray.ray;
+  if(Math.abs(direction.y)<1e-5)return;
+  const y=direction.y<0 ? .035 : -B.thickness-.035;
+  const distance=(y-origin.y)/direction.y;
+  if(distance<0)return;
+  const point=ray.ray.at(distance,V());
+  let cell,best=Infinity;
+  for(const h of cells){
+   const dx=h.x-point.x,dz=h.z-point.z,d=dx*dx+dz*dz;
+   if(Math.max(Math.abs(dx),Math.abs(dz))<=B.pitch/2&&d<best){cell=h;best=d}
+  }
+  if(!cell)return;
+  return {...cell,distance,center:point.set(cell.x,y,cell.z)};
+ }
+ const tip=$('hover'),marker=$('cell-marker'),address=tip.querySelector('b'),info=tip.querySelector('span');
+ let pointer,pending=0;
+ function hide(){pointer=null;tip.hidden=marker.hidden=true}
+ function showHover(){
+  pending=0;
+  if(!pointer||live.size||fly){tip.hidden=marker.hidden=true;return}
+  const rect=canvas.getBoundingClientRect(),ray=pointerRay(pointer,rect),cell=cellAt(ray),hit=hitAt(ray,cell);
+  const pin=cell?.pin,part=hit?.ref;
+  // При наведении на корпус не подписываем случайное отверстие за ним.
+  const showCell=cell&&(!part||pin?.ref===part);
+  marker.hidden=!showCell;
+  if(!showCell&&!hit){tip.hidden=true;return}
+  const label=showCell?cell.address:'';
+  let detail=part?part+' · '+parts.get(part).title:hit?.net||'';
+  if(showCell&&pin){
+   const name=pin.mark||pin.name;
+   detail=[pin.ref,name,pin.net===name?'':pin.net].filter(Boolean).join(' · ');
+   if(!pin.net)detail+=' · без перемычки';
+  }else if(showCell&&cell.rail)detail='Шина GND';
+  else if(showCell&&hit?.net)detail='Над ячейкой · '+hit.net;
+  if(address.textContent!==label)address.textContent=label;
+  if(info.textContent!==detail)info.textContent=detail;
+  tip.hidden=false;
+  let x=pointer.clientX-rect.left,y=pointer.clientY-rect.top,gap=15;
+  if(showCell){
+   const p=cell.center.applyMatrix4(camera.matrixWorldInverse);
+   const size=Math.max(12,2.2*camera.projectionMatrix.elements[5]*rect.height/(-2*p.z));
+   p.applyMatrix4(camera.projectionMatrix);
+   x=(1+p.x)*rect.width/2;y=(1-p.y)*rect.height/2;
+   marker.style.left=x+'px';marker.style.top=y+'px';
+   marker.style.width=marker.style.height=size+'px';gap+=size/2;
+  }
+  const w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.left=T.MathUtils.clamp(x+gap+w+6<rect.width?x+gap:x-gap-w,6,rect.width-w-6)+'px';
+  tip.style.top=T.MathUtils.clamp(y-h/2,6,rect.height-h-6)+'px';
+ }
+ refreshHover=()=>{if(pointer&&!pending)pending=requestAnimationFrame(showHover)};
+ for(const event of ['pointerdown','pointerleave','pointercancel','webglcontextlost'])canvas.addEventListener(event,hide);
+ window.addEventListener('blur',hide);
  canvas.addEventListener('pointermove',e=>{
-  hide();if(live.size||e.pointerType!=='mouse')return;
-  hover=setTimeout(()=>{
-   const hit=hitAt(e);if(!hit)return;
-   tip.textContent=hit.ref?hit.ref+' · '+parts.get(hit.ref).title:hit.net;
-   tip.hidden=false;
-  },100);
+  if(live.size||e.pointerType==='touch')return;
+  pointer=e;refreshHover();
  });
 }
 const mk=(tag,cls,txt)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(txt!=null)a.textContent=txt;return a};

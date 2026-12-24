@@ -108,6 +108,9 @@ try{
  assert.ok(hit,'Попадание мышью в U1');assert.equal(await js("document.querySelectorAll('#selection .pin-list li').length"),30);
  for(const [a,net] of [['A1 · VIN','+5V'],['B1 · 3V3','+3V3'],['A2 · GND','GND'],['B2 · GND','GND'],['B5 · D4 / IO4','UP_EN'],['B4 · D2 / IO2','DOWN_EN'],['A4 · D12 / IO12','LIGHT_EN']]){assert.ok(await js(`Array.from(document.querySelectorAll('#selection li')).some(el=>el.textContent.startsWith(${JSON.stringify(a+' (')})&&el.querySelector('button')?.textContent===${JSON.stringify(net)})`))}
  await shot('devkit30');await click('#reset');await click('[data-view=bottom]');await settle();await shot('bottom');
+ await mouse('mouseMoved',stage.x+stage.width/2,stage.y+stage.height/2);await settle();
+ assert.equal(await js("document.querySelector('#hover:not([hidden]) b')?.textContent"),'12, 12');
+ await mouse('mouseMoved',0,0);
  await click('[data-tab=nets]');assert.equal(await js("document.querySelectorAll('#choices [data-item]').length"),18);
  await click('[data-item=LIGHT]');assert.equal(await js("document.querySelectorAll('.model-tag').length"),2);assert.match(await js("document.querySelector('#selection').innerText"),/Q3/);
  assert.equal(await js("document.querySelector('[data-view=bottom]').getAttribute('aria-pressed')"),'true');await shot('light');
@@ -212,6 +215,51 @@ try{
  await rm(profile,{recursive:true,force:true,maxRetries:3});
 }
 
+async function checkHoleHover(){
+ // Центры на контрольных видах площадки 1020 × 632. Проверяем настоящие
+ // события мыши в отверстии, в том числе в пустом центре кольца.
+ const box=await rect('#stage canvas');
+ async function hover(x,y,label,description){
+  await mouse('mouseMoved',box.x+x,box.y+y);await settle();
+  const tip=await js("document.querySelector('#hover:not([hidden]) b')?.textContent");
+  assert.equal(tip,label,'Адрес у курсора '+x+', '+y);
+  if(description)assert.match(await js("document.querySelector('#hover span').textContent"),description);
+  assert.equal(await js("document.querySelector('#cell-marker').hidden"),!label);
+  if(!label)return;
+  const m=await rect('#cell-marker'),t=await rect('#hover');
+  assert.ok(Math.hypot(m.x+m.width/2-box.x-x,m.y+m.height/2-box.y-y)<m.width*.7);
+  assert.ok(t.x>=box.x&&t.y>=box.y&&t.x+t.width<=box.x+box.width&&t.y+t.height<=box.y+box.height);
+ }
+ await hover(634,316,'T14');
+ await hover(652,316,'U14');
+ await hover(670,549,'V27');
+ await hover(481,213,'',/U1 · ESP32/);
+ await hover(286,49,undefined);
+ await click('[data-view=bottom]');await settle();
+ await hover(389,316,'T14');
+ await hover(459,369,'P17',/Над ячейкой · GND/);
+ await click('#xray');await settle();
+ await hover(668,299,'D13',/U1 · GND/);
+ await click('#xray');await settle();
+ await hover(668,299,'D13',/U1 · GND/);
+ await hover(668,124,'D3',/без перемычки/);
+ await hover(546,438,'K21',/Шина GND/);
+ await hover(476,403,'O19',/Q3 · E · GND/);
+ await shot('perf-hover',box);
+ const x=box.x+476,y=box.y+403;
+ await mouse('mousePressed',x,y,{button:'left',buttons:1,clickCount:1});
+ await mouse('mouseMoved',x+55,y+34,{buttons:1});
+ assert.equal(await js("document.querySelector('#hover').hidden"),true);
+ await mouse('mouseReleased',x+55,y+34,{button:'left',clickCount:1});
+ await mouse('mouseWheel',x,y,{deltaX:0,deltaY:-90});await settle();
+ const anchor=await js("(()=>{const t=[...document.querySelectorAll('.model-tag')].find(t=>t.textContent==='O19');return [parseFloat(t.style.left),parseFloat(t.style.top)]})()");
+ await hover(...anchor,'O19',/Q3 · E · GND/);
+ await shot('perf-hover-angled',box);
+ await mouse('mouseMoved',0,0);await settle();
+ assert.ok(await js("document.querySelector('#hover').hidden&&document.querySelector('#cell-marker').hidden"));
+ await click('#reset');await settle();
+}
+
 async function checkPerfboard(){
  const page=new URL('perfboard.html',url).href;
  await cmd('Page.navigate',{url});await until("document.body?.dataset.ready==='3d'");await settle();
@@ -234,6 +282,8 @@ async function checkPerfboard(){
  assert.match(await js("document.querySelector('#selection').innerText"),/D13 → D21 → O21.*20 площадок/s);
  assert.deepEqual(await js("Array.from(document.querySelectorAll('.model-tag'),el=>el.textContent).filter(t=>t==='D3'||t==='D13')"),['D13']);
  await shot('perf-ground',await rect('#stage'));
+ await click('[data-view=top]');await settle();
+ await checkHoleHover();
  await metrics(390,844);await settle();
  assert.ok(await js("document.documentElement.scrollWidth <= innerWidth"));
  await metrics(1360,850);await settle();
