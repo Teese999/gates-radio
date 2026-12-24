@@ -2,6 +2,7 @@
 'use strict';
 const models=JSON.parse(document.getElementById('model').textContent), query=new URLSearchParams(location.search);
 const layoutId=Object.hasOwn(models.variants,query.get('layout'))?query.get('layout'):models.default;
+const perf80=layoutId==='perf80';
 const compact=['direct','inset'].includes(layoutId), direct=compact||layoutId==='f2', reserve=query.get('reserve')==='1';
 const data=direct&&!reserve?(models.alternates[layoutId]||models.working):models.variants[layoutId], B=data.board, T=THREE;
 const drilled=new Map(data.components.flatMap(c=>c.pins.filter(p=>p.drillOffset).map(p=>[p.hole.join(','),p])));
@@ -24,8 +25,8 @@ function buildPart(c){const g=group();g.userData.ref=c.ref;g.rotation.y=-(c.turn
  const proxy=box(g,0,.15,0,c.size[0],.4,2.4,new T.MeshBasicMaterial({visible:false}));proxy.castShadow=false}
 }
 function substrate(){
- const shape=roundedPath(B.width,B.depth,2), perf=[];
- for(const [x,z] of B.mounts)hole(shape,x-B.width/2,z-B.depth/2,1.58);
+ const shape=roundedPath(B.width,B.depth,perf80 ? .45 : 2), perf=[];
+ for(const [x,z] of B.mounts)hole(shape,x-B.width/2,z-B.depth/2,B.mountRadius||1.58);
  for(let c=1;c<=B.cols;c++)for(let r=1;r<=B.rows;r++){
   const [x,z]=mm([c,r]);if(B.mounts.some(([u,v])=>Math.hypot(u-x-B.width/2,v-z-B.depth/2)<2.78))continue;
   const p=drilled.get(c+','+r);const [px,pz]=p?pinWorld(p):[x,z],wide=p&&!p.name.startsWith('COIL');perf.push([px,pz,wide]);hole(shape,px,pz,wide ? .65 : .49);
@@ -33,14 +34,25 @@ function substrate(){
  boardFace=material(0x235c50,.08,.54);boardEdge=material(0x7d7248,.18,.61);
  pcb=extrude(scene,shape,[boardFace,boardEdge],0,-B.thickness,0,B.thickness);
  padRoot=group();scene.add(padRoot);
- const ink=material(0xbfa268,.57,.45),ring=new T.RingGeometry(.48,.84,12),trans=new T.Object3D();
+ const ink=material(perf80?0xc0c6c6:0xbfa268,.57,.45),ring=new T.RingGeometry(.48,perf80 ? .96 : .84,16),trans=new T.Object3D();
  for(const wide of [false,true]){const rows=perf.filter(p=>Boolean(p[2])===wide);if(!rows.length)continue;
  const padMesh=new T.InstancedMesh(wide?new T.RingGeometry(.65,.97,16):ring,ink,rows.length*2);let i=0;
  for(const [x,z] of rows){for(const s of [-1,1]){trans.position.set(x,s<0?.035:-B.thickness-.035,z);trans.rotation.x=s*Math.PI/2;trans.updateMatrix();padMesh.setMatrixAt(i++,trans.matrix)}}
  padRoot.add(padMesh)}
- for(const [x,z] of B.mounts){for(const s of [-1,1]){const r=mesh(padRoot,new T.RingGeometry(1.59,2.38,30),ink,x-B.width/2,s<0?.045:-B.thickness-.045,z-B.depth/2);r.rotation.x=s*Math.PI/2;r.castShadow=false}}
+ if(perf80){
+  for(let i=0;i<B.edgePads;i++)for(const side of [-1,1]){
+   plate(padRoot,(i-(B.edgePads-1)/2)*B.pitch,.02,side*(B.depth/2-2.2),1.85,3.06,.04,ink,.88);
+  }
+ }else for(const [x,z] of B.mounts){for(const s of [-1,1]){const r=mesh(padRoot,new T.RingGeometry(1.59,2.38,30),ink,x-B.width/2,s<0?.045:-B.thickness-.045,z-B.depth/2);r.rotation.x=s*Math.PI/2;r.castShadow=false}}
  const fx=20, print=tex(B.width*fx,B.depth*fx,(ct)=>{
    ct.scale(fx,fx);ct.lineWidth=.15;ct.strokeStyle='#c8e5ce';ct.fillStyle='#e3f0d9';ct.font='bold 1.65px monospace';ct.textAlign='left';ct.textBaseline='middle';
+   if(perf80){
+    ct.textAlign='center';ct.font='bold 1.32px monospace';
+    for(let i=0;i<B.cols;i++)ct.fillText(B.letters[i],mm([i+1,1])[0]+B.width/2,4.87);
+    for(let j=1;j<=B.rows;j++)ct.fillText(j,1.15,mm([1,j])[1]+B.depth/2);
+    ct.save();ct.translate(B.width-1.1,35);ct.rotate(Math.PI/2);ct.fillText('60×80MM',0,0);ct.restore();
+    return;
+   }
    const titleZ=compact ? .89 : 2.28;
    ct.fillText(compact?'GATE  /  5V  F3':direct?'GATE  /  5V  F2':'GATE  /  5V',9,titleZ);ct.font='1.38px monospace';ct.fillText('DEVKIT 30   ·   RX',32,titleZ);
    for(const c of data.components){const [x,z]=c.center,[w,d]=c.bounds||c.size;
@@ -97,19 +109,37 @@ function lighting(){
  const fill=new T.DirectionalLight(0xc7e3ff,.68);fill.position.set(45,28,-52);scene.add(fill);
  const bottom=new T.DirectionalLight(0xe4f6ff,1.1);bottom.position.set(20,-70,0);scene.add(bottom);
 }
-const form={theta:.34,phi:.72,target:V(0,3.8,0),zoom:1};
+const home=perf80?V(4,3.8,0):V(0,3.8,0);
+// Вне платы находятся только разъёмы и конец радио. Не добавляем пустоту
+// над всей сборкой из-за одного высокого электролита.
+const corners=[];
+function extent(x,z,w,d,bottom,top){
+ for(const a of [-1,1])for(const b of [-1,1])for(const y of [bottom,top])
+  corners.push(V(x+a*w/2,y,z+b*d/2).sub(home));
+}
+if(perf80){
+ extent(0,0,B.width,B.depth,-6,0);
+ for(const c of data.components){
+  const [w,d,h]=c.bounds,x=c.center[0]-B.width/2,z=c.center[1]-B.depth/2;
+  extent(x,z,w,d,0,h);
+  if(c.kind==='radio')extent(x+17,z,8.4,8,4,12);
+  if(c.kind==='esp')extent(x-w/2,z,4,9,4,10);
+ }
+}else{
+ const front=compact?Math.max(B.depth/2,68-B.depth/2):B.depth/2,extra=compact?1:5;
+ extent((extra-2)/2,(front-B.depth/2)/2,B.width+extra+2,front+B.depth/2,-6.5,layoutId==='afe'?20.5:13);
+}
+const form={theta:.34,phi:.72,target:home.clone(),zoom:1};
 function direction(){return V(Math.sin(form.phi)*Math.sin(form.theta),Math.cos(form.phi),Math.sin(form.phi)*Math.cos(form.theta))}
 function setCamera(){
  const n=direction();camera.position.copy(form.target).addScaledVector(n,180);camera.lookAt(form.target);camera.updateMatrixWorld();
  const right=V().setFromMatrixColumn(camera.matrixWorld,0),up=V().setFromMatrixColumn(camera.matrixWorld,1),t=Math.tan(camera.fov*Math.PI/360);
- const front=compact?Math.max(B.depth/2,68-B.depth/2):B.depth/2;
- let fit=0;for(const x of [-B.width/2-2,B.width/2+(compact?1:5)])for(const y of [-6.5,layoutId==='afe'?20.5:13])for(const z of [-B.depth/2,front]){
- const v=V(x,y-3.8,z);fit=Math.max(fit,v.dot(n)+Math.max(Math.abs(v.dot(right))/(t*camera.aspect),Math.abs(v.dot(up))/t)*1.025)}
+ let fit=0;for(const v of corners)fit=Math.max(fit,v.dot(n)+Math.max(Math.abs(v.dot(right))/(t*camera.aspect),Math.abs(v.dot(up))/t)*(perf80?1.12:1.025));
  camera.position.copy(form.target).addScaledVector(n,fit/form.zoom);camera.lookAt(form.target);camera.updateMatrixWorld();
 }
 function render(){frame=0;if(!renderer)return;if(fly){const k=Math.min(1,(performance.now()-fly.t0)/270),s=k*k*(3-2*k);
  form.theta=fly.from[0]+(fly.to[0]-fly.from[0])*s;form.phi=fly.from[1]+(fly.to[1]-fly.from[1])*s;form.zoom=fly.from[2]+(fly.to[2]-fly.from[2])*s;
- form.target.lerpVectors(fly.startTarget,V(0,3.8,0),s);if(k>=1)fly=null}
+ form.target.lerpVectors(fly.startTarget,home,s);if(k>=1)fly=null}
  setCamera();renderer.render(scene,camera);projectTags();if(fly)invalidate()}
 function invalidate(){if(!frame&&renderer)frame=requestAnimationFrame(render)}
 function leaveCloseup(){
@@ -118,7 +148,7 @@ function leaveCloseup(){
 function view(name,animate=true){leaveCloseup();state.view=name;const preset={iso:[.34,.72],top:[0,.0001],bottom:[Math.PI,Math.PI-.0001]}[name];
  let delta=preset[0]-form.theta;delta=Math.atan2(Math.sin(delta),Math.cos(delta));const to=[form.theta+delta,preset[1],1];
  if(animate&&renderer&&!matchMedia('(prefers-reduced-motion: reduce)').matches)fly={from:[form.theta,form.phi,form.zoom],to,t0:performance.now(),startTarget:form.target.clone()};
- else{fly=null;[form.theta,form.phi,form.zoom]=to;form.target.set(0,3.8,0)}
+ else{fly=null;[form.theta,form.phi,form.zoom]=to;form.target.copy(home)}
  document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.view===name)));
  $('viewname').textContent=({iso:'Общий вид',top:'Сторона компонентов',bottom:'Сторона пайки · зеркально'})[name];invalidate()}
 function manual(){leaveCloseup();fly=null;state.view='free';document.querySelectorAll('[data-view]').forEach(e=>e.setAttribute('aria-pressed','false'));$('viewname').textContent='Свободный вид'}
@@ -127,8 +157,8 @@ function focusPart(c){
  form.theta=(c.kind==='electro'?1.09:.2)-(c.turn||0)*Math.PI/2;
  form.phi=['npn','electro','ceramic'].includes(c.kind)?1.03:.7;
  form.zoom=Math.min(compact?3.7:5,Math.max(1.25,(compact?38:53)/Math.max(...c.size)));
- if(c.kind==='npn'){
-  // В тесном ряду соседний TO-92 перекрывает выводы и маркировку выбранного корпуса.
+ if(c.kind==='npn'||(perf80&&c.kind==='ceramic')){
+  // В тесном ряду соседние детали перекрывают ножки TO-92 и маркировку 104.
   state.closeup=c.ref;refreshScene();
  }
  $('viewname').textContent=c.ref+' · крупный план'+(state.closeup?' · отдельно':'');invalidate();
@@ -160,9 +190,22 @@ function bindPointer(){
  canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0028))},{passive:false});
  stage.addEventListener('keydown',e=>{if(['1','2','3'].includes(e.key))view(['top','bottom','iso'][Number(e.key)-1]);else if(e.key==='+'||e.key==='=')zoom(1.2);else if(e.key==='-')zoom(1/1.2);
  else if(e.key.startsWith('Arrow')){manual();if(e.key==='ArrowLeft')form.theta-=.12;if(e.key==='ArrowRight')form.theta+=.12;if(e.key==='ArrowUp')form.phi=Math.max(.003,form.phi-.12);if(e.key==='ArrowDown')form.phi=Math.min(Math.PI-.003,form.phi+.12);invalidate()}else return;e.preventDefault()});
- function pick(e){const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
+ function hitAt(e){const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
  const targets=[...partMesh.values(),...wireMesh.values()].filter(o=>o.visible);if(!state.xray)targets.push(pcb);
- const hit=ray.intersectObjects(targets,true)[0];if(!hit||hit.object===pcb)return;let o=hit.object;while(o){if(o.userData.ref){choose('parts',o.userData.ref);return}if(o.userData.net){choose('nets',o.userData.net);return}o=o.parent}}
+ const hit=ray.intersectObjects(targets,true)[0];if(!hit||hit.object===pcb)return;let o=hit.object;while(o){if(o.userData.ref||o.userData.net)return o.userData;o=o.parent}}
+ function pick(e){const hit=hitAt(e);if(hit?.ref)choose('parts',hit.ref);else if(hit?.net)choose('nets',hit.net)}
+ const tip=mk('span','badge');tip.hidden=true;tip.style.cssText='top:auto;bottom:42px;left:12px;max-width:90%;padding:7px 10px;background:var(--panel);color:var(--ink);font:600 13px/1.35 system-ui;letter-spacing:0;text-transform:none;border-radius:6px';stage.append(tip);
+ let hover;
+ function hide(){clearTimeout(hover);tip.hidden=true}
+ for(const event of ['pointerdown','pointerleave','wheel'])canvas.addEventListener(event,hide);
+ canvas.addEventListener('pointermove',e=>{
+  hide();if(live.size||e.pointerType!=='mouse')return;
+  hover=setTimeout(()=>{
+   const hit=hitAt(e);if(!hit)return;
+   tip.textContent=hit.ref?hit.ref+' · '+parts.get(hit.ref).title:hit.net;
+   tip.hidden=false;
+  },100);
+ });
 }
 const mk=(tag,cls,txt)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(txt!=null)a.textContent=txt;return a};
 const button=(txt,fn,cls)=>{const e=mk('button',cls,txt);e.type='button';e.addEventListener('click',fn);return e};
@@ -193,11 +236,11 @@ function showCard(){
  if(f.type==='parts'){
   const c=parts.get(f.id);heading.textContent=c.ref+' · '+c.title;wrap.append(mk('small','',c.populated?c.value:'НЕ УСТАНАВЛИВАТЬ · '+c.value));note(c.about);
   if(c.populated&&document.body.dataset.ready==='3d')wrap.append(button('Приблизить деталь',()=>focusPart(c),'part-closeup'));
-  note('В скобках указаны столбец и ряд со стороны компонентов.');
-  for(const p of c.pins){const label=fmtPin(p)+' ('+p.hole.join(', ')+')';if(p.net)item(label,()=>choose('nets',p.net),p.net);else item(label+' · свободен')}
+  note(perf80?'В скобках адрес на плате. A1 сверху слева при USB слева.'+(c.ref==='U1'?' Адрес D13 означает столбец D и ряд 13.':''):'В скобках указаны столбец и ряд со стороны компонентов.');
+  for(const p of c.pins){const label=fmtPin(p)+' ('+(p.address||p.hole.join(', '))+')';if(p.net)item(label,()=>choose('nets',p.net),p.net);else item(label+' · свободен')}
  }else if(f.type==='nets'){
   const n=data.nets[f.id];heading.textContent=f.id;wrap.append(mk('small','',data.groups[n.group][0]));note('Выводов по схеме — '+n.ends.length+'. Перемычек в модели — '+n.paths.length+'.');
-  for(const [ref,id] of n.ends){const p=pins.get(ref+'/'+id);item(ref+' · '+fmtPin(p),()=>choose('parts',ref),ref)}
+  for(const [ref,id] of n.ends){const p=pins.get(ref+'/'+id);item(ref+' · '+fmtPin(p)+(p.address?' ('+p.address+')':''),()=>choose('parts',ref),ref)}
  }else{
   const [name,refs,desc]=data.stages[Number(f.id)];heading.textContent=(Number(f.id)+1)+'. '+name;note(desc);
   for(const ref of refs)item(parts.get(ref).title,()=>choose('parts',ref),ref);
@@ -254,10 +297,12 @@ function initUI(){
 
  $('size-caption').textContent=B.width+' × '+B.depth+' мм';
  $('size-aside').textContent=B.cols+' × '+B.rows+' ОТВ.';
- $('sma-note').hidden=!compact;
+ $('sma-note').hidden=!(compact||perf80);
+ if(perf80)$('sma-note').textContent='Справа за краем платы около '+numeric(data.overhang.module,1)+' мм CC1101. До торца SMA '+numeric(data.overhang.sma,1)+' мм. Чип сверху.';
  if(compact)$('sma-note').textContent=layoutId==='direct'?'SMA выступает примерно на 7 мм.':'Под SMA добавлены 4 ряда. Пайка та же.';
- $('hardware-type').textContent=compact?'Плата F3 · GPIO4 / 2 / 12':direct?'Архив F2 · GPIO4 / 2 / 12':'Архив · GPIO25 / 26 / 27';
- $('assembly').hidden=!compact;
+ $('hardware-type').textContent=compact||perf80?'Плата F3 · GPIO4 / 2 / 12':direct?'Архив F2 · GPIO4 / 2 / 12':'Архив · GPIO25 / 26 / 27';
+ $('assembly').hidden=!(compact||perf80);
+ if(perf80)$('assembly').href='perfboard.html';
  $('reserve-option').hidden=!direct;
  $('reserve').checked=reserve;
  select.onchange=$('reserve').onchange=()=>{

@@ -37,7 +37,15 @@ async function until(expr){for(let i=0;i<80;i++){if(await js(expr))return;if(err
 async function click(selector){await js('document.querySelector('+JSON.stringify(selector)+').click()')}
 async function metrics(width,height){await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false})}
 async function settle(){await js('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')}
-async function shot(name,clip,captureBeyondViewport=true){if(!out)return;await settle();const p={format:'png',fromSurface:true,captureBeyondViewport};if(clip)p.clip={...clip,scale:1};const r=await cmd('Page.captureScreenshot',p);await writeFile(join(out,name+'.png'),Buffer.from(r.data,'base64'))}
+async function shot(name,clip,captureBeyondViewport=true){
+ // Положение подписей пересчитывается в кадре и при прогоне без сохранения снимков.
+ await settle();
+ if(!out)return;
+ const p={format:'png',fromSurface:true,captureBeyondViewport};
+ if(clip)p.clip={...clip,scale:1};
+ const r=await cmd('Page.captureScreenshot',p);
+ await writeFile(join(out,name+'.png'),Buffer.from(r.data,'base64'));
+}
 async function rect(sel){return js('(()=>{const {x,y,width,height}=document.querySelector('+JSON.stringify(sel)+').getBoundingClientRect();return {x,y,width,height}})()')}
 async function mouse(type,x,y,extra={}){await cmd('Input.dispatchMouseEvent',{type,x,y,...extra})}
 try{
@@ -45,6 +53,8 @@ try{
  session=(await send('Target.attachToTarget',{targetId,flatten:true})).sessionId;
  await Promise.all(['Page.enable','Runtime.enable','Network.enable'].map(m=>cmd(m)));
  await metrics(1360,850);await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ if(!process.argv.includes('--breadboard-only')&&!process.argv.includes('--assembly-only')&&!process.argv.includes('--breadboard-3d-only'))await checkPerfboard();
+ if(!process.argv.includes('--perfboard-only')){
  const only3d=process.argv.includes('--breadboard-3d-only');
  if(!process.argv.includes('--assembly-only')){
   if(!only3d)await checkBreadboard();
@@ -86,7 +96,7 @@ try{
  loads.length=0;
  if(!process.argv.includes('--assembly-only')){
  await metrics(1360,850);
- await cmd('Page.navigate',{url});await until('document.body?.dataset.ready==="3d"');await settle();
+ await cmd('Page.navigate',{url:url+'?layout=direct'});await until('document.body?.dataset.ready==="3d"');await settle();
  assert.equal(await js("document.querySelectorAll('#choices [data-item]').length"),12);assert.equal(await js('document.body.dataset.layout'),'direct');await shot('desktop');
  const stage=await rect('#stage');await js("document.querySelector('.caption').hidden=true");await shot('preview',{x:Math.round(stage.x+stage.width*.1),y:Math.round(stage.y+stage.height*.17),width:Math.round(stage.width*.77),height:Math.round(stage.height*.82)});await js("document.querySelector('.caption').hidden=false");
  await click('[data-view=top]');await settle();await shot('top');
@@ -115,9 +125,9 @@ try{
  for(const [w,h] of [[375,812],[768,900],[1440,900]]){
   await metrics(w,h);await settle();assert.ok(await js('document.documentElement.scrollWidth <= innerWidth'));await shot('screen-'+w);
  }
- assert.deepEqual(errors,[]);assert.ok(loads.every(u=>u===url||u.startsWith('data:')),'Внешний ресурс '+loads.join(', '));
+ assert.deepEqual(errors,[]);assert.ok(loads.every(u=>u===url+'?layout=direct'||u.startsWith('data:')),'Внешний ресурс '+loads.join(', '));
  await metrics(1360,850);await click('[data-view=bottom]');
- const layouts=await js("Array.from(document.querySelector('#layout').options,o=>o.value)");assert.equal(layouts.length,7);
+ const layouts=await js("Array.from(document.querySelector('#layout').options,o=>o.value)");assert.equal(layouts.length,8);
  for(const id of ['omron','afe','original','hongfa','f2','inset','direct']){
   await js(`(()=>{const s=document.querySelector('#layout');s.value=${JSON.stringify(id)};s.dispatchEvent(new Event('change'));return true})()`);
   await until(`document.body?.dataset.ready==='3d' && document.body.dataset.layout===${JSON.stringify(id)} && location.search.includes('layout=${id}')`);await settle();
@@ -191,7 +201,8 @@ try{
  await until("document.documentElement.localName==='svg' && document.querySelectorAll('use').length===2");await shot('relay-drivers');
  await metrics(1080,574);await cmd('Page.navigate',{url:new URL('../direct-drivers.svg',url).href});
  await until("document.documentElement.localName==='svg' && document.querySelectorAll('use').length===3");await shot('direct-drivers');
- console.log('OK · сводный чертёж, переход со схемы, локальный WebGL, выбор мышью, 12 позиций, 18 цепей, 7 раскладок, длины проводов, обе стороны, слои, сборка, мобильный экран и режим без WebGL.');
+ console.log('OK · сводный чертёж, переход со схемы, локальный WebGL, выбор мышью, 12 позиций, 18 цепей, 8 раскладок, длины проводов, обе стороны, слои, сборка, мобильный экран и режим без WebGL.');
+ }
  }
  }
 }finally{
@@ -199,6 +210,40 @@ try{
  if(child.pid&&child.exitCode===null&&child.signalCode===null){try{await send('Browser.close')}catch{child.kill()}}
  await Promise.race([exit,sleep(800)]);if(child.pid&&child.exitCode===null&&child.signalCode===null){child.kill();await exit}
  await rm(profile,{recursive:true,force:true,maxRetries:3});
+}
+
+async function checkPerfboard(){
+ const page=new URL('perfboard.html',url).href;
+ await cmd('Page.navigate',{url});await until("document.body?.dataset.ready==='3d'");await settle();
+ assert.equal(await js("document.body.dataset.layout"),'perf80');
+ assert.equal(await js("document.querySelector('#size-caption').innerText"),'60 × 80 мм');
+ assert.ok(await js("document.querySelector('#reserve-option').hidden"));
+ await shot('perf-iso');
+ await js("document.querySelectorAll('.caption,.badge').forEach(e=>e.hidden=true)");
+ await shot('perf-preview',await rect('#stage'));
+ await click('[data-view=top]');await shot('perf-top',await rect('#stage'));
+ for(const [id,pattern] of [['C1',/1000 µF.*25 V/s],['C3',/S15.*Q15/s],['U2',/GND.*Q17.*VCC.*R17/s]]){
+  await click('[data-item='+id+']');assert.match(await js("document.querySelector('#selection').innerText"),pattern);
+  await click('.part-closeup');await shot('perf-'+id);await click('#reset');
+ }
+ await click('[data-view=bottom]');await shot('perf-bottom',await rect('#stage'));
+ await click('#assembly');await until("document.querySelector('#done')?.innerText==='0 из 27'");
+ assert.equal(await js("document.querySelectorAll('.sheet').length"),8);
+ for(let i=1;i<=8;i++)await shot('perf-page'+i,await rect('#page0'+i));
+ assert.deepEqual(await js("Array.from(document.querySelectorAll('article')).filter(e=>[...e.children].some(el=>el.getBoundingClientRect().bottom>e.nextElementSibling.getBoundingClientRect().top+1)).map(e=>e.parentNode.id)"),[]);
+ await click('.row button');assert.equal(await js("document.querySelectorAll('.active.trace,.active .trace').length"),1);
+ await click('.row button');await click('.row input');assert.equal(await js("document.querySelector('#done').textContent"),'1 из 27');await click('.row input');
+ await metrics(390,844);await shot('perf-mobile');
+ assert.ok(await js("document.documentElement.scrollWidth <= innerWidth"));
+ await metrics(1360,850);
+ if(process.argv.includes('--pdf')){
+  const pdf=await cmd('Page.printToPDF',{printBackground:true,preferCSSPageSize:true,displayHeaderFooter:false,landscape:true,marginTop:0,marginRight:0,marginBottom:0,marginLeft:0});
+  await writeFile(fileURLToPath(new URL('perfboard.pdf',url)),Buffer.from(pdf.data,'base64'));
+ }
+ assert.deepEqual(errors,[]);assert.ok(loads.every(u=>u===page||u===url||u.startsWith('data:')));
+ loads.length=0;
+ await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ console.log('OK · плата 60 × 80, 3D, верх и низ, монтаж на 8 листах, выбор перемычки, проверка на телефоне.');
 }
 
 async function checkBreadboard(){

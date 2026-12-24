@@ -18,6 +18,7 @@ from assembly import exports
 from devkit_drawing import pinout_svg
 from report import comparison, cutlist, drawings
 from layout import mm, model, length_mm
+import perfboard
 
 
 class EmbeddedModel(HTMLParser):
@@ -216,7 +217,8 @@ class BoardView5V(unittest.TestCase):
                 reached.add(e)
                 stack.extend(neighbors[e]-reached)
             self.assertEqual(reached, ends)
-        self.assertEqual(sum(len(n['paths']) for n in self.nets.values()),34 if self.direct else 56)
+        expected=27 if self.model['variant']=='perf80' else 34 if self.direct else 56
+        self.assertEqual(sum(len(n['paths']) for n in self.nets.values()),expected)
 
         stats=self.model['metrics']
         self.assertAlmostEqual(sum(lengths),stats['total_mm'],places=3)
@@ -331,6 +333,65 @@ class AfeBoard(BoardView5V): variant='afe'
 class ReferenceBoard(BoardView5V): variant='original'
 
 
+class Perfboard(unittest.TestCase):
+    direct=True
+    test_connected_routes_and_clearances=BoardView5V.test_connected_routes_and_clearances
+    test_output_packages_and_orientation=DirectBoard.test_output_packages_and_orientation
+
+    @classmethod
+    def setUpClass(cls):
+        cls.model=perfboard.model()
+        cls.parts={c['ref']:c for c in cls.model['components']}
+        cls.pads={(c['ref'],p['id']):tuple(p['hole']) for c in cls.parts.values() for p in c['pins']}
+        cls.nets=cls.model['nets']
+        with (HW/'wiring-direct.csv').open() as f:
+            cls.wiring={(r['ref'],r['pin']):(r['net'],r['function']) for r in csv.DictReader(f)
+                        if r['ref'] not in ('J3','R7','R8') and not r['net'].startswith('FB_')}
+
+    def test_registration_and_fit(self):
+        b=self.model['board']
+        self.assertEqual((b['width'],b['depth'],b['letters'],b['rows']),(60,80,'ABCDEFGHIJKLMNOPQRSTUV',27))
+        self.assertEqual(len(b['mounts']),4)
+        self.assertEqual(len(self.parts),12)
+        self.assertEqual(len(set(self.pads.values())),len(self.pads))
+        for col,row in self.pads.values():
+            self.assertTrue(1<=col<=22 and 1<=row<=27)
+        for a,bp in itertools.combinations(self.parts.values(),2):
+            gaps=[abs(u-v)-(a['bounds'][i]+bp['bounds'][i])/2 for i,(u,v) in enumerate(zip(a['center'],bp['center']))]
+            self.assertGreater(max(gaps),.5,(a['ref'],bp['ref']))
+        for c in self.parts.values():
+            x,y=c['center']
+            w,h=c['bounds'][:2]
+            for mx,my in b['mounts']:
+                self.assertGreater(math.hypot(max(0,abs(mx-x)-w/2),max(0,abs(my-y)-h/2)),3.2)
+            self.assertTrue(0<y-h/2<y+h/2<80 and x-w/2>=0)
+            if c['ref']!='U2':
+                self.assertLess(x+w/2,60)
+            else:
+                self.assertEqual(c['turn'],0)
+                self.assertAlmostEqual(x+w/2-60,8.1,delta=.1)
+                self.assertAlmostEqual(x+21.2-60,16.1,delta=.1)
+        self.assertEqual(self.parts['C1']['value'],'1000 µF / 25 V')
+        self.assertEqual(self.parts['C1']['size'],[12.5,12.5,20])
+        for ref in ('C1','C3'):
+            self.assertEqual(math.dist(self.pads[ref,'1'],self.pads[ref,'2']),2)
+        self.assertEqual({p['id']:p['address'] for p in self.parts['U2']['pins']},
+            dict(GND='Q17',VCC='R17',GDO0='Q18',CSN='R18',SCK='Q19',MOSI='R19',MISO='Q20',GDO2='R20'))
+        self.assertEqual([(p['mark'],p['address']) for p in self.parts['U1']['pins'][::15]],[('VIN','C3'),('3V3','C13')])
+
+    def test_published_sheets(self):
+        self.assertEqual(bundle()['default'],'perf80')
+        for file,data in perfboard.exports(self.model).items():
+            self.assertEqual((VIEW/file).read_text(),data)
+        rows=list(csv.DictReader((VIEW/'perfboard.csv').read_text().splitlines()))
+        self.assertEqual(len(rows),27)
+        for row in rows:
+            for side,key in [('from','hole'),('to','destination')]:
+                pin=tuple(row[side].split('.'))
+                self.assertEqual(row[key],perfboard.address(self.pads[pin]))
+                self.assertEqual(row['net'],self.wiring[pin][0])
+
+
 class PublishedLayouts(unittest.TestCase):
     def test_compact_route_and_connector(self):
         layouts=bundle()
@@ -367,7 +428,7 @@ class PublishedLayouts(unittest.TestCase):
         self.assertEqual((VIEW/'esp32-30pin.svg').read_text(),pinout_svg())
         rows=list(csv.DictReader(cutlist(models).splitlines()))
         for k,m in models['variants'].items():
-            wires=[r for r in rows if r['layout']==k];self.assertEqual(len(wires),34 if k in ("direct","inset","f2") else 56)
+            wires=[r for r in rows if r['layout']==k];self.assertEqual(len(wires),27 if k=='perf80' else 34 if k in ("direct","inset","f2") else 56)
             self.assertAlmostEqual(sum(float(r['length_mm']) for r in wires),m['metrics']['total_mm'],delta=.01)
             self.assertEqual(sum(int(r['adjacent_bridge']) for r in wires),m['metrics']['adjacent'])
         self.assertIn('href="hardware/board/index.html"', (ROOT/'index.html').read_text(encoding='utf-8'))

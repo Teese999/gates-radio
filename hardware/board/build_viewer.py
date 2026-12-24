@@ -3,13 +3,15 @@ import json
 from pathlib import Path
 from layout import model, without_reserve
 from footprints import RELAYS
+import perfboard
 
 HERE = Path(__file__).resolve().parent
 
 
 def bundle():
-    variants={key:model(key) for key in ('direct','inset','f2',*RELAYS,'original')}
-    return dict(default='direct',variants=variants,working=without_reserve(variants['direct']),
+    variants={'perf80':perfboard.model()}
+    variants.update({key:model(key) for key in ('direct','inset','f2',*RELAYS,'original')})
+    return dict(default='perf80',variants=variants,working=without_reserve(variants['direct']),
                 alternates={k:without_reserve(variants[k]) for k in ('inset','f2')})
 
 
@@ -46,5 +48,7 @@ if __name__ == '__main__':
     (HERE/'index.html').write_text(render(models), encoding='utf-8')
     (HERE/'breadboard-3d.html').write_text(render_breadboard(), encoding='utf-8')
     write_reports(models, HERE)
+    for name,value in perfboard.exports(models['variants']['perf80']).items():
+        (HERE/name).write_text(value,encoding="utf-8")
     for name,value in breadboard_exports().items():
         (HERE/name).write_text(value,encoding="utf-8")

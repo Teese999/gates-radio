@@ -24,10 +24,10 @@ a{color:#005a77;text-underline-offset:.18em}.links{display:flex;flex-wrap:wrap;g
 </style></head><body><main>
 <header><div class="kicker">ESP32 DEVKIT V1 · 30 PIN · CC1101 · 5 В · РЕВИЗИЯ F3</div>
 <h1>Блок управления воротами</h1><p class="lead">Отдельная плата уже питает привод и лампу. Этот блок удерживает нужный управляющий провод на общем минусе. При отпускании провода движение прекращается.</p>
-<div class="links"><a href="hardware/board/breadboard.html"><strong>Две макетки без пайки</strong></a><a href="hardware/board/assembly.html">Плата под пайку</a><a href="hardware/board/assembly.pdf">Монтажный лист · PDF</a><a href="hardware/board/assembly.csv">Перемычки · CSV</a></div>
-<a class="view3d" href="hardware/board/index.html"><img src="hardware/board/preview.webp" alt=""><span><strong>Открыть плату в 3D</strong><em>F3 · 60 × 60 или 60 × 70 мм</em></span><b aria-hidden="true">↗</b></a></header>
+<div class="links"><a href="hardware/board/perfboard.html"><strong>Пайка 60 × 80 мм</strong></a><a href="hardware/board/perfboard.pdf">Монтаж · PDF</a><a href="hardware/board/perfboard.csv">Провода · CSV</a><a href="hardware/board/breadboard.html">Две макетки без пайки</a><a href="hardware/board/assembly.html">60 × 60 и 60 × 70 мм</a></div>
+<a class="view3d" href="hardware/board/index.html"><img src="hardware/board/preview.webp" alt=""><span><strong>Открыть плату в 3D</strong><em>F3 · 60 × 80 мм · CC1101 за правым краем</em></span><b aria-hidden="true">↗</b></a></header>
 <div class="intro">
-<section class="card"><small>J1 · ВХОД</small><h2>Питание от готовой платы</h2><div class="ports"><span class="port">1 &nbsp;+5 В</span><span class="port">2 &nbsp;GND</span></div><p>+5 В идут на VIN (U1.A1) 30-контактного DevKit. От вывода 3V3 (U1.B1) питается CC1101. C1 на 100 мкФ стоит у J1, C3 на 100 нФ у разъёма радио.</p></section>
+<section class="card"><small>J1 · ВХОД</small><h2>Питание от готовой платы</h2><div class="ports"><span class="port">1 &nbsp;+5 В</span><span class="port">2 &nbsp;GND</span></div><p>+5 В идут на VIN (U1.A1) 30-контактного DevKit. От вывода 3V3 (U1.B1) питается CC1101. На плате 60 × 80 мм у J1 стоит C1 на 1000 мкФ 25 В, у разъёма радио — C3 на 100 нФ.</p></section>
 <section class="card"><small>J2 · ВЫХОДЫ</small><h2>Три провода управления</h2><div class="ports"><span class="port">1 &nbsp;Вверх</span><span class="port">2 &nbsp;Вниз</span><span class="port">3 &nbsp;Свет</span></div><p>У всех трёх возврат через J1.2. При отпущенном выходе контроллер не подаёт на провод напряжение.</p></section>
 </div>
 <section class="panel diagram"><small>УРОВНИ GPIO · ЛОКАЛЬНАЯ МОДЕЛЬ</small><h2>Путь от каждого провода до минуса</h2>

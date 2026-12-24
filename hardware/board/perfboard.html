@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ворота 5 В · монтаж на плате 60 × 80 мм</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e6eeed;color:#173938;font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+nav{display:flex;align-items:center;justify-content:center;gap:18px;background:#133735;color:white;position:sticky;top:0;padding:12px;z-index:2;flex-wrap:wrap}
+nav a{color:#c6eee2}button,select{font:inherit;color:inherit;cursor:pointer}select,nav button{padding:7px 10px;border:1px solid #6f9c8b;background:#234b49;border-radius:6px;max-width:96vw}
+.sheet{width:297mm;height:210mm;padding:8mm 10mm;margin:18px auto;background:white;box-shadow:0 6px 20px #25423814;display:grid;grid-template-rows:22mm 1fr 10mm;break-after:page;scroll-margin-top:70px}
+.sheet:last-child{break-after:auto}header,footer,.item,.row,.twocol{display:flex;align-items:center;justify-content:space-between}
+header{border-bottom:2px solid #276554;padding-bottom:11px}h1{font-size:30px;letter-spacing:-.7px;margin:2px 0 0}h2{font-size:19px;margin:4px 0 10px}
+small,.side{color:#25745c;letter-spacing:1.55px;font-weight:700;font-size:12px;text-transform:uppercase}.side b{font:600 26px Menlo,monospace;letter-spacing:0;padding-left:17px}
+footer{border-top:1px solid #afc8c0;padding-top:7px;font-size:13px;color:#496461}footer b{white-space:nowrap;margin-left:10px}
+article{display:grid;grid-template-columns:58% 1fr;gap:20px;align-items:center;min-height:0}figure{padding:0;margin:0}svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:Menlo,Consolas,monospace;text-anchor:middle;dominant-baseline:central;font-weight:650}
+.item,.row{gap:7px;border:0;border-bottom:1px solid #d5e0dc;padding:6px 4px;background:white;width:100%;text-align:left;min-height:32px;font-size:14px}
+.item:hover,.row:hover,.selected{background:#e2f4ec}.item strong{width:33px;color:#12654e}.item span,.row button{flex:1}
+code,.item b,.row b,.pair{font:600 14px Menlo,monospace;letter-spacing:-.45px}.item b{font-size:13px}
+.note{padding:10px 12px;color:#235247;background:#edf6f1;margin:11px 0 0;border-radius:6px;font-size:14px;line-height:1.4}.note b{display:block;margin-bottom:3px}
+.warn{color:#814217;background:#fff2df}.row button{border:0;background:none;display:grid;grid-template-columns:33px 1fr 1fr 49px;align-items:center;text-align:left;padding:0;gap:6px}
+.row input{width:17px;height:17px;accent-color:#196246}.row i{font:600 14px Menlo,monospace;font-style:normal;text-align:center;border-radius:5px;padding:5px 0;background:var(--wire);color:white}
+.row span{font-size:13px;overflow-wrap:anywhere}.row b{font-size:17px;display:block;margin-top:3px}.row em{font-size:12px;color:#43665b;font-style:normal}
+.row:has(:checked) b{text-decoration:line-through;color:#517468}.group{cursor:pointer}.chosen .group:not(.active){opacity:.14}.active .trace{stroke-width:.7}.chosen .active{filter:drop-shadow(0 0 .45px #124e4077)}
+.pair{display:flex;justify-content:space-between;gap:10px;background:#eaf1f3;padding:6px 10px;margin-bottom:2px}
+.twocol{align-items:flex-start;gap:10mm}.scale svg{width:88mm;height:86mm}.scale{display:flex;flex-direction:column;align-items:center;gap:6mm}
+.scale h2{margin-bottom:0}.ruler{width:50mm;border:solid #213835;border-width:0 .35mm .35mm;height:3mm}
+#page08 article{display:flex;gap:6mm}#page08 aside{flex:1}.small{font-size:13px;color:#52706b;margin:6px 0}
+@media screen and (max-width:1125px){.sheet{width:97vw;height:auto;padding:16px;grid-template-rows:auto 1fr auto;gap:12px}article{grid-template-columns:50% 1fr}#page08 article{flex-wrap:wrap;justify-content:center}.scale{max-width:100%}.scale svg{max-width:100%}#page08 aside{min-width:min(100%,310px)}}
+@media screen and (max-width:850px){nav{gap:9px;font-size:13px}.sheet{scroll-margin-top:125px}article{display:block}figure{max-width:570px;margin:auto}h1{font-size:23px}.side{letter-spacing:0;font-size:10px;text-align:right}.side b{display:block}footer{display:block}footer b{margin:6px 0;display:block}.row button{grid-template-columns:25px 1fr 1fr 39px}.row span,.row em,.item b{font-size:11px}.row b{font-size:14px}.item{font-size:12px}header{gap:10px}small{font-size:10px}}
+@page{size:A4 landscape;margin:0}
+@media print{body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}nav{display:none}.sheet{margin:0;box-shadow:none}.chosen .group:not(.active){opacity:1}.selected,.row,.item{background:white}.row:has(:checked) b{text-decoration:none;color:inherit}.active{filter:none}}
+</style></head>
+<body><nav><b>Ворота · 5 В</b><select id="jump" aria-label="Лист монтажа"></select><span id="done"></span><button onclick="print()">Печать</button><a href="index.html">Модель 3D ↗</a><a href="perfboard.csv">CSV ↗</a></nav>
+<main id="pages"></main>
+<script id="data" type="application/json">{"groups":[{"name":"Питание модулей","note":"J1 подаёт 5 В на VIN. Отдельно соедините 3V3 с VCC радио. Керамика 104 стоит между VCC и GND. Её второй вывод подключим на листе 04.","wires":[{"lead":false,"id":1,"net":"+5V","a":["C1.1",3,19],"b":["J1.1",3,26],"points":[[4,36,0],[4,50,0]],"mm":19.62,"optional":false},{"lead":false,"id":2,"net":"+5V","a":["C1.1",3,19],"b":["U1.A1",3,3],"points":[[4,36,0],[4,30,0],[3,30,0],[3,4,0],[4,4,0]],"mm":45.02,"optional":false},{"lead":false,"id":3,"net":"+3V3","a":["C3.1",19,15],"b":["U2.VCC",18,17],"points":[[36,28,1],[36,32,1],[34,32,1]],"mm":12.16,"optional":false},{"lead":false,"id":4,"net":"+3V3","a":["U2.VCC",18,17],"b":["U1.B1",3,13],"points":[[34,32,1],[34,29,1],[31,29,1],[31,29,0],[4,29,0],[4,24,0]],"mm":52.8,"optional":false}]},{"name":"Общий минус · 1 из 2","note":"Все три эмиттера идут к общему минусу. Между ними проложите изолированный провод с зачисткой только в точках пайки.","wires":[{"lead":false,"id":5,"net":"GND","a":["C1.2",5,19],"b":["Q1.3",9,20],"points":[[8,36,1],[16,36,1],[16,38,1]],"mm":17.24,"optional":false},{"lead":false,"id":6,"net":"GND","a":["Q1.3",9,20],"b":["Q2.3",12,20],"points":[[16,38,1],[17,38,1],[17,39,1],[22,39,1],[22,38,1]],"mm":14.7,"optional":false},{"lead":false,"id":7,"net":"GND","a":["Q2.3",12,20],"b":["Q3.3",15,20],"points":[[22,38,1],[23,38,1],[23,39,1],[28,39,1],[28,38,1]],"mm":14.7,"optional":false},{"lead":false,"id":8,"net":"GND","a":["C1.2",5,19],"b":["J1.2",5,26],"points":[[8,36,0],[8,50,0]],"mm":19.62,"optional":false},{"lead":false,"id":9,"net":"GND","a":["C1.2",5,19],"b":["U1.B2",4,13],"points":[[8,36,1],[8,25,1],[6,25,1],[6,24,1]],"mm":22.32,"optional":false}]},{"name":"Общий минус · 2 из 2","note":"Соедините оба GND на ESP32. Из отверстия D13 (GND у 3V3) ведите провод к GND радио. Q15 и Q17 можно соединить ножкой 104.","wires":[{"lead":false,"id":10,"net":"GND","a":["U1.B2",4,13],"b":["U1.A2",4,3],"points":[[6,24,0],[6,4,0]],"mm":27.24,"optional":false},{"lead":false,"id":11,"net":"GND","a":["U1.B2",4,13],"b":["U2.GND",17,17],"points":[[6,24,0],[6,28,0],[13,28,0],[13,28,1],[13,32,1],[13,32,0],[32,32,0]],"mm":47.72,"optional":false},{"lead":true,"id":12,"net":"GND","a":["U2.GND",17,17],"b":["C3.2",17,15],"points":[[32,32,0],[32,28,0]],"mm":6.92,"optional":false}]},{"name":"Радиомодуль CC1101","note":"Штырьки модуля входят в гнездо сверху. На этом виде со стороны пайки VCC слева от GND. Сверьте распиновку по листу 08.","wires":[{"lead":false,"id":13,"net":"RF_CSN","a":["U1.B11",13,13],"b":["U2.CSN",18,18],"points":[[24,24,0],[24,27,0],[33,27,0],[33,34,0],[34,34,0]],"mm":27.24,"optional":false},{"lead":false,"id":14,"net":"RF_GDO0","a":["U1.B10",12,13],"b":["U2.GDO0",17,18],"points":[[22,24,1],[22,33,1],[32,33,1],[32,34,1]],"mm":29.94,"optional":false},{"lead":false,"id":15,"net":"RF_GDO2","a":["U1.B15",17,13],"b":["U2.GDO2",18,20],"points":[[32,24,0],[35,24,0],[35,38,0],[34,38,0]],"mm":24.7,"optional":false},{"lead":false,"id":16,"net":"RF_SCK","a":["U1.B9",11,13],"b":["U2.SCK",17,19],"points":[[20,24,1],[20,27,1],[21,27,1],[21,36,1],[32,36,1]],"mm":35.02,"optional":false},{"lead":false,"id":17,"net":"RF_MISO","a":["U1.B8",10,13],"b":["U2.MISO",17,20],"points":[[18,24,1],[18,37,1],[32,37,1],[32,38,1]],"mm":40.1,"optional":false},{"lead":false,"id":18,"net":"RF_MOSI","a":["U1.B14",16,13],"b":["U2.MOSI",18,19],"points":[[30,24,1],[30,31,1],[33,31,1],[33,36,1],[34,36,1]],"mm":24.86,"optional":false}]},{"name":"Команды и клеммы","note":"Входы трёх резисторов идут к GPIO4, GPIO2 и GPIO12. Выходы J2 идут к коллекторам. Внешние +5 В подключаются только к J1.","wires":[{"lead":false,"id":19,"net":"UP_EN","a":["R1.1",8,15],"b":["U1.B5",7,13],"points":[[14,28,1],[14,25,1],[12,25,1],[12,24,1]],"mm":12.16,"optional":false},{"lead":false,"id":20,"net":"DOWN_EN","a":["R2.1",11,15],"b":["U1.B4",6,13],"points":[[20,28,0],[15,28,0],[15,25,0],[10,25,0],[10,24,0]],"mm":19.62,"optional":false},{"lead":false,"id":21,"net":"LIGHT_EN","a":["R3.1",14,15],"b":["U1.A4",6,3],"points":[[26,28,0],[21,28,0],[21,5,0],[10,5,0],[10,4,0]],"mm":52.64,"optional":false},{"lead":false,"id":22,"net":"UP","a":["J2.1",8,26],"b":["Q1.1",7,20],"points":[[14,50,0],[14,39,0],[12,39,0],[12,38,0]],"mm":19.62,"optional":false},{"lead":false,"id":23,"net":"DOWN","a":["J2.2",10,26],"b":["Q2.1",10,20],"points":[[18,50,0],[18,38,0]],"mm":17.08,"optional":false},{"lead":false,"id":24,"net":"LIGHT","a":["J2.3",12,26],"b":["Q3.1",13,20],"points":[[22,50,0],[22,39,0],[24,39,0],[24,38,0]],"mm":19.62,"optional":false}]},{"name":"Базы транзисторов","note":"Каждая база соединяется со своим резистором 330 Ом. Загните выводы резисторов со стороны пайки. Не замкните их на соседние площадки.","wires":[{"lead":true,"id":25,"net":"B_UP","a":["Q1.2",8,20],"b":["R1.2",8,18],"points":[[14,38,0],[14,34,0]],"mm":6.92,"optional":false},{"lead":true,"id":26,"net":"B_DOWN","a":["Q2.2",11,20],"b":["R2.2",11,18],"points":[[20,38,0],[20,34,0]],"mm":6.92,"optional":false},{"lead":true,"id":27,"net":"B_LIGHT","a":["Q3.2",14,20],"b":["R3.2",14,18],"points":[[26,38,0],[26,34,0]],"mm":6.92,"optional":false}]}],"parts":{"U1":{"ref":"U1","kind":"esp","center":[26.19,24.76],"size":[51.0,28.0,12],"pins":[{"id":"A1","name":"VIN","net":"+5V","hole":[3,3],"mark":"VIN","address":"C3"},{"id":"A2","name":"GND","net":"GND","hole":[4,3],"mark":"GND","address":"D3"},{"id":"A3","name":"IO13","net":null,"hole":[5,3],"mark":"D13","address":"E3"},{"id":"A4","name":"IO12","net":"LIGHT_EN","hole":[6,3],"mark":"D12","address":"F3"},{"id":"A5","name":"IO14","net":null,"hole":[7,3],"mark":"D14","address":"G3"},{"id":"A6","name":"IO27","net":null,"hole":[8,3],"mark":"D27","address":"H3"},{"id":"A7","name":"IO26","net":null,"hole":[9,3],"mark":"D26","address":"I3"},{"id":"A8","name":"IO25","net":null,"hole":[10,3],"mark":"D25","address":"J3"},{"id":"A9","name":"IO33","net":null,"hole":[11,3],"mark":"D33","address":"K3"},{"id":"A10","name":"IO32","net":null,"hole":[12,3],"mark":"D32","address":"L3"},{"id":"A11","name":"IO35","net":null,"hole":[13,3],"mark":"D35","address":"M3"},{"id":"A12","name":"IO34","net":null,"hole":[14,3],"mark":"D34","address":"N3"},{"id":"A13","name":"VN","net":null,"hole":[15,3],"mark":"VN","address":"O3"},{"id":"A14","name":"VP","net":null,"hole":[16,3],"mark":"VP","address":"P3"},{"id":"A15","name":"EN","net":null,"hole":[17,3],"mark":"EN","address":"Q3"},{"id":"B1","name":"3V3","net":"+3V3","hole":[3,13],"mark":"3V3","address":"C13"},{"id":"B2","name":"GND","net":"GND","hole":[4,13],"mark":"GND","address":"D13"},{"id":"B3","name":"IO15","net":null,"hole":[5,13],"mark":"D15","address":"E13"},{"id":"B4","name":"IO2","net":"DOWN_EN","hole":[6,13],"mark":"D2","address":"F13"},{"id":"B5","name":"IO4","net":"UP_EN","hole":[7,13],"mark":"D4","address":"G13"},{"id":"B6","name":"RX2","net":null,"hole":[8,13],"mark":"RX2","address":"H13"},{"id":"B7","name":"TX2","net":null,"hole":[9,13],"mark":"TX2","address":"I13"},{"id":"B8","name":"IO5","net":"RF_MISO","hole":[10,13],"mark":"D5","address":"J13"},{"id":"B9","name":"IO18","net":"RF_SCK","hole":[11,13],"mark":"D18","address":"K13"},{"id":"B10","name":"IO19","net":"RF_GDO0","hole":[12,13],"mark":"D19","address":"L13"},{"id":"B11","name":"IO21","net":"RF_CSN","hole":[13,13],"mark":"D21","address":"M13"},{"id":"B12","name":"RX0","net":null,"hole":[14,13],"mark":"RX0","address":"N13"},{"id":"B13","name":"TX0","net":null,"hole":[15,13],"mark":"TX0","address":"O13"},{"id":"B14","name":"IO22","net":"RF_MOSI","hole":[16,13],"mark":"D22","address":"P13"},{"id":"B15","name":"IO23","net":"RF_GDO2","hole":[17,13],"mark":"D23","address":"Q13"}],"title":"ESP32 DevKit V1 · 30 выводов","value":"ESP32 DevKit V1 30P · CP2102 USB-C","about":"Два гнезда 1×15, CP2102, USB-C слева. A1 (VIN) и B1 (3V3) у USB. A2 и B2 — GND. Шаг 2,54 мм. Для модели между центрами рядов принято 25,4 мм, проверьте на своём экземпляре.","populated":true,"turn":0,"bounds":[51.0,28.0,12]},"U2":{"ref":"U2","kind":"radio","center":[54.892,51.43],"size":[26.5,14,9],"pins":[{"id":"GND","name":"GND","net":"GND","hole":[17,17],"address":"Q17"},{"id":"VCC","name":"VCC","net":"+3V3","hole":[18,17],"address":"R17"},{"id":"GDO0","name":"GDO0","net":"RF_GDO0","hole":[17,18],"address":"Q18"},{"id":"CSN","name":"CSN","net":"RF_CSN","hole":[18,18],"address":"R18"},{"id":"SCK","name":"SCK","net":"RF_SCK","hole":[17,19],"address":"Q19"},{"id":"MOSI","name":"MOSI","net":"RF_MOSI","hole":[18,19],"address":"R19"},{"id":"MISO","name":"MISO","net":"RF_MISO","hole":[17,20],"address":"Q20"},{"id":"GDO2","name":"GDO2","net":"RF_GDO2","hole":[18,20],"address":"R20"}],"title":"CC1101 · 3,3 В","value":"CC1101 3V3","about":"Штырьки в гнездо 2×4, чип сверху, SMA справа. Сверьте контакт 1 GND и контакт 2 VCC до включения. Поддерживайте модуль при установке антенны.","populated":true,"mounts":[[7.9,-4.65,1.32],[7.9,4.65,1.32]],"turn":0,"bounds":[26.5,14,9]},"Q1":{"ref":"Q1","kind":"npn","center":[21.11,55.24],"size":[4.8,3.8,7.6],"pins":[{"id":"1","name":"C","net":"UP","hole":[7,20],"address":"G20"},{"id":"2","name":"B","net":"B_UP","hole":[8,20],"address":"H20"},{"id":"3","name":"E","net":"GND","hole":[9,20],"address":"I20"}],"title":"BC337-40 · Вверх","value":"BC337-40","about":"Плоской гранью к клеммам. Коллектор (1) — J2.1 / UP, база (2) через R1 к IO4, эмиттер (3) на GND.","populated":true,"turn":0,"bounds":[4.8,3.8,7.6]},"R1":{"ref":"R1","kind":"res","center":[21.11,46.35],"size":[7.62,2.15,2.6],"pins":[{"id":"1","name":"1","net":"UP_EN","hole":[8,15],"address":"H15"},{"id":"2","name":"2","net":"B_UP","hole":[8,18],"address":"H18"}],"title":"330 Ом · вверх","value":"330 Ω","about":"От IO4 к базе Q1. Подтяжка к минусу внутри ESP32.","populated":true,"turn":1,"bounds":[2.15,7.62,2.6]},"Q2":{"ref":"Q2","kind":"npn","center":[28.73,55.24],"size":[4.8,3.8,7.6],"pins":[{"id":"1","name":"C","net":"DOWN","hole":[10,20],"address":"J20"},{"id":"2","name":"B","net":"B_DOWN","hole":[11,20],"address":"K20"},{"id":"3","name":"E","net":"GND","hole":[12,20],"address":"L20"}],"title":"BC337-40 · Вниз","value":"BC337-40","about":"Плоской гранью к клеммам. Коллектор (1) — J2.2 / DOWN, база (2) через R2 к IO2, эмиттер (3) на GND.","populated":true,"turn":0,"bounds":[4.8,3.8,7.6]},"R2":{"ref":"R2","kind":"res","center":[28.73,46.35],"size":[7.62,2.15,2.6],"pins":[{"id":"1","name":"1","net":"DOWN_EN","hole":[11,15],"address":"K15"},{"id":"2","name":"2","net":"B_DOWN","hole":[11,18],"address":"K18"}],"title":"330 Ом · вниз","value":"330 Ω","about":"От IO2 к базе Q2. Подтяжка к минусу внутри ESP32.","populated":true,"turn":1,"bounds":[2.15,7.62,2.6]},"Q3":{"ref":"Q3","kind":"npn","center":[36.35,55.24],"size":[4.8,3.8,7.6],"pins":[{"id":"1","name":"C","net":"LIGHT","hole":[13,20],"address":"M20"},{"id":"2","name":"B","net":"B_LIGHT","hole":[14,20],"address":"N20"},{"id":"3","name":"E","net":"GND","hole":[15,20],"address":"O20"}],"title":"BC337-40 · Свет","value":"BC337-40","about":"Плоской гранью к клеммам. Коллектор (1) — J2.3 / LIGHT, база (2) через R3 к IO12, эмиттер (3) на GND.","populated":true,"turn":0,"bounds":[4.8,3.8,7.6]},"R3":{"ref":"R3","kind":"res","center":[36.35,46.35],"size":[7.62,2.15,2.6],"pins":[{"id":"1","name":"1","net":"LIGHT_EN","hole":[14,15],"address":"N15"},{"id":"2","name":"2","net":"B_LIGHT","hole":[14,18],"address":"N18"}],"title":"330 Ом · свет","value":"330 Ω","about":"От IO12 к базе Q3. Подтяжка к минусу внутри ESP32.","populated":true,"turn":1,"bounds":[2.15,7.62,2.6]},"C1":{"ref":"C1","kind":"electro","center":[10.95,52.7],"size":[12.5,12.5,20],"pins":[{"id":"1","name":"+","net":"+5V","hole":[3,19],"address":"C19"},{"id":"2","name":"−","net":"GND","hole":[5,19],"address":"E19"}],"title":"Электролит 1000 мкФ · 25 В","value":"1000 µF / 25 V","about":"Плюс к +5 В, полоса минуса к GND. Примерьте корпус, в модели принят Ø12,5 × 20 мм.","populated":true,"sleeve":"#215497","turn":0,"bounds":[12.5,12.5,20]},"C3":{"ref":"C3","kind":"ceramic","center":[46.51,42.54],"size":[7.5,2.5,9.0],"pins":[{"id":"1","name":"1","net":"+3V3","hole":[19,15],"address":"S15"},{"id":"2","name":"2","net":"GND","hole":[17,15],"address":"Q15"}],"title":"Керамика 104 · 100 нФ","value":"100 nF","about":"Без полярности. У питания CC1101, между ножками одно свободное отверстие.","populated":true,"turn":0,"bounds":[7.5,2.5,9.0]},"J1":{"ref":"J1","kind":"terminal","center":[10.95,70.48],"size":[10.16,8.5,9.3],"pins":[{"id":"1","name":"+5V","net":"+5V","hole":[3,26],"address":"C26"},{"id":"2","name":"0V","net":"GND","hole":[5,26],"address":"E26"}],"title":"Питание 5 В","value":"Питание 5 В","about":"Вход от готовой платы. Контакт 1 принимает +5 В, контакт 2 — общий минус.","populated":true,"turn":0,"bounds":[10.16,8.5,9.3]},"J2":{"ref":"J2","kind":"terminal","center":[26.19,70.48],"size":[15.24,8.5,9.3],"pins":[{"id":"1","name":"UP","net":"UP","hole":[8,26],"address":"H26"},{"id":"2","name":"DOWN","net":"DOWN","hole":[10,26],"address":"J26"},{"id":"3","name":"LIGHT","net":"LIGHT","hole":[12,26],"address":"L26"}],"title":"Команды привода","value":"Команды привода","about":"1 — вверх, 2 — вниз, 3 — свет. Все три провода управляются замыканием на минус.","populated":true,"turn":0,"bounds":[15.24,8.5,9.3]}},"board":{"width":60,"depth":80,"thickness":1.6,"pitch":2.54,"cols":22,"rows":27,"letters":"ABCDEFGHIJKLMNOPQRSTUV","mounts":[[2.2,2.2],[57.8,2.2],[2.2,77.8],[57.8,77.8]],"mountRadius":1.1,"edgePads":20},"overhang":{"module":8.1,"sma":16.1}}</script>
+<script>
+'use strict';
+const {groups,parts,board:B,overhang}=JSON.parse(document.getElementById('data').textContent);
+const pad=n=>String(n).padStart(2,'0'),letter=c=>B.letters[c-1],loc=(c,r)=>letter(c)+r;
+const address=(ref,id)=>parts[ref].pins.find(p=>p.id===String(id)).address;
+const jump=document.getElementById('jump'), pages=document.getElementById('pages');
+const ink='#173938',green='#136854',blue='#175483',gold='#ffd080',white='#ffffff';
+const colors=['#aa411f','#794896','#09716b','#255aa1','#935a0a','#b43363'];
+const text=(x,y,label,s=1.5,color=ink)=>'<text x="'+x+'" y="'+y+'" font-size="'+s+'" fill="'+color+'">'+label+'</text>';
+const rect=(x,y,w,h,fill,r=.25,stroke='none')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width=".15"/>';
+const dot=(x,y,r,fill,stroke='none',sw=.18)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
+const note=(title,body,warn=false)=>'<div class="note'+(warn?' warn':'')+'"><b>'+title+'</b>'+body+'</div>';
+function grid(bottom=false,wires=[],fit=false){
+ const X=u=>bottom?B.width-u:u, x=c=>X(B.width/2+(c-(B.cols+1)/2)*B.pitch),y=r=>B.depth/2+(r-(B.rows+1)/2)*B.pitch;
+ const px=p=>x(p.hole[0]),py=p=>y(p.hole[1]);
+ const face=bottom?'Сторона пайки, A1 справа':'Сторона деталей, A1 слева';
+ const svg=['<svg xmlns="http://www.w3.org/2000/svg" aria-label="'+face+'" role="img" viewBox="'+(bottom?'-14':'-6')+' -3 88 86">'];
+ const put=(...args)=>svg.push(...args);
+ put(rect(0,0,60,80,bottom||fit?'#f3f7f5':'#e0efe8',.6,'#5d9580'));
+ for(const [a,b] of B.mounts)put(dot(X(a),b,B.mountRadius,white,'#729989'));
+ for(let i=0;i<B.edgePads;i++)for(const r of [2.2,77.8])put(rect(x(i+2)-.91,r-1.42,1.82,2.84,'#abc3bb',.86));
+ for(let c=1;c<=B.cols;c++){
+  const u=x(c);
+  if(c%5===0)put(rect(u-1.1,y(1)-1.15,2.2,26*B.pitch+2.3,'#d0e5dc'));
+  for(const z of [4.78,75.8])put(text(u,z,letter(c),1.52));
+  for(let r=1;r<=B.rows;r++)put(dot(u,y(r),.57,white,'#99b6ad',.13));
+ }
+ for(let r=1;r<=B.rows;r++)for(const u of [-2.4,62.4]){
+  if((bottom?u<0:u>60)&&r>=16&&r<=21)continue;
+  put(text(u,y(r),r,1.68,r%5?'#507269':ink));
+ }
+ if(!fit)put(text(bottom?57:3,-1.7,'A1 ↓',1.8,green));
+ for(const c of Object.values(parts)){
+  const [u,v]=c.center, [w,d]=c.bounds, a=X(u),left=a-w/2,top=v-d/2,id=c.ref;
+  const pin=(p,i)=>dot(px(p),py(p),.85,gold,ink,.12)+text(px(p),py(p),i,1.19);
+  if(bottom||fit){
+   put(rect(left,top,w,d,'none',.25,'#81a798'));
+   for(const p of c.pins)put(dot(px(p),py(p),.72,white,green,.24),dot(px(p),py(p),.22,green));
+   if(c.kind!=='npn'&&c.kind!=='ceramic')put(text(a,v+(c.kind==='terminal'?2.35:0),id,1.55,'#47786c'));
+   else put(text(a,v-1.58,id,1.45,'#47786c'));
+   if(id==='U1'){
+    if(fit)put(rect(bottom?X(u-w/2):left-1.6,v-4.45,1.6,8.9,'none',.25,'#81a798'));
+    put(text(X(u-23),v,'USB',1.55));
+   }
+   if(id==='U2'){
+    if(fit)put(rect(bottom?X(60+overhang.sma):left+w,v-3.85,overhang.sma-overhang.module,7.7,'none',.25,'#81a798'));
+    put(text(X(u+9.4),v,'SMA',1.6));
+   }
+   if(id==='C1')put(text(a,v-2.95,bottom?'−   +':'+   −',1.9));
+   continue;
+  }
+  put('<g class="group" data-key="'+id+'"><title>'+id+' · '+c.title+' · '+c.pins.map(p=>p.address).join(' ')+'</title>');
+  if(id==='U1'){
+   put(rect(left,top,w,d,'#243c44',1.1),rect(left-1.6,v-4.45,7.1,8.9,'#bfcdd0',.55),text(left+1.94,v,'USB',1.55));
+   put(rect(u-5.7,v-7.5,19,15,'#cbdbd9',.65),text(u+3.8,v-1.4,'ESP32',2.55),text(u+3.8,v+2,'30 PIN',1.65),text(u-12,v,'U1',2.9,white));
+   for(const p of c.pins){
+    const shift=p.id[0]==='A'?1:-1;
+    put(dot(px(p),py(p),.76,p.net?gold:'#718d90'),dot(px(p),py(p),.33,ink));
+    if(p.net)put('<text font-size="1.27" fill="white" transform="translate('+px(p)+' '+(py(p)+shift*3.4)+') rotate(-90)">'+p.mark+'</text>');
+   }
+  }else if(id==='U2'){
+   put(rect(left,top,w,d,blue,.45),rect(u+9.25,v-2.7,7.1,5.4,'#c8943a'),rect(u+14,v-3.4,2.2,6.8,'#a16a1d'),rect(u+16.2,v-2.6,5,5.2,'#eab65d'));
+   for(let i=0;i<6;i++)put(rect(u+16.5+i*.75,v-2.9,.35,5.8,'#bd892e'));
+   for(const [dx,dy,r] of c.mounts)put(dot(u+dx,v+dy,r,'#e0efe8','#f4bd65',.4));
+   put(text(u-.75,v-2,'U2',2.15,white),text(u-.75,v+.8,'CC1101',1.85,white),text(u-.75,v+3.65,'3,3 В',1.55,'#cbeaf2'));
+   for(const [i,p] of c.pins.entries())put(pin(p,i+1));
+  }else if(id==='C1'){
+   put(dot(a,v,w/2,'#225793'),rect(a+4.4,v-3.7,1.05,7.4,'#c9e6ed',.5),text(a,v-3,'C1',2.15,white),text(a,v+3,'1000',1.55,white));
+   for(const p of c.pins)put(pin(p,p.id==='1'?'+':'−'));
+  }else if(id==='C3'){
+   put(rect(left,top,w,d,'#dba04b',.65),rect(a-4.1,v-3.48,8.2,2.1,white,.4),text(a,v-2.47,'C3 · 104',1.52));
+   for(const p of c.pins)put(dot(px(p),py(p),.56,'#93530e'));
+  }else if(c.kind==='res'){
+   put(rect(a-.16,top,.32,d,'#536865'),rect(a-1.08,v-2.5,2.16,5,'#edd5ab',.66));
+   ['#dc6308','#dc6308','#683d28','#c59747'].forEach((col,i)=>put(rect(a-1.06,v-1.7+i*1.04,2.12,.46,col)));
+   for(const p of c.pins)put(dot(px(p),py(p),.59,ink));
+   put(rect(a-4.24,v-1.18,2.96,2.36,'#eff6f2'),text(a-2.75,v,id,1.62));
+  }else if(c.kind==='npn'){
+   put('<path d="M'+(a-2.55)+' '+(v+1.9)+'v-1.73a2.55 2.4 0 0 1 5.1 0v1.73Z" fill="#24323a"/>');
+   for(const p of c.pins)put(pin(p,p.name));
+   put(rect(a-2,v+2.18,4,2.49,white,.6),text(a,v+3.44,id,1.8));
+  }else{
+   put(rect(left,top,w,d,green,.6),text(a,v-2.66,id,1.75,white));
+   c.pins.forEach((p,i)=>put(dot(px(p),v,.95,'#d7f0e2'),dot(px(p),v,.39,'#194839'),text(px(p),v+2.36,(id==='J1'?['+5V','GND']:['UP','DOWN','LGT'])[i],1.26,white)));
+  }
+  put('</g>');
+ }
+ for(const [i,w] of wires.entries()){
+  const points=w.points.map(([u,v])=>[x(1+u/2),y(1+v/2)]),col=colors[i],line=points.map(p=>p.join(',')).join(' ');
+  put('<g class="group" data-key="'+w.id+'"><title>'+w.net+' · '+w.a[0]+' → '+w.b[0]+'</title>');
+  for(const [stroke,width] of [[white,.89],[col,.46]])put('<polyline class="'+(stroke===col?'trace':'halo')+'" points="'+line+'" fill="none" stroke="'+stroke+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round"/>');
+  put('</g>');
+ }
+ const used=new Set();
+ for(const [i,w] of wires.entries())for(const [ref,c,r] of [w.a,w.b]){
+  const key=loc(c,r);if(used.has(key))continue;used.add(key);
+  const links=wires.filter(t=>[t.a,t.b].some(p=>p[0]===ref)),shared=links.length>1;
+  put('<g class="group" data-pins="'+links.map(t=>t.id).join(' ')+'"><title>'+ref+' · '+key+'</title>',dot(x(c),y(r),1.13,shared?ink:colors[i],white,.13),text(x(c),y(r),shared?'●':w.id,1.35,white),'</g>');
+ }
+ put('</svg>');return svg.join('');
+}
+function sheet(title,side,body,foot){
+ const n=pad(pages.children.length+1),section=document.createElement('section');
+ section.className='sheet';section.id='page'+n;
+ section.innerHTML='<header><div><small>SmartGate　/　5 В　/　60 × 80 мм</small><h1>'+title+'</h1></div><div class="side">'+side+'<b>'+n+'</b></div></header><article>'+body+'</article><footer><span>'+foot+'</span><b>F3　 /　 A–V　 /　 1–27</b></footer>';
+ pages.append(section);jump.add(new Option(n+'　'+title,section.id));
+ let current='';
+ function highlight(id){
+  current=current===id?'':id;section.classList.toggle('chosen',!!current);
+  for(const el of section.querySelectorAll('.group'))el.classList.toggle('active',el.dataset.key===current||(el.dataset.pins||'').split(' ').includes(current));
+  for(const el of section.querySelectorAll('button[data-key]')){
+   el.setAttribute('aria-pressed',String(el.dataset.key===current));el.closest('.item,.row').classList.toggle('selected',el.dataset.key===current);
+  }
+ }
+ for(const el of section.querySelectorAll('[data-key]'))el.onclick=()=>highlight(el.dataset.key);
+}
+jump.onchange=()=>document.getElementById(jump.value).scrollIntoView();
+function item(id,title,mark){
+ return '<button class="item" data-key="'+id+'"><strong>'+id+'</strong><span>'+title+'</span><b>'+mark+'</b></button>';
+}
+const pins=id=>parts[id].pins.map(p=>p.address).join(' · ');
+const ends=(id,a,b)=>address(id,a)+'–'+address(id,b);
+const topItems=[
+ item('U1','ESP32 · USB слева',ends('U1','A1','A15')+' / '+ends('U1','B1','B15')),
+ item('U2','CC1101 · чип сверху',ends('U2','GND','MISO')+' / '+ends('U2','VCC','GDO2')),
+ item('C1','1000 мкФ · 25 В','+ '+address('C1',1)+'　− '+address('C1',2)),
+ item('C3','104 · 100 нФ',pins('C3')),
+ ...['Вверх','Вниз','Свет'].flatMap((role,i)=>{
+  const r='R'+(i+1),q='Q'+(i+1);
+  return [item(r,role+' · 330 Ом',pins(r)),item(q,'BC337-40 · C B E',pins(q))];
+ }),
+ item('J1','+5 В · GND',pins('J1')),item('J2','UP · DOWN · LIGHT',pins('J2'))
+];
+sheet('Установка деталей','Вид сверху','<figure>'+grid()+'</figure><aside><h2>Куда вставлять выводы</h2>'+topItems.join('')+
+ note('Плоская грань BC337 смотрит к клеммам','C — коллектор, B — база, E — эмиттер. У синего C1 полоса минуса обращена вправо.')+
+ note('Разъём антенны справа','Плата CC1101 выступает на '+String(overhang.module).replace('.',',')+' мм, до торца SMA около '+String(overhang.sma).replace('.',',')+' мм. При установке антенны придерживайте модуль.',true)+'</aside>',
+ 'Сверху слева A1. Овальные площадки по краям не используем. Для примерки в масштабе 1:1 см. лист 08.');
+function end([ref,c,r]){
+ const [part,id]=ref.split('.'),p=parts[part].pins.find(p=>p.id===id);
+ const label=part==='U1'?'ESP · '+p.mark:part==='U2'?'U2 · '+id:part==='C1'?'C1 · '+(id==='1'?'+':'−'):part[0]==='Q'?part+' · '+p.name:ref;
+ return '<span>'+label+'<b>'+loc(c,r)+'</b></span>';
+}
+for(const g of groups){
+ const list=g.wires.map((w,i)=>'<div class="row" style="--wire:'+colors[i]+'"><button data-key="'+w.id+'"><i>'+pad(w.id)+'</i>'+end(w.a)+end(w.b)+'<em>'+(w.lead?'ножка':Math.ceil(w.mm)+' мм')+'</em></button><input type="checkbox" aria-label="Готово '+w.id+'"></div>').join('');
+ sheet(g.name,'Снизу · USB справа','<figure>'+grid(true,g.wires)+'</figure><aside><h2>Соединения '+pad(g.wires[0].id)+'–'+pad(g.wires.at(-1).id)+'</h2>'+list+
+ note('Пайка с обратной стороны',g.note)+note('Ориентир — A1 справа сверху','Переверните плату как страницу книги. Буквы идут справа налево. Жирным указан адрес отверстия, над ним вывод детали. Добавьте запас на зачистку и изгиб.',true)+'</aside>',
+ 'Числа на концах — номера проводов. Тёмная точка общая для нескольких проводов. На пересечениях сохраняйте изоляцию.');
+}
+const pairs=Array.from({length:4},(_,i)=>'<div class="pair">'+parts.U2.pins.slice(2*i,2*i+2).map((p,j)=>'<span>'+(2*i+j+1)+' '+p.id+' · '+p.address+'</span>').join('')+'</div>').join('');
+sheet('Примерка до пайки','Печать 1:1',
+ '<div class="scale"><h2>Сверху · USB слева</h2>'+grid(false,[],true)+'<div class="ruler"></div><b>Контрольная линия 50 мм</b></div>'+
+ '<div class="scale"><h2>Снизу · USB справа</h2>'+grid(true,[],true)+'<b>Шаг 2,54 мм</b><span>22 столбца × 27 рядов</span></div>'+
+ '<aside><h2>CC1101 · вид сверху</h2><p>Чип виден, штырьки направлены в плату. SMA справа. Сверьте контакты 1 и 2 по маркировке до подачи питания.</p>'+pairs+
+ note('Примерьте без питания','ESP32 на двух гнёздах 1×15, между рядами принято 25,4 мм. У CC1101 гнездо 2×4, у клемм шаг 5,08 мм. Размер C1 в модели Ø12,5 × 20 мм. Проверьте диаметр отверстий под клеммы.')+
+ note('До установки модулей','Прозвоните отдельные площадки, проверьте полярность и отсутствие замыканий между +5 В, 3,3 В и GND. Сначала испытайте без проводов ворот. Сверьте запуск источника с ёмкостью 1000 мкФ.',true)+'</aside>',
+ 'Для примерки печатайте лист 08 на A4 в альбомной ориентации при 100% без подгонки. Измерьте контрольную линию.');
+const checks=Array.from(document.querySelectorAll('input'));
+const key='gate-perf80-'+groups.flatMap(g=>g.wires.map(w=>[w.a,w.b])).join('|');
+function progress(){document.getElementById('done').textContent=checks.filter(c=>c.checked).length+' из '+checks.length}
+try{const saved=localStorage.getItem(key);checks.forEach((c,i)=>c.checked=saved?.[i]==='1')}catch{}
+for(const c of checks)c.onchange=()=>{progress();try{localStorage.setItem(key,checks.map(c=>Number(c.checked)).join(''))}catch{}};
+progress();
+</script></body></html>

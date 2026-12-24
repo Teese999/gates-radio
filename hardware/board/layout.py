@@ -160,7 +160,7 @@ def topology(components, board=BOARD):
             if p['net']: nets.setdefault(p['net'],[]).append((c['ref'],p['id'],pos))
     board_edge=(2*(board['cols']-1),2*(board['rows']-1))
     occupied={}
-    compact = direct and board in (COMPACT, INSET)
+    compact = direct and (board in (COMPACT, INSET) or bool(board.get('letters')))
     # Освобождаем прямые участки у платы для выводов C3 и резисторов F3.
     leads={}
     if compact:
@@ -218,6 +218,8 @@ def topology(components, board=BOARD):
         sources = {('U2','GND'):('U1','B2'), ('C3','2'):('U2','GND')} if direct and net=='GND' else {}
         if compact and net=='GND':
             sources.update({('U1','B2'):('C1','2'),('Q1','3'):('C1','2')})
+        if compact and net=='+3V3':
+            sources[('U1','B1')]=('U2','VCC')
         while free:
             _,_,a,b=min((b[0] in optional,abs(a[2][0]-b[2][0])+abs(a[2][1]-b[2][1]),a,b)
                         for a in linked for b in free if sources.get(b[:2],a[:2])==a[:2])

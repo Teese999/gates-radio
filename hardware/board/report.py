@@ -14,7 +14,7 @@ def fmt(value, digits): return f'{value:.{digits}f}'.replace('.',',')
 
 def cutlist(bundle):
     out=io.StringIO(); w=csv.writer(out,lineterminator='\n'); w.writerow(['layout','net','from','from_col','from_row','to','to_col','to_row','length_mm','adjacent_bridge'])
-    for key in ('direct','inset',*ORDER[1:]):
+    for key in ('perf80','direct','inset',*ORDER[1:]):
         m=bundle['variants'][key]; pads={(c['ref'],p['id']):p['hole'] for c in m['components'] for p in c['pins']}
         for net,n in m['nets'].items():
             for path in n['paths']:
@@ -70,13 +70,15 @@ def drawings(bundle):
     a.append('<text x="28" y="985"  class="small">Клеммы J1 и J2 обращены к переднему краю. Точные цепи, номера выводов и длины доступны в 3D и в таблице перемычек.</text></svg>');return '\n'.join(a)+'\n'
 
 def comparison(bundle):
-    rows=[]; ms=bundle['variants']; winner=ms[bundle['default']]
+    rows=[]; ms=bundle['variants']; winner=ms['direct']
     current=bundle['working']['metrics']
     old=bundle['alternates']['f2']['metrics']
     saving=old['total_mm']-current['total_mm']
     for k in ('direct','inset',*ORDER[1:]):
         m=ms[k];v=m['metrics'];rows.append(f'| {m["title"]} | {fmt(v["total_mm"]/1000,3)} м | {fmt(v["max_mm"]/10,1)} см | {v["over50"]} | {v["adjacent"]} |')
     return f'''# Сравнение компоновок платы 5 В
+
+**Плата 60 × 80 мм** · [Монтаж A1–V27](perfboard.html) · [PDF](perfboard.pdf) · [3D](index.html). На ней CC1101 выходит за правый край. Для 27 соединений рассчитано {fmt(ms['perf80']['metrics']['total_mm']/10,1)} см без запаса на пайку. Ниже сравниваются прежние контуры.
 
 **Для сборки — [монтажный лист без реле](assembly.html)** · [PDF для печати](assembly.pdf) · [Схема KiCad](../gate-5v-direct.kicad_sch). В F3 остались GPIO4, GPIO2 и GPIO12, три BC337-40 и три резистора по 330 Ом. Выбор направления и паузу 500 мс после остановки обеспечивает прошивка. Внешние +5 В идут на VIN, CC1101 питается от 3V3. В четырёх прежних вариантах движение включали реле, свет — AO3400A. Релейные варианты сохранили свои GPIO25/26/27 и несовместимы с прошивкой F.
 

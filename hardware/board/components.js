@@ -34,7 +34,7 @@ function esp(c,g){
  plate(g,9,top+.05,0,28.5,17.4,.74,mats.mask);
  plate(g,5.6,top+.82,0,17.2,15.2,2.15,mats.silver,.8);
  plate(g,5.6,top+2.96,0,16.3,14.4,.14,mats.steel,.65);
- inscription(g,5.6,top+3.18,0,13,7.7,['ESPRESSIF','ESP32-WROOM','Wi-Fi  /  BT'],'#26383b');
+ inscription(g,5.6,top+3.24,0,13,7.7,['ESPRESSIF','ESP32-WROOM','Wi-Fi  /  BT'],'#26383b');
  graphic(g,19.5,top+.96,0,7.1,14.6,tex(128,256,(ct,W,H)=>{
    ct.fillStyle='#28322c';ct.fillRect(0,0,W,H);ct.strokeStyle='#d2a449';ct.lineWidth=7;ct.beginPath();ct.moveTo(5,15);
    for(let z=18,i=0;z<H-14;z+=26,i++){ct.lineTo(i%2?20:95,z);ct.lineTo(i%2?20:95,z+20)}ct.stroke()}));
