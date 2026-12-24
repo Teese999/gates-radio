@@ -379,6 +379,13 @@ class Perfboard(unittest.TestCase):
             dict(GND='Q17',VCC='R17',GDO0='Q18',CSN='R18',SCK='Q19',MOSI='R19',MISO='Q20',GDO2='R20'))
         self.assertEqual([(p['mark'],p['address']) for p in self.parts['U1']['pins'][::15]],[('VIN','C3'),('3V3','C13')])
 
+    def test_soldered_transistors(self):
+        for i,cols in enumerate(('GHI','JKL','MNO'),1):
+            pins=self.parts[f'Q{i}']['pins']
+            self.assertEqual([(p['name'],p['address']) for p in pins],
+                             [(name,col+'19') for name,col in zip('CBE',cols)])
+            self.assertEqual(self.parts[f'R{i}']['pins'][1]['address'],cols[1]+'18')
+
     def test_published_sheets(self):
         self.assertEqual(bundle()['default'],'perf80')
         for file,data in perfboard.exports(self.model).items():

@@ -71,6 +71,8 @@ function grid(bottom=false,wires=[],fit=false){
    put(rect(left,top,w,d,'none',.25,'#81a798'));
    for(const p of c.pins)put(dot(px(p),py(p),.72,white,green,.24),dot(px(p),py(p),.22,green));
    if(c.kind!=='npn'&&c.kind!=='ceramic')put(text(a,v+(c.kind==='terminal'?2.35:0),id,1.55,'#47786c'));
+   // Метки Q между столбцами, чтобы перемычка к H26 не закрывала Q1.
+   else if(c.kind==='npn')put(text(a-B.pitch/2,v+B.pitch*1.5,id,1.45,'#47786c'));
    else put(text(a,v-1.58,id,1.45,'#47786c'));
    if(id==='U1'){
     if(fit)put(rect(bottom?X(u-w/2):left-1.6,v-4.45,1.6,8.9,'none',.25,'#81a798'));
@@ -136,7 +138,7 @@ function grid(bottom=false,wires=[],fit=false){
 function sheet(title,side,body,foot){
  const n=pad(pages.children.length+1),section=document.createElement('section');
  section.className='sheet';section.id='page'+n;
- section.innerHTML='<header><div><small>SmartGate　/　5 В　/　60 × 80 мм</small><h1>'+title+'</h1></div><div class="side">'+side+'<b>'+n+'</b></div></header><article>'+body+'</article><footer><span>'+foot+'</span><b>F3　 /　 A–V　 /　 1–27</b></footer>';
+ section.innerHTML='<header><div><small>SmartGate　/　5 В　/　60 × 80 мм　/　Q1–Q3 · ряд '+parts.Q1.pins[0].hole[1]+'</small><h1>'+title+'</h1></div><div class="side">'+side+'<b>'+n+'</b></div></header><article>'+body+'</article><footer><span>'+foot+'</span><b>F3　 /　 A–V　 /　 1–27</b></footer>';
  pages.append(section);jump.add(new Option(n+'　'+title,section.id));
  let current='';
  function highlight(id){
@@ -189,9 +191,20 @@ sheet('Примерка до пайки','Печать 1:1',
  note('До установки модулей','Прозвоните отдельные площадки, проверьте полярность и отсутствие замыканий между +5 В, 3,3 В и GND. Сначала испытайте без проводов ворот. Сверьте запуск источника с ёмкостью 1000 мкФ.',true)+'</aside>',
  'Для примерки печатайте лист 08 на A4 в альбомной ориентации при 100% без подгонки. Измерьте контрольную линию.');
 const checks=Array.from(document.querySelectorAll('input'));
-const key='gate-perf80-'+groups.flatMap(g=>g.wires.map(w=>[w.a,w.b])).join('|');
+const connections=groups.flatMap(g=>g.wires.map(w=>[w.a,w.b]));
+const progressKey=links=>'gate-perf80-'+links.join('|');
+const key=progressKey(connections);
 function progress(){document.getElementById('done').textContent=checks.filter(c=>c.checked).length+' из '+checks.length}
-try{const saved=localStorage.getItem(key);checks.forEach((c,i)=>c.checked=saved?.[i]==='1')}catch{}
+try{
+ let saved=localStorage.getItem(key);
+ // Со старого листа переносим только отметки с двумя неизменными точками пайки.
+ if(saved===null){
+  const previous=connections.map(pair=>pair.map(([ref,col,row])=>[ref,col,/^Q[123]\./.test(ref)?20:row]));
+  const old=localStorage.getItem(progressKey(previous));
+  if(old)saved=connections.map((pair,i)=>String(pair)===String(previous[i])&&old[i]==='1'?'1':'0').join('');
+ }
+ checks.forEach((c,i)=>c.checked=saved?.[i]==='1');
+}catch{}
 for(const c of checks)c.onchange=()=>{progress();try{localStorage.setItem(key,checks.map(c=>Number(c.checked)).join(''))}catch{}};
 progress();
 </script></body></html>
