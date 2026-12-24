@@ -26,11 +26,13 @@ class Controller5V(unittest.TestCase):
             (Path(tmp) / "driver").mkdir()
             for name in ("Arduino.h", "driver/gpio.h", "esp_timer.h"):
                 (Path(tmp) / name).touch()
-            binary = Path(tmp) / "outputs"
-            subprocess.run(["c++", "-std=c++11", "-Wall", "-Wextra", "-Werror",
-                            "-I" + tmp, "-Iinclude", "tests/cpp/test_gate_outputs.cpp",
-                            "-o", str(binary)], cwd=ROOT, check=True)
-            subprocess.run([binary], check=True)
+            for flags in ([], ["-DGATE_PERF80"]):
+                with self.subTest(flags=flags):
+                    binary = Path(tmp) / "outputs"
+                    subprocess.run(["c++", "-std=c++11", "-Wall", "-Wextra", "-Werror", *flags,
+                                    "-I" + tmp, "-Iinclude", "tests/cpp/test_gate_outputs.cpp",
+                                    "-o", str(binary)], cwd=ROOT, check=True)
+                    subprocess.run([binary], check=True)
 
     @classmethod
     def setUpClass(cls):
@@ -66,7 +68,8 @@ class Controller5V(unittest.TestCase):
                          {"UP", "DOWN", "LIGHT"})
 
     def test_gpio_and_drivers(self):
-        header = (ROOT / "include" / "BoardPins.h").read_text()
+        header = subprocess.check_output(["c++", "-E", "-P", "-x", "c++", "-include", "include/BoardPins.h", "-"],
+                                         input="", text=True, cwd=ROOT)
         pins = dict(re.findall(r"constexpr int (\w+) = (\d+);", header))
         with (HW / "wiring-direct.csv").open() as f:
             gpios = {r["net"]: r["function"][2:] for r in csv.DictReader(f)
@@ -97,9 +100,14 @@ class Controller5V(unittest.TestCase):
         self.assertEqual(self.nets["U2", "GND"], "GND")
 
     def test_30pin_symbol_connects_labels_at_real_pin_endpoints(self):
+        for variant in ('direct','perf80'):
+            with self.subTest(variant=variant):
+                self.check_devkit_symbol(variant)
+
+    def check_devkit_symbol(self, variant):
         # Независимая проверка координат в сохранённой схеме (символ двухсторонний).
-        source=(HW/'gate-5v-direct.kicad_sch').read_text()
-        with (HW / "wiring-direct.csv").open() as f:
+        source=(HW/f'gate-5v-{variant}.kicad_sch').read_text()
+        with (HW / f"wiring-{variant}.csv").open() as f:
             direct={(r['ref'],r['pin']):r['net'] for r in csv.DictReader(f)}
         pins=source.split('(symbol "U1_1_1"',1)[1].split('(symbol "Gate5V:U2"',1)[0]
         at=re.search(r'\(symbol \(lib_id "Gate5V:U1"\) \(at ([\d.]+) ([\d.]+) 0\)',source)
@@ -113,15 +121,16 @@ class Controller5V(unittest.TestCase):
         self.assertEqual(found,{f'{r}{i}' for r in 'AB' for i in range(1,16)})
 
     def test_driver_parts_and_pin_labels_in_kicad_sheets(self):
-        for variant in ("","-hongfa","-direct"):
+        for variant in ("","-hongfa","-direct","-perf80"):
             with (HW/f"wiring{variant}.csv").open() as f:
                 rows={(r["ref"],r["pin"]):r for r in csv.DictReader(f)}
             source=(HW/f"gate-5v{variant}.kicad_sch").read_text()
-            direct=variant=="-direct"
+            direct=variant in ("-direct","-perf80")
             channels=("UP","DOWN","LIGHT")
             if direct:
                 self.assertEqual({ref for ref,_ in rows if ref.startswith("Q")},{"Q1","Q2","Q3"})
-                self.assertEqual({ref for ref,_ in rows if ref.startswith("R")},{f"R{n}" for n in (1,2,3,7,8)})
+                resistors=(1,2,3) if variant=="-perf80" else (1,2,3,7,8)
+                self.assertEqual({ref for ref,_ in rows if ref.startswith("R")},{f"R{n}" for n in resistors})
                 self.assertNotIn("B_LOCK",source)
             for i,channel in enumerate(channels,1):
                 q=f"Q{i}"
@@ -157,5 +166,6 @@ class Controller5V(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
             module.generate(target)
-            for name in ("gate-5v-direct.kicad_sch","wiring-direct.csv","direct-drivers.svg","gate-5v.kicad_sch", "wiring.csv", "gate-5v-hongfa.kicad_sch", "wiring-hongfa.csv", "relay-drivers.svg"):
+            for name in ("gate-5v-perf80.kicad_sch","wiring-perf80.csv","perf80-direct-drivers.svg",
+                         "gate-5v-direct.kicad_sch","wiring-direct.csv","direct-drivers.svg","gate-5v.kicad_sch", "wiring.csv", "gate-5v-hongfa.kicad_sch", "wiring-hongfa.csv", "relay-drivers.svg"):
                 self.assertEqual((HW / name).read_bytes(), (target / name).read_bytes())

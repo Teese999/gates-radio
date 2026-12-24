@@ -29,3 +29,13 @@ def headers(nets):
 
 PINS = headers(NET_BY_MARK)
 RELAY_PINS = headers(RELAY_NETS)
+
+# На P80 общий минус подведён только к B2. Выходы датчика оставляем свободными.
+PERF80_PINS = [
+    (number, name, None if number=='A2' or net in ('FB_A','FB_B') else net)
+    for number,name,net in headers({
+        **NET_BY_MARK, 'D2':'UP_EN', 'D4':'DOWN_EN',
+        'D21':None, 'D22':None, 'D23':None,
+        'D25':'RF_CSN', 'D26':'RF_MOSI', 'D27':'RF_GDO2'
+    })
+]

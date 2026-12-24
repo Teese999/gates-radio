@@ -189,6 +189,8 @@ try{
  assert.deepEqual(errors,[]);
  await click('header a');await until("document.querySelector('.view3d img')?.naturalWidth>0");await shot('entry');
  assert.equal(await js("document.querySelector('img[src*=direct-drivers]').naturalWidth"),1080);
+ assert.ok(await js("document.querySelector('img[src*=direct-drivers]').src.endsWith('perf80-direct-drivers.svg')"));
+ assert.ok(await js("document.querySelector('footer a[download]').href.endsWith('perf80.bin')"));
  for(let direction=0;direction<4;direction++)for(let lamp=0;lamp<2;lamp++){
   await click('[name=command][value="'+direction+'"]');
   if(await js("document.querySelector('#light').checked")!==!!lamp)await click('#light');
@@ -200,6 +202,8 @@ try{
  await shot('comparison');assert.deepEqual(errors,[]);
  await metrics(1060,394);await cmd('Page.navigate',{url:new URL('esp32-30pin.svg',url).href});
  await until("document.documentElement.localName==='svg' && document.querySelectorAll('text.pin').length===30");await shot('pinout');
+ await cmd('Page.navigate',{url:new URL('esp32-perf80.svg',url).href});
+ await until("document.documentElement.localName==='svg' && document.querySelectorAll('text.pin').length===30 && document.querySelector('title').textContent.includes('P80')");await shot('p80-pinout');
  await metrics(800,312);await cmd('Page.navigate',{url:new URL('../relay-drivers.svg',url).href});
  await until("document.documentElement.localName==='svg' && document.querySelectorAll('use').length===2");await shot('relay-drivers');
  await metrics(1080,574);await cmd('Page.navigate',{url:new URL('../direct-drivers.svg',url).href});
@@ -266,6 +270,7 @@ async function checkPerfboard(){
  assert.equal(await js("document.body.dataset.layout"),'perf80');
  assert.equal(await js("document.querySelector('#size-caption').innerText"),'60 × 80 мм');
  assert.ok(await js("document.querySelector('#reserve-option').hidden"));
+ assert.match(await js("document.querySelector('#hardware-type').innerText"),/P80.*GPIO2 \/ 4 \/ 12/);
  await shot('perf-iso');
  await js("document.querySelectorAll('.caption,.badge').forEach(e=>e.hidden=true)");
  await shot('perf-preview',await rect('#stage'));
@@ -277,6 +282,13 @@ async function checkPerfboard(){
   await click('.part-closeup');await shot('perf-'+id);await click('#reset');
  }
  await click('[data-view=bottom]');await shot('perf-bottom',await rect('#stage'));
+ await click('[data-tab=nets]');
+ for(const [net,from,to] of [['RF_CSN','J3','R18'],['RF_MOSI','I3','R19'],['RF_GDO2','H3','R20'],
+                            ['UP_EN','H15','F13'],['DOWN_EN','K15','G13'],['LIGHT_EN','N15','F3']]){
+  await click('[data-item='+net+']');
+  assert.deepEqual(await js("Array.from(document.querySelectorAll('.model-tag'),el=>el.textContent)"),[from,to]);
+  if(net==='RF_CSN')await shot('perf-csn');
+ }
  await click('#show-ground');await settle();
  assert.equal(await js('document.body.dataset.focus'),'nets/GND');
  assert.match(await js("document.querySelector('#selection').innerText"),/D13 → D21 → O21.*20 площадок/s);
@@ -296,15 +308,18 @@ async function checkPerfboard(){
  await click('#page03 .row button');assert.equal(await js("document.querySelectorAll('#page03 .active .bus').length"),1);
  await click('#page03 .row button');
  assert.equal(await js("document.querySelectorAll('#page03 .active').length"),0);
+ assert.match(await js("document.querySelector('#page05 aside').innerText"),/J3 → J4 → T4 → T18 → R18.*I3 → I2 → U2 → U19 → R19.*H3 → H1 → V1 → V20 → R20/s);
+ assert.match(await js("document.querySelector('#page06 aside').innerText"),/H15 → F13.*K15 → G13/);
  for(let i=1;i<=8;i++)await shot('perf-page'+i,await rect('#page0'+i));
  assert.deepEqual(await js("Array.from(document.querySelectorAll('article')).filter(e=>[...e.children].some(el=>el.getBoundingClientRect().bottom>e.nextElementSibling.getBoundingClientRect().top+1)).map(e=>e.parentNode.id)"),[]);
  await click('.row button');assert.equal(await js("document.querySelectorAll('.active.trace,.active .trace').length"),1);
  await click('.row button');await click('.row input');assert.equal(await js("document.querySelector('#done').textContent"),'1 из 27');await click('.row input');
  // Имитируем старые листы до шины GND с раздельными клеммами и с J5.
- const rail=[5,6,7,8,9,10];
+ const moved=[13,15,18,19,20],rail=[5,6,7,8,9,10,...moved];
+ const oldKey=await js("key.replace('U1.A8,10,3','U1.B11,13,13').replace('U1.A7,9,3','U1.B14,16,13').replace('U1.A6,8,3','U1.B15,17,13').replace('R1.1,8,15,U1.B4,6,13','R1.1,8,15,U1.B5,7,13').replace('R2.1,11,15,U1.B5,7,13','R2.1,11,15,U1.B4,6,13')");
  for(const [row,changed] of [[20,[1,...rail,22,23,24,25,26,27]],[19,[1,...rail]],[0,rail]]){
   await js(`(()=>{
-   const from=key.split('|');
+   const from=${JSON.stringify(oldKey)}.split('|');
    from.splice(4,6,'C1.2,5,19,Q1.3,9,19','Q1.3,9,19,Q2.3,12,19','Q2.3,12,19,Q3.3,15,19',
     'C1.2,5,19,J5.2,6,26','C1.2,5,19,U1.B2,4,13','U1.B2,4,13,U1.A2,4,3');
    const old=!${row}?from.join('|'):from.join('|').replace('J5.1,4,26','J1.1,3,26').replace('J5.2,6,26','J1.2,5,26')
@@ -315,10 +330,12 @@ async function checkPerfboard(){
   await cmd('Page.reload');await until(`document.getElementById('done')?.innerText==='${27-changed.length} из 27'`);
   assert.deepEqual(await js("Array.from(document.querySelectorAll('.row input:not(:checked)'),e=>Number(e.previousElementSibling.dataset.key))"),changed);
  }
- // От листа с длинной шиной остаются все отметки, кроме соединения 05.
- await js("localStorage.removeItem(key);localStorage.setItem(key.replace('U1.B2,4,13,BUS.O21','U1.A2,4,3,BUS.O21'),'1'.repeat(27))");
- await cmd('Page.reload');await until("document.getElementById('done')?.innerText==='26 из 27'");
- assert.equal(await js("document.querySelector('.row input:not(:checked)').previousElementSibling.dataset.key"),'5');
+ // От предыдущего листа переносим только совпадающие пары отверстий.
+ for(const [prior,changed] of [[oldKey.replace('U1.B2,4,13,BUS.O21','U1.A2,4,3,BUS.O21'),[5,...moved]],[oldKey,moved]]){
+  await js(`localStorage.removeItem(key);localStorage.setItem(${JSON.stringify(prior)},'1'.repeat(27))`);
+  await cmd('Page.reload');await until(`document.getElementById('done')?.innerText==='${27-changed.length} из 27'`);
+  assert.deepEqual(await js("Array.from(document.querySelectorAll('.row input:not(:checked)'),e=>Number(e.previousElementSibling.dataset.key))"),changed);
+ }
  await js("document.querySelectorAll('.row input:checked').forEach(e=>e.click())");
  await metrics(390,844);await shot('perf-mobile');
  assert.ok(await js("document.documentElement.scrollWidth <= innerWidth"));

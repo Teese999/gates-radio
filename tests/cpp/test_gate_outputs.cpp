@@ -66,58 +66,63 @@ void esp_timer_delete(esp_timer_handle_t) { tick = nullptr; }
 
 int main() {
   using namespace GateControl;
+#ifdef GATE_PERF80
+  constexpr int up = 2, down = 4;
+#else
+  constexpr int up = 4, down = 2;
+#endif
   for (auto fault : {Failure::Level, Failure::Config, Failure::TimerCreate, Failure::TimerStart}) {
     initialized = 0;
     enabled = false;
     failure = fault;
     assert(!init() && !status().ready && !tick);
     assert(!command(Command::Up, 3000, 3000));
-    assert(!high[4] && !high[2] && !high[12]);
+    assert(!high[up] && !high[down] && !high[12]);
   }
   failure = Failure::None;
   initialized = 0;
   enabled = false;
   assert(init() && status().ready && tick);
-  assert(!high[4] && !high[2] && !high[12]);
+  assert(!high[up] && !high[down] && !high[12]);
   assert(command(Command::Up, 3000, 3000));
   assert(!command(Command::Down, 3000, 3000));
-  assert(high[4] && !high[2] && high[12]);
+  assert(high[up] && !high[down] && high[12]);
   assert(command(Command::Stop, 3000, 3000));
-  assert(!high[4] && !high[2] && high[12]);
+  assert(!high[up] && !high[down] && high[12]);
   nowMs = 499;
   assert(!command(Command::Down, 3000, 3000));
   nowMs = 500;
   assert(command(Command::Down, 3000, 3000));
-  assert(!high[4] && high[2] && high[12]);
+  assert(!high[up] && high[down] && high[12]);
   nowMs = 3500;
   tick(nullptr);
-  assert(!high[4] && !high[2] && high[12]);
+  assert(!high[up] && !high[down] && high[12]);
   nowMs = 60499;
   tick(nullptr);
   assert(high[12]);
   nowMs = 60500;
   tick(nullptr);
-  assert(!high[4] && !high[2] && !high[12]);
+  assert(!high[up] && !high[down] && !high[12]);
 
   // Пульт запускает выход UP, останавливает его и включает только DOWN.
   nowMs = 70000;
   assert(command(Command::Step, 17000, 14000));
-  assert(high[4] && !high[2] && high[12]);
+  assert(high[up] && !high[down] && high[12]);
   nowMs = 78000;
   assert(command(Command::Step, 17000, 14000));
-  assert(!high[4] && !high[2] && high[12]);
+  assert(!high[up] && !high[down] && high[12]);
   assert(status().lastRunMs == 8000 && status().next == Direction::Down);
   nowMs = 79000;
   assert(command(Command::Step, 17000, 14000));
-  assert(!high[4] && high[2] && high[12] && status().plannedMs == 6588);
+  assert(!high[up] && high[down] && high[12] && status().plannedMs == 6588);
   nowMs = 85580;
   tick(nullptr);
-  assert(!high[4] && high[2] && high[12]);
+  assert(!high[up] && high[down] && high[12]);
   nowMs = 85590;
   tick(nullptr);
-  assert(!high[4] && !high[2] && high[12]);
+  assert(!high[up] && !high[down] && high[12]);
   assert(status().lastRunMs == 6590 && status().reason == StopReason::Timeout);
   nowMs = 139000;
   tick(nullptr);
-  assert(!high[4] && !high[2] && !high[12]);
+  assert(!high[up] && !high[down] && !high[12]);
 }

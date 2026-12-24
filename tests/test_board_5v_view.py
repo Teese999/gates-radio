@@ -6,6 +6,7 @@ import math
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
+import subprocess
 import sys
 import unittest
 
@@ -201,7 +202,10 @@ class BoardView5V(unittest.TestCase):
                 def xyz(p):return (p[0]*1.27,p[1]*1.27,-1.-p[2]*1.35)
                 real=[xyz(p) for p in points]; length=sum(math.dist(u,v) for u,v in zip(real,real[1:]))
                 bare=path.get('bare',False)
-                if bare:
+                if path.get('sleeved'):
+                    self.assertIn(name,('UP_EN','DOWN_EN'))
+                    self.assertEqual({q[2] for q in points},{-.45})
+                elif bare:
                     self.assertEqual(name,'GND')
                     self.assertEqual({q[2] for q in points},{-.5})
                 else:
@@ -210,6 +214,15 @@ class BoardView5V(unittest.TestCase):
                 self.assertEqual(pads[tuple(points[0][:2])], a)
                 self.assertEqual(pads[tuple(points[-1][:2])], b)
                 for start, finish in zip(points, points[1:]):
+                    if path.get('sleeved'):
+                        # У диагональной ножки проверяем зазор до всех чужих выводов.
+                        x,y,_=start
+                        dx,dy=finish[0]-x,finish[1]-y
+                        for (u,v),pin in pads.items():
+                            if pin in (a,b): continue
+                            t=max(0,min(1,((u-x)*dx+(v-y)*dy)/(dx*dx+dy*dy)))
+                            self.assertGreater(math.hypot(u-x-t*dx,v-y-t*dy)*1.27,1.5,(pin,name))
+                        continue
                     delta = [y-x for x,y in zip(start, finish)]
                     self.assertEqual(sum(d!=0 for d in delta), 1)
                     for step in range(1+max(map(abs, delta))):
@@ -361,13 +374,28 @@ class Perfboard(unittest.TestCase):
         cls.parts={c['ref']:c for c in cls.model['components']}
         cls.pads={(c['ref'],p['id']):tuple(p['hole']) for c in cls.parts.values() for p in c['pins']}
         cls.nets=cls.model['nets']
-        with (HW/'wiring-direct.csv').open() as f:
-            cls.wiring={(r['ref'],r['pin']):(r['net'],r['function']) for r in csv.DictReader(f)
-                        if r['ref'] not in ('J3','R7','R8') and not r['net'].startswith('FB_')}
-        for i,pin in enumerate([('J1','1'),('J1','2'),('J2','1'),('J2','2'),('J2','3')],1):
-            cls.wiring['J5',str(i)]=cls.wiring.pop(pin)
-        # На 60 × 80 мм A2 (GND у VIN) не соединяется с внешней шиной.
-        del cls.wiring['U1','A2']
+        with (HW/'wiring-perf80.csv').open() as f:
+            cls.wiring={(r['ref'],r['pin']):(r['net'],r['function']) for r in csv.DictReader(f)}
+
+    def test_perf80_firmware_matches_model(self):
+        names=dict(UP_EN='Up',DOWN_EN='Down',LIGHT_EN='Light',RF_CSN='RadioCS',
+                   RF_GDO0='RadioGDO0',RF_GDO2='RadioGDO2',RF_MOSI='RadioMOSI',
+                   RF_MISO='RadioMISO',RF_SCK='RadioSCK')
+        pins={p['net']:p['mark'][1:] for p in self.parts['U1']['pins'] if p['net'] in names}
+        code=['#include "BoardPins.h"']
+        for net,name in names.items():
+            code.append(f'static_assert(BoardPins::{name} == {pins[net]}, "{net}");')
+        subprocess.run(['c++','-std=c++11','-DGATE_PERF80','-Iinclude','-x','c++','-fsyntax-only','-'],
+                       input='\n'.join(code),text=True,cwd=ROOT,check=True)
+        for label in ('M13','P13','Q13','N13','I13'):
+            self.assertIsNone(next(p['net'] for p in self.parts['U1']['pins'] if p['address']==label))
+
+    def test_fixed_routes(self):
+        rows=list(csv.DictReader((VIEW/'perfboard.csv').read_text().splitlines()))
+        self.assertEqual([(r['hole'],r['via'],r['destination'],r['lead']) for r in rows if r['wire'] in ('13','15','18','19','20','21')],
+            [('J3','J4 T4 T18','R18','0'),('H3','H1 V1 V20','R20','0'),('I3','I2 U2 U19','R19','0'),
+             ('H15','','F13','1'),('K15','H14','G13','1'),('N15','','F3','0')])
+        self.assertEqual([(r['hole'],r['destination']) for r in rows[2:4]],[('S15','R17'),('R17','C13')])
 
     def test_registration_and_fit(self):
         b=self.model['board']
@@ -431,6 +459,7 @@ class Perfboard(unittest.TestCase):
 
     def test_published_sheets(self):
         self.assertEqual(bundle()['default'],'perf80')
+        self.assertEqual((VIEW/'esp32-perf80.svg').read_text(),pinout_svg(self.model))
         for file,data in perfboard.exports(self.model).items():
             self.assertEqual((VIEW/file).read_text(),data)
         rows=list(csv.DictReader((VIEW/'perfboard.csv').read_text().splitlines()))

@@ -63,8 +63,10 @@ def mm(hole, board=BOARD):
             for w, n, v in zip(('width', 'depth'), ('cols', 'rows'), hole)]
 
 
-def placement(direct=False):
+def placement(direct=False, *, pinout=None):
     schematic = direct_parts if direct else relay_parts
+    if pinout is not None:
+        schematic = {**schematic, 'U1': (*schematic['U1'][:3], pinout)}
     result = []
     def add(ref, kind, center, size, holes, title, about, extra=None):
         value, _, _, pins = schematic[ref]
@@ -143,7 +145,7 @@ def placement(direct=False):
     return result
 
 
-def topology(components, board=BOARD, *, ground_bus=None):
+def topology(components, board=BOARD, *, ground_bus=None, fixed_routes=None):
     # Изолированные перемычки под платой. Разные высоты на пересечениях.
     nets = {}
     pads = {}
@@ -238,12 +240,27 @@ def topology(components, board=BOARD, *, ground_bus=None):
         while free:
             _,_,a,b=min((b[0] in optional,abs(a[2][0]-b[2][0])+abs(a[2][1]-b[2][1]),a,b)
                         for a in linked for b in free if sources.get(b[:2],a[:2])==a[:2])
-            route=path(a[2],b[2],net)
-            for s in route:occupied[s]=net
-            reduced=[route[0]]
-            for p,q,r in zip(route,route[1:],route[2:]):
-                if tuple(q[i]-p[i] for i in range(3))!=tuple(r[i]-q[i] for i in range(3)):reduced.append(q)
-            reduced.append(route[-1]); wire=dict(ends=[list(a[:2]),list(b[:2])],points=reduced)
+            wire=dict(ends=[list(a[:2]),list(b[:2])])
+            fixed=(fixed_routes or {}).get((a[2],b[2]))
+            if fixed:
+                wire.update(fixed)
+                # Учитываем фиксированные участки при прокладке следующих цепей.
+                for start,end in zip(wire['points'],wire['points'][1:]):
+                    steps=math.gcd(abs(end[0]-start[0]),abs(end[1]-start[1])) or 1
+                    for i in range(steps+1):
+                        point=tuple(x+(y-x)*i/steps for x,y in zip(start,end))
+                        if (occupied.get(point,net)!=net or point[:2] in blocked
+                                or pads.get(point[:2],net)!=net):
+                            raise ValueError(f'Препятствие на пути {net} в {point}')
+                        occupied[point]=net
+            else:
+                route=path(a[2],b[2],net)
+                for s in route:occupied[s]=net
+                reduced=[route[0]]
+                for p,q,r in zip(route,route[1:],route[2:]):
+                    if tuple(q[i]-p[i] for i in range(3))!=tuple(r[i]-q[i] for i in range(3)):reduced.append(q)
+                reduced.append(route[-1])
+                wire['points']=reduced
             if b[0] in optional: wire['optional']=True
             if a[2] in offsets or b[2] in offsets: wire['offsets']=[offsets.get(t,[0,0]) for t in (a[2],b[2])]
             paths.append(wire)
@@ -256,7 +273,7 @@ def topology(components, board=BOARD, *, ground_bus=None):
 
 def length_mm(wire):
     p=wire['points']; pitch=BOARD['pitch']/2
-    if wire.get('bare'):
+    if wire.get('bare') or wire.get('sleeved'):
         return sum(pitch*math.dist(a[:2],b[:2]) for a,b in zip(p,p[1:]))
     return (sum(pitch*(abs(x-u)+abs(y-v))+1.35*abs(z-w) for (x,y,z),(u,v,w) in zip(p,p[1:]))
             + 2*.92 + 1.35*(p[0][2]+p[-1][2]) + sum(math.hypot(*v) for v in wire.get('offsets',[])))

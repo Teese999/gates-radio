@@ -18,8 +18,8 @@ LABELS = {'omron':['OMRON','G5V-2-H1','DC 5V'], 'hongfa':['HONGFA','HFD3/5','DC 
 def rot(x, y, q):
     return ((x,y),(-y,x),(-x,-y),(y,-x))[q % 4]
 
-def templates(variant):
-    parts = placement(variant=='direct')
+def templates(variant, *, pinout=None):
+    parts = placement(variant=='direct', pinout=pinout)
     for c in parts:
         anchor = c['pins'][0]['hole']
         orig = mm(anchor)

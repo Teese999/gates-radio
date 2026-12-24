@@ -35,7 +35,12 @@ def direct_drivers_svg(parts):
     """Три канала с открытым коллектором. Кружки на проводах обозначают соединение."""
     gpio = {net: mark for _, mark, net in parts['U1'][3] if net}
     sockets = {net: num for num, _, net in parts['U1'][3] if net}
-    terminal = {net: num for num, _, net in parts['J2'][3]}
+    perf80 = 'J5' in parts
+    block = 'J5' if perf80 else 'J2'
+    terminal = {net: f'{block}.{num}' for num, _, net in parts[block][3]}
+    revision = 'P80' if perf80 else 'F3'
+    power = 'J5' if perf80 else 'J1'
+    warning = 'Не соединять J5.3–J5.5 с плюсом питания.' if perf80 else 'Не соединять J2 с плюсом питания.'
     def value(r):
         return f'R{r} · ' + parts[f'R{r}'][0].replace('kΩ','кОм').replace('Ω','Ом')
     def wire(ref, num):
@@ -53,7 +58,8 @@ def direct_drivers_svg(parts):
 <text x="192" y="-33" class="small">1 · C</text><text x="159" y="-10" class="small">2 · B</text><text x="239" y="40" class="small">3 · E</text><text x="245" y="95" class="small">GND</text>
 </g></defs>
 <rect class="circuit" width="1080" height="574" rx="14" fill="#eff5f1"/>
-<text x="23" y="34" class="head">BC337-40 · ревизия F3 · управление по минусу</text><text x="1055" y="33" text-anchor="end" class="tag">J1.1 +5 В → VIN　 ·　 J1.2 → GND</text>''']
+'''
+           f'''<text x="23" y="34" class="head">BC337-40 · ревизия {revision} · управление по минусу</text><text x="1055" y="33" text-anchor="end" class="tag">{power}.1 +5 В → VIN　 ·　 {power}.2 → GND</text>''']
     def transistor(i):
         command = gpio[wire(f'R{i}',1)]
         return f'''<g transform="translate(0 119)"><use href="#npn"/>
@@ -62,22 +68,22 @@ def direct_drivers_svg(parts):
 <text x="11" y="64" class="small">Подтяжка к GND</text><text x="11" y="83" class="small">внутри ESP32</text>
 <text x="257" y="6" class="tag">Q{i}</text></g>'''
     details = [
-        ('Вверх', 'Q1 удерживает J2.1 на общем минусе.', 'Пока ворота идут вверх, прошивка', 'отклоняет команду «Вниз».'),
-        ('Вниз', 'Q2 удерживает J2.2 на общем минусе.', 'Для смены направления нажмите «Стоп».', 'Через 500 мс подайте новую команду.'),
-        ('Свет', 'Q3 удерживает J2.3 на общем минусе.', 'Свет горит 60 с от последнего старта.', 'Остановка не сбрасывает таймер.'),
+        ('Вверх', f"Q1 удерживает {terminal['UP']} на общем минусе.", 'Пока ворота идут вверх, прошивка', 'отклоняет команду «Вниз».'),
+        ('Вниз', f"Q2 удерживает {terminal['DOWN']} на общем минусе.", 'Для смены направления нажмите «Стоп».', 'Через 500 мс подайте новую команду.'),
+        ('Свет', f"Q3 удерживает {terminal['LIGHT']} на общем минусе.", 'Свет горит 60 с от последнего старта.', 'Остановка не сбрасывает таймер.'),
     ]
     for i, (label, line1, line2, line3) in enumerate(details, 1):
         output = wire(f'Q{i}',1)
         caption = f"GP{gpio[wire(f'R{i}',1)]} · команда {output}"
         svg.append(f'''<g transform="translate({16+352*(i-1)} 54)"><rect width="344" height="379" rx="10" fill="#fff" stroke="#bfd3cb"/>
-<text x="16" y="32" class="head">{label}</text><text x="326" y="31" text-anchor="end" class="label">J2.{terminal[output]} · {output}</text>
+<text x="16" y="32" class="head">{label}</text><text x="326" y="31" text-anchor="end" class="label">{terminal[output]} · {output}</text>
 <path class="wire" d="M231 89V57H325"/><circle class="node" cx="325" cy="57" r="4"/>
 {transistor(i)}
 <path d="M18 238H326" stroke="#c4d6ce"/><text x="16" y="271" class="tag">{caption}</text>
 <text x="16" y="298">{line1}</text><text x="16" y="331">{line2}</text><text x="16" y="353">{line3}</text></g>''')
-    svg.append('''<rect x="16" y="447" width="1048" height="70" rx="10" fill="#fff2e3"/>
+    svg.append(f'''<rect x="16" y="447" width="1048" height="70" rx="10" fill="#fff2e3"/>
 <text x="32" y="474" class="ink tag">Блокировка направлений только в прошивке ESP32</text>
 <text x="32" y="498" class="ink">Если GPIO4 и GPIO2 одновременно выдадут высокий уровень, оба входа движения замкнутся на GND.</text>
 <text x="23" y="550" class="tag">Плоской стороной к себе, ножками вниз · 1 коллектор · 2 база · 3 эмиттер</text>
-<text x="1055" y="550" text-anchor="end" class="ink tag">Не соединять J2 с плюсом питания.</text></svg>''')
+<text x="1055" y="550" text-anchor="end" class="ink tag">{warning}</text></svg>''')
     return '\n'.join(svg)+'\n'

@@ -76,6 +76,17 @@ def direct_design():
 direct_parts = direct_design()
 
 
+def perf80_design():
+    """Плате 60 × 80 мм соответствует отдельный комплект документов и прошивка P80."""
+    design = {ref: spec for ref, spec in direct_parts.items() if ref not in ("J1","J2","J3","R7","R8")}
+    design["U1"] = (*parts["U1"][:3], devkit.PERF80_PINS)
+    design["C1"] = ("1000 µF / 25 V", *parts["C1"][1:])
+    design["J5"] = ("Клеммник 1×5", 236, 23, [
+        (str(i), net, net) for i,net in enumerate(("+5V","GND","UP","DOWN","LIGHT"),1)
+    ])
+    return design
+
+
 def q(s):
     return json.dumps(s, ensure_ascii=False)
 
@@ -146,6 +157,9 @@ def write_design(destination, project, csv_name, design):
     revision = "F3-OC" if direct else "C-BC337"
     note = ("GPIO4/2/12, внутренние подтяжки вниз. Блокировка только в прошивке. Проверить запуск без привода."
             if direct else "Q1 и Q2 — BC337. Q3 — AO3400A для LIGHT. J2 замыкается на GND.")
+    if "J5" in design:
+        revision = "P80"
+        note = "60 × 80 мм. Вверх GPIO2, вниз GPIO4, свет GPIO12. CC1101 CSN/MOSI/GDO2 на GPIO25/26/27. Прошивка P80."
     for x, label in [(26, "Питание, ESP32, радио"), (98, "Q1 · вверх" if direct else "K1 · вверх"),
                      (167, "Q2 · вниз" if direct else "K2 · вниз"), (236, "Клеммы и свет")]:
         body.append(f'(text {q(label)} (at {xy(x,9)} 0) (effects (font (size 2 2))) (uuid "{uid(label)}"))')
@@ -163,6 +177,9 @@ def write_design(destination, project, csv_name, design):
 
 
 def generate(destination=HERE):
+    perf80 = perf80_design()
+    write_design(destination, PROJECT+"-perf80", "wiring-perf80.csv", perf80)
+    (destination / "perf80-direct-drivers.svg").write_text(direct_drivers_svg(perf80), encoding="utf-8")
     write_design(destination, PROJECT+"-direct", "wiring-direct.csv", direct_parts)
     (destination / "direct-drivers.svg").write_text(direct_drivers_svg(direct_parts), encoding="utf-8")
     write_design(destination, PROJECT, "wiring.csv", parts)

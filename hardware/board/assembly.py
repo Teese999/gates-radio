@@ -44,7 +44,11 @@ def steps(model):
             rows.append(dict(lead=lead,id=number, net=net, a=end(w['ends'][0]), b=end(w['ends'][1]),
                              points=w['points'], mm=w['length_mm'], optional=bool(w.get('optional'))))
             if w.get('bare'):
-                rows[-1].update(bare=True,lead=w['ends'][0][0][0] in 'CQ',via=w.get('via',''))
+                rows[-1].update(bare=True,lead=w['ends'][0][0][0] in 'CQ')
+            if w.get('sleeved'):
+                rows[-1]['lead']=True
+            if w.get('via'):
+                rows[-1]['via']=w['via']
         result.append(dict(name=name,note=note,wires=rows))
     return result
 

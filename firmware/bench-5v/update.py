@@ -11,16 +11,19 @@ import time
 DIRECTORY = Path(__file__).resolve().parent
 HOST = "192.168.4.1"
 VERSION = "v1.1.0-F"
+PERF80_VERSION = "v1.1.0-P80"
 SLOT_SIZE = 0x180000
 
 
-def image():
-    data = (DIRECTORY / "firmware.bin").read_bytes()
+def image(perf80=False):
+    name = "perf80.bin" if perf80 else "firmware.bin"
+    version = PERF80_VERSION if perf80 else VERSION
+    data = (DIRECTORY / name).read_bytes()
     checksums = (DIRECTORY / "SHA256SUMS").read_text(encoding="ascii").splitlines()
-    expected = [line.split()[0] for line in checksums if line.split()[1:] == ["firmware.bin"]]
+    expected = [line.split()[0] for line in checksums if line.split()[1:] == [name]]
     if expected != [hashlib.sha256(data).hexdigest()]:
-        raise ValueError("Контрольная сумма firmware.bin не совпадает. Запись отменена.")
-    if not data.startswith(b"\xe9") or len(data) > SLOT_SIZE or VERSION.encode() not in data:
+        raise ValueError(f"Контрольная сумма {name} не совпадает. Запись отменена.")
+    if not data.startswith(b"\xe9") or len(data) > SLOT_SIZE or version.encode() not in data:
         raise ValueError("Неверная версия или размер образа ESP32.")
     return data
 
@@ -47,8 +50,8 @@ def info():
     return data
 
 
-def verify(after, count):
-    if after.get("firmware") != VERSION:
+def verify(after, count, version):
+    if after.get("firmware") != version:
         raise ValueError("Новая версия не подтверждена.")
     if after["keyCount"] != count:
         raise ValueError("Количество ключей изменилось. Оставьте привод отключённым.")
@@ -56,20 +59,22 @@ def verify(after, count):
     if gate.get("phase") != "stopped" or not gate.get("ready") or not after.get("cc1101Initialized"):
         raise ValueError("Проверьте состояние выходов и CC1101 до подключения привода.")
     up, down = config.get("openDuration"), config.get("closeDuration")
-    print(f"Версия {VERSION}. Ключей {count}. CC1101 готов. Движение выключено.")
+    print(f"Версия {version}. Ключей {count}. CC1101 готов. Движение выключено.")
     print(f"Открытие {up} с, закрытие {down} с.")
     if (up, down) != (17, 14):
         raise ValueError("Лимиты отличаются от 17/14 с. Проверьте их в настройках панели.")
 
 
-def update(data):
+def update(data, perf80=False):
+    version = PERF80_VERSION if perf80 else VERSION
     before = info()
     count = before["keyCount"]
-    if before.get("firmware") == VERSION:
+    if before.get("firmware") == version:
         print("Эта версия уже установлена. Повторной записи не будет.")
-        return verify(before, count)
-    if before.get("firmware") != "v1.0" or "bootId" not in before:
-        raise ValueError("Обновление предназначено для ветки gate-5v с прошивкой v1.0.")
+        return verify(before, count, version)
+    compatible = ("v1.0", VERSION) if perf80 else ("v1.0",)
+    if before.get("firmware") not in compatible or "bootId" not in before:
+        raise ValueError("Несовместимая версия. Сверьте распайку и выбор прошивки F или P80.")
     if api("keys/status").get("learningMode") is not False:
         raise ValueError("Остановите обучение пультов и повторите команду.")
     if api("gate/status").get("phase") != "stopped":
@@ -93,7 +98,7 @@ def update(data):
         try:
             after = info()
             if after.get("bootId") not in (None, before["bootId"]):
-                return verify(after, count)
+                return verify(after, count, version)
         except (OSError, http.client.HTTPException, json.JSONDecodeError):
             continue
     raise ValueError("Перезапуск не подтверждён. Подключитесь к SmartGate-5V и проверьте версию в панели.")
@@ -102,11 +107,13 @@ def update(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="проверить файл без подключения к плате")
+    parser.add_argument("--perf80", action="store_true", help="плата P80 с R18–R20 на J3, I3, H3 и подъёмом на GPIO2")
     args = parser.parse_args()
-    data = image()
-    print(f"Образ {VERSION} проверен, {len(data)} байт.")
+    data = image(args.perf80)
+    version = PERF80_VERSION if args.perf80 else VERSION
+    print(f"Образ {version} проверен, {len(data)} байт.")
     if not args.check:
-        update(data)
+        update(data, args.perf80)
 
 
 if __name__ == "__main__":

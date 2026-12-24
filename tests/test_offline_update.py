@@ -20,6 +20,7 @@ class OfflineUpdate(unittest.TestCase):
         self.posts = []
         self.after_count = 2
         self.lost_reply = False
+        self.perf80 = False
 
     def request(self, path, body=None, headers=None):
         if body is not None:
@@ -28,8 +29,8 @@ class OfflineUpdate(unittest.TestCase):
             boundary = headers["Content-Type"].split("boundary=")[1].encode()
             self.assertIn(b'name="update"; filename="firmware.bin"', body)
             payload = body.split(b"\r\n\r\n", 1)[1]
-            self.assertEqual(payload, ota.image() + b"\r\n--" + boundary + b"--\r\n")
-            self.board.update(firmware=ota.VERSION, bootId=18, keyCount=self.after_count)
+            self.assertEqual(payload, ota.image(self.perf80) + b"\r\n--" + boundary + b"--\r\n")
+            self.board.update(firmware=ota.PERF80_VERSION if self.perf80 else ota.VERSION, bootId=18, keyCount=self.after_count)
             if self.lost_reply:
                 raise ConnectionResetError()
             return {"success": True}
@@ -42,7 +43,21 @@ class OfflineUpdate(unittest.TestCase):
 
     def perform(self):
         with patch.object(ota, "api", self.request), patch.object(ota.time, "sleep"), redirect_stdout(io.StringIO()):
-            ota.update(ota.image())
+            ota.update(ota.image(self.perf80), self.perf80)
+
+    def test_perf80_from_both_versions_and_no_implicit_downgrade(self):
+        for initial in ("v1.0", ota.VERSION):
+            with self.subTest(initial=initial):
+                self.posts.clear()
+                self.board.update(firmware=initial, bootId=17)
+                self.perf80 = True
+                self.perform()
+                self.perform()
+                self.assertEqual(self.board["firmware"], ota.PERF80_VERSION)
+                self.perf80 = False
+                with self.assertRaisesRegex(ValueError, "Несовместимая"):
+                    self.perform()
+                self.assertEqual(self.posts, ["ota/firmware"])
 
     def test_application_once_even_if_reply_is_lost(self):
         self.lost_reply = True

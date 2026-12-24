@@ -1232,7 +1232,11 @@ void handleSystemInfo() {
   doc["freeHeap"] = ESP.getFreeHeap();
   doc["totalHeap"] = ESP.getHeapSize();
   doc["rssi"] = CC1101Manager::getRSSI();
+#ifdef GATE_PERF80
+  doc["firmware"] = "v1.1.0-P80";
+#else
   doc["firmware"] = "v1.1.0-F";
+#endif
   doc["openCount"] = systemState.gateOpenCount;
   doc["spiffsFree"] = SPIFFS.totalBytes() - SPIFFS.usedBytes();
   doc["spiffsTotal"] = SPIFFS.totalBytes();
@@ -1427,8 +1431,10 @@ void setup() {
   const bool gateReady = GateControl::init();
   Serial.begin(115200);
   if (!gateReady) Serial.println("[ОШИБКА] Не удалось настроить выходы или таймер. Движение заблокировано.");
-  Serial.printf("[ПЛАТА F] Вверх GPIO%d, вниз GPIO%d, свет GPIO%d. Внутренние подтяжки вниз.\n",
+  Serial.printf("[ПЛАТА] Вверх GPIO%d, вниз GPIO%d, свет GPIO%d. Внутренние подтяжки вниз.\n",
                 BoardPins::Up, BoardPins::Down, BoardPins::Light);
+  Serial.printf("[ПЛАТА] CC1101 CSN GPIO%d, MOSI GPIO%d, GDO2 GPIO%d.\n",
+                BoardPins::RadioCS, BoardPins::RadioMOSI, BoardPins::RadioGDO2);
   bootId = esp_random();
   Serial.println("=================================");
   Serial.println("Проект: Умные Ворота (Web + React)");

@@ -93,7 +93,7 @@ function wireGroup(name,n){
  for(const p of n.paths){
   const line=p.points.map(([i,j,k])=>[(i-(B.cols-1))*B.pitch/2,depth(k),(j-(B.rows-1))*B.pitch/2]);
   const first=line[0],last=line[line.length-1];
-  if(!p.bare){line.unshift([first[0],-B.thickness-.08,first[2]]);line.push([last[0],-B.thickness-.08,last[2]])}
+  if(!p.bare&&!p.sleeved){line.unshift([first[0],-B.thickness-.08,first[2]]);line.push([last[0],-B.thickness-.08,last[2]])}
   if(p.offsets){const [a,b]=p.offsets;line.unshift([first[0]+a[0],-B.thickness-.08,first[2]+a[1]]);line.push([last[0]+b[0],-B.thickness-.08,last[2]+b[1]])}
   const start=segments.length;
   for(let i=1;i<line.length;i++)addSegment(line[i-1],line[i]);
@@ -326,6 +326,8 @@ function showCard(){
  }else if(f.type==='nets'){
   const n=data.nets[f.id];heading.textContent=f.id;wrap.append(mk('small','',data.groups[n.group][0]));
   if(n.solderPads)note('Лужёная жила D13 → D21 → O21. Начните с GND рядом с 3V3. D13 — адрес отверстия. GPIO13 в E3 оставьте свободным. Пропаяйте все '+n.solderPads.length+' площадок. Подведите C1 к D19, J5 к F21 и эмиттеры к I21, L21, O21. Синим показан отдельный провод D13 → Q17 к радио.');
+  else if(n.paths[0].sleeved)note('Загните ножку резистора в изоляции'+(n.paths[0].via?' через '+n.paths[0].via:' по прямой')+'. Припаяйте только концы.');
+  else if(n.paths[0].via)note('Провод в изоляции. Изгибы у '+n.paths[0].via.split(' ').join(' → ')+'. Пайка только на концах.');
   else note('Выводов по схеме — '+n.ends.length+'. Перемычек в модели — '+n.paths.length+'.');
   for(const [ref,id] of n.ends){const p=pins.get(ref+'/'+id);item(ref+' · '+fmtPin(p)+(p.address?' ('+p.address+')':''),()=>choose('parts',ref),ref)}
  }else{
@@ -367,7 +369,7 @@ function refreshScene(){
  const f=state.focus,refs=f?.type==='parts'?[f.id]:f?.type==='steps'?data.stages[Number(f.id)][1]:[],selected=new Set();
  if(f?.type==='nets'){selected.add(f.id);if(state.layers[data.nets[f.id].group])for(const end of data.nets[f.id].ends){
   const p=pins.get(end.join('/'));markPin(p);
-  if(data.nets[f.id].solderPads){
+  if(perf80){
    const [x,z]=pinWorld(p);tag(p.address,V(x,-B.thickness-.85,z));
   }else if(data.nets[f.id].ends.length<=5){const [x,z]=pinWorld(p);tag(end[0]+' · '+p.id,V(x,-B.thickness-.85,z))}
  }}
@@ -395,7 +397,7 @@ function initUI(){
  $('sma-note').hidden=!(compact||perf80);
  if(perf80)$('sma-note').textContent='Справа за краем платы около '+numeric(data.overhang.module,1)+' мм CC1101. До торца SMA '+numeric(data.overhang.sma,1)+' мм. Чип сверху.';
  if(compact)$('sma-note').textContent=layoutId==='direct'?'SMA выступает примерно на 7 мм.':'Под SMA добавлены 4 ряда. Пайка та же.';
- $('hardware-type').textContent=compact||perf80?'Плата F3 · GPIO4 / 2 / 12':direct?'Архив F2 · GPIO4 / 2 / 12':'Архив · GPIO25 / 26 / 27';
+ $('hardware-type').textContent=perf80?'Прошивка P80 · GPIO2 / 4 / 12':compact?'Плата F3 · GPIO4 / 2 / 12':direct?'Архив F2 · GPIO4 / 2 / 12':'Архив · GPIO25 / 26 / 27';
  $('assembly').hidden=!(compact||perf80);
  if(perf80)$('assembly').href='perfboard.html';
  if(perf80){
@@ -428,5 +430,5 @@ function initUI(){
  tab('parts');view(['iso','top','bottom'].includes(query.get('view'))?query.get('view'):'iso',false);
 }
 initUI();init3d();refreshScene();
-if(perf80&&query.get('net')==='GND')choose('nets','GND');
+if(perf80&&Object.hasOwn(data.nets,query.get('net')))choose('nets',query.get('net'));
 })();

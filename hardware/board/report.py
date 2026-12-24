@@ -78,7 +78,7 @@ def comparison(bundle):
         m=ms[k];v=m['metrics'];rows.append(f'| {m["title"]} | {fmt(v["total_mm"]/1000,3)} м | {fmt(v["max_mm"]/10,1)} см | {v["over50"]} | {v["adjacent"]} |')
     return f'''# Сравнение компоновок платы 5 В
 
-**Плата 60 × 80 мм** · [Монтаж A1–V27](perfboard.html) · [PDF](perfboard.pdf) · [3D](index.html). На ней CC1101 выходит за правый край. Шина GND идёт от D13 до D21 и дальше до O21. Для 27 соединений рассчитано {fmt(ms['perf80']['metrics']['total_mm']/10,1)} см без запаса на пайку. Ниже сравниваются прежние контуры.
+**Плата 60 × 80 мм** · [Монтаж A1–V27](perfboard.html) · [PDF](perfboard.pdf) · [3D](index.html). Для [распайки P80](esp32-perf80.svg) нужна [своя прошивка](../../firmware/bench-5v/). CC1101 выходит за правый край. Шина GND идёт от D13 до D21 и дальше до O21. Для 27 соединений рассчитано {fmt(ms['perf80']['metrics']['total_mm']/10,1)} см без запаса на пайку. Ниже сравниваются прежние контуры.
 
 **Для сборки — [монтажный лист без реле](assembly.html)** · [PDF для печати](assembly.pdf) · [Схема KiCad](../gate-5v-direct.kicad_sch). В F3 остались GPIO4, GPIO2 и GPIO12, три BC337-40 и три резистора по 330 Ом. Выбор направления и паузу 500 мс после остановки обеспечивает прошивка. Внешние +5 В идут на VIN, CC1101 питается от 3V3. В четырёх прежних вариантах движение включали реле, свет — AO3400A. Релейные варианты сохранили свои GPIO25/26/27 и несовместимы с прошивкой F.
 
@@ -118,5 +118,6 @@ def comparison(bundle):
 def write_reports(bundle,root):
     for name,value in exports(bundle['variants']['direct'],direct_drivers_svg(direct_parts)).items():
         (root/name).write_text(value,encoding='utf-8')
+    (root/'esp32-perf80.svg').write_text(pinout_svg(bundle['variants']['perf80']),encoding='utf-8')
     for name,value in [('jumpers.csv',cutlist(bundle)),('comparison.svg',drawings(bundle)),('comparison.md',comparison(bundle)),('esp32-30pin.svg',pinout_svg())]:
         (root/name).write_text(value,encoding='utf-8')
