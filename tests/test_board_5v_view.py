@@ -347,12 +347,18 @@ class Perfboard(unittest.TestCase):
         with (HW/'wiring-direct.csv').open() as f:
             cls.wiring={(r['ref'],r['pin']):(r['net'],r['function']) for r in csv.DictReader(f)
                         if r['ref'] not in ('J3','R7','R8') and not r['net'].startswith('FB_')}
+        for i,pin in enumerate([('J1','1'),('J1','2'),('J2','1'),('J2','2'),('J2','3')],1):
+            cls.wiring['J5',str(i)]=cls.wiring.pop(pin)
 
     def test_registration_and_fit(self):
         b=self.model['board']
         self.assertEqual((b['width'],b['depth'],b['letters'],b['rows']),(60,80,'ABCDEFGHIJKLMNOPQRSTUV',27))
         self.assertEqual(len(b['mounts']),4)
-        self.assertEqual(len(self.parts),12)
+        self.assertEqual(len(self.parts),11)
+        self.assertEqual([c['ref'] for c in self.parts.values() if c['kind']=='terminal'],['J5'])
+        self.assertEqual({r for _,refs,_ in self.model['stages'] for r in refs},set(self.parts))
+        self.assertEqual([(p['address'],p['net']) for p in self.parts['J5']['pins']],
+            [('D26','+5V'),('F26','GND'),('H26','UP'),('J26','DOWN'),('L26','LIGHT')])
         self.assertEqual(len(set(self.pads.values())),len(self.pads))
         for col,row in self.pads.values():
             self.assertTrue(1<=col<=22 and 1<=row<=27)
@@ -392,6 +398,8 @@ class Perfboard(unittest.TestCase):
             self.assertEqual((VIEW/file).read_text(),data)
         rows=list(csv.DictReader((VIEW/'perfboard.csv').read_text().splitlines()))
         self.assertEqual(len(rows),27)
+        self.assertEqual([(r['wire'],r['hole'],r['destination']) for r in rows if r['wire'] in ('1','8','22','23','24')],
+            [('1','C19','D26'),('8','E19','F26'),('22','H26','G19'),('23','J26','J19'),('24','L26','M19')])
         for row in rows:
             for side,key in [('from','hole'),('to','destination')]:
                 pin=tuple(row[side].split('.'))

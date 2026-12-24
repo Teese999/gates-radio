@@ -70,7 +70,10 @@ function grid(bottom=false,wires=[],fit=false){
   if(bottom||fit){
    put(rect(left,top,w,d,'none',.25,'#81a798'));
    for(const p of c.pins)put(dot(px(p),py(p),.72,white,green,.24),dot(px(p),py(p),.22,green));
-   if(c.kind!=='npn'&&c.kind!=='ceramic')put(text(a,v+(c.kind==='terminal'?2.35:0),id,1.55,'#47786c'));
+   if(c.kind==='terminal'){
+    put(text(a,v-2.7,id,1.48,'#47786c'));
+    for(const p of c.pins)put(text(px(p),v+2.42,p.name.replace('LIGHT','LGT'),1.3,ink));
+   }else if(c.kind!=='npn'&&c.kind!=='ceramic')put(text(a,v,id,1.55,'#47786c'));
    // Метки Q между столбцами, чтобы перемычка к H26 не закрывала Q1.
    else if(c.kind==='npn')put(text(a-B.pitch/2,v+B.pitch*1.5,id,1.45,'#47786c'));
    else put(text(a,v-1.58,id,1.45,'#47786c'));
@@ -117,7 +120,7 @@ function grid(bottom=false,wires=[],fit=false){
    put(rect(a-2,v+2.18,4,2.49,white,.6),text(a,v+3.44,id,1.8));
   }else{
    put(rect(left,top,w,d,green,.6),text(a,v-2.66,id,1.75,white));
-   c.pins.forEach((p,i)=>put(dot(px(p),v,.95,'#d7f0e2'),dot(px(p),v,.39,'#194839'),text(px(p),v+2.36,(id==='J1'?['+5V','GND']:['UP','DOWN','LGT'])[i],1.26,white)));
+   for(const p of c.pins)put(dot(px(p),v,.95,'#d7f0e2'),dot(px(p),v,.39,'#194839'),text(px(p),v+2.36,p.name.replace('LIGHT','LGT'),1.26,white));
   }
   put('</g>');
  }
@@ -165,15 +168,15 @@ const topItems=[
   const r='R'+(i+1),q='Q'+(i+1);
   return [item(r,role+' · 330 Ом',pins(r)),item(q,'BC337-40 · C B E',pins(q))];
  }),
- item('J1','+5 В · GND',pins('J1')),item('J2','UP · DOWN · LIGHT',pins('J2'))
+ item('J5','Клеммник 1×5',pins('J5'))
 ];
 sheet('Установка деталей','Вид сверху','<figure>'+grid()+'</figure><aside><h2>Куда вставлять выводы</h2>'+topItems.join('')+
- note('Плоская грань BC337 смотрит к клеммам','C — коллектор, B — база, E — эмиттер. У синего C1 полоса минуса обращена вправо.')+
+ note('J5 · вводы проводов к нижнему краю','Слева направо +5 В, GND, вверх, вниз, свет. У BC337 плоская грань к клеммам. У C1 полоса минуса справа.')+
  note('Разъём антенны справа','Плата CC1101 выступает на '+String(overhang.module).replace('.',',')+' мм, до торца SMA около '+String(overhang.sma).replace('.',',')+' мм. При установке антенны придерживайте модуль.',true)+'</aside>',
  'Сверху слева A1. Овальные площадки по краям не используем. Для примерки в масштабе 1:1 см. лист 08.');
 function end([ref,c,r]){
  const [part,id]=ref.split('.'),p=parts[part].pins.find(p=>p.id===id);
- const label=part==='U1'?'ESP · '+p.mark:part==='U2'?'U2 · '+id:part==='C1'?'C1 · '+(id==='1'?'+':'−'):part[0]==='Q'?part+' · '+p.name:ref;
+ const label=part==='U1'?'ESP · '+p.mark:part==='U2'?'U2 · '+id:part==='C1'?'C1 · '+(id==='1'?'+':'−'):part[0]==='Q'?part+' · '+p.name:part==='J5'?ref+' · '+p.name:ref;
  return '<span>'+label+'<b>'+loc(c,r)+'</b></span>';
 }
 for(const g of groups){
@@ -187,7 +190,7 @@ sheet('Примерка до пайки','Печать 1:1',
  '<div class="scale"><h2>Сверху · USB слева</h2>'+grid(false,[],true)+'<div class="ruler"></div><b>Контрольная линия 50 мм</b></div>'+
  '<div class="scale"><h2>Снизу · USB справа</h2>'+grid(true,[],true)+'<b>Шаг 2,54 мм</b><span>22 столбца × 27 рядов</span></div>'+
  '<aside><h2>CC1101 · вид сверху</h2><p>Чип виден, штырьки направлены в плату. SMA справа. Сверьте контакты 1 и 2 по маркировке до подачи питания.</p>'+pairs+
- note('Примерьте без питания','ESP32 на двух гнёздах 1×15, между рядами принято 25,4 мм. У CC1101 гнездо 2×4, у клемм шаг 5,08 мм. Размер C1 в модели Ø12,5 × 20 мм. Проверьте диаметр отверстий под клеммы.')+
+ note('Примерьте без питания','Между D26 и L26 по центрам 20,32 мм. Все пять ножек J5 должны входить свободно. Контакты изолированы друг от друга. Ряды ESP32 через 25,4 мм, у CC1101 гнездо 2×4. C1 в модели Ø12,5 × 20 мм.')+
  note('До установки модулей','Прозвоните отдельные площадки, проверьте полярность и отсутствие замыканий между +5 В, 3,3 В и GND. Сначала испытайте без проводов ворот. Сверьте запуск источника с ёмкостью 1000 мкФ.',true)+'</aside>',
  'Для примерки печатайте лист 08 на A4 в альбомной ориентации при 100% без подгонки. Измерьте контрольную линию.');
 const checks=Array.from(document.querySelectorAll('input'));
@@ -197,11 +200,19 @@ const key=progressKey(connections);
 function progress(){document.getElementById('done').textContent=checks.filter(c=>c.checked).length+' из '+checks.length}
 try{
  let saved=localStorage.getItem(key);
- // Со старого листа переносим только отметки с двумя неизменными точками пайки.
- if(saved===null){
-  const previous=connections.map(pair=>pair.map(([ref,col,row])=>[ref,col,/^Q[123]\./.test(ref)?20:row]));
+ // В старых листах контакты J5 назывались J1 и J2. Переносим только совпавшие пары отверстий.
+ for(const qRow of [19,20]){
+  if(saved!==null)break;
+  const previous=connections.map(pair=>pair.map(([ref,col,row])=>{
+   if(/^Q[123]\./.test(ref))return [ref,col,qRow];
+   if(ref.startsWith('J5.')){
+    const n=Number(ref.slice(3));
+    return n<=2?['J1.'+n,col-1,row]:['J2.'+(n-2),col,row];
+   }
+   return [ref,col,row];
+  }));
   const old=localStorage.getItem(progressKey(previous));
-  if(old)saved=connections.map((pair,i)=>String(pair)===String(previous[i])&&old[i]==='1'?'1':'0').join('');
+  if(old)saved=connections.map((pair,i)=>old[i]==='1'&&pair.every((p,j)=>p[1]===previous[i][j][1]&&p[2]===previous[i][j][2])?'1':'0').join('');
  }
  checks.forEach((c,i)=>c.checked=saved?.[i]==='1');
 }catch{}

@@ -223,7 +223,8 @@ async function checkPerfboard(){
  await shot('perf-preview',await rect('#stage'));
  await click('[data-view=top]');await shot('perf-top',await rect('#stage'));
  for(const [id,pattern] of [['C1',/1000 µF.*25 V/s],['C3',/S15.*Q15/s],['U2',/GND.*Q17.*VCC.*R17/s],
-                            ['Q1',/G19.*H19.*I19/s],['Q2',/J19.*K19.*L19/s],['Q3',/M19.*N19.*O19/s]]){
+                            ['Q1',/G19.*H19.*I19/s],['Q2',/J19.*K19.*L19/s],['Q3',/M19.*N19.*O19/s],
+                            ['J5',/D26.*F26.*H26.*J26.*L26/s]]){
   await click('[data-item='+id+']');assert.match(await js("document.querySelector('#selection').innerText"),pattern);
   await click('.part-closeup');await shot('perf-'+id);await click('#reset');
  }
@@ -235,14 +236,17 @@ async function checkPerfboard(){
  assert.deepEqual(await js("Array.from(document.querySelectorAll('article')).filter(e=>[...e.children].some(el=>el.getBoundingClientRect().bottom>e.nextElementSibling.getBoundingClientRect().top+1)).map(e=>e.parentNode.id)"),[]);
  await click('.row button');assert.equal(await js("document.querySelectorAll('.active.trace,.active .trace').length"),1);
  await click('.row button');await click('.row input');assert.equal(await js("document.querySelector('#done').textContent"),'1 из 27');await click('.row input');
- // Имитируем завершённый монтаж по файлу с транзисторами в ряду 20.
- await js(`(()=>{
-  const old=key.replace(/(Q[123]\\.[123],\\d+,)19/g,(_,prefix)=>prefix+'20');
-  if(old===key)throw Error('Нет перемычек к транзисторам в ряду 19');
-  localStorage.removeItem(key);localStorage.setItem(old,'1'.repeat(27));
- })()`);
- await cmd('Page.reload');await until("document.getElementById('done')?.innerText==='18 из 27'");
- assert.deepEqual(await js("Array.from(document.querySelectorAll('.row input:not(:checked)'),e=>Number(e.previousElementSibling.dataset.key))"),[5,6,7,22,23,24,25,26,27]);
+ // Имитируем оба предыдущих листа с раздельными клеммами.
+ for(const [row,changed] of [[20,[1,5,6,7,8,22,23,24,25,26,27]],[19,[1,8]]]){
+  await js(`(()=>{
+   const old=key.replace('J5.1,4,26','J1.1,3,26').replace('J5.2,6,26','J1.2,5,26')
+    .replace('J5.3','J2.1').replace('J5.4','J2.2').replace('J5.5','J2.3')
+    .replace(/(Q[123]\\.[123],\\d+,)19/g,(_,prefix)=>prefix+'${row}');
+   localStorage.removeItem(key);localStorage.setItem(old,'1'.repeat(27));
+  })()`);
+  await cmd('Page.reload');await until(`document.getElementById('done')?.innerText==='${27-changed.length} из 27'`);
+  assert.deepEqual(await js("Array.from(document.querySelectorAll('.row input:not(:checked)'),e=>Number(e.previousElementSibling.dataset.key))"),changed);
+ }
  await js("document.querySelectorAll('.row input:checked').forEach(e=>e.click())");
  await metrics(390,844);await shot('perf-mobile');
  assert.ok(await js("document.documentElement.scrollWidth <= innerWidth"));
